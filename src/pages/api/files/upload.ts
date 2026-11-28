@@ -51,8 +51,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
         const allowedTypes = [
             // Images
-            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
-            'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff', 'image/apng',
+            'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml',
+            'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff',
             // Documents
             'application/pdf',
             'application/msword',

@@ -12,8 +12,8 @@ import { eq } from 'drizzle-orm';
 import type { APIRoute } from 'astro';
 
 const allowedTypes = [
-    'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
-    'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff', 'image/apng',
+    'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml',
+    'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff',
     'application/pdf',
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

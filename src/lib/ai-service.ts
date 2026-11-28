@@ -1,5 +1,5 @@
 import * as ai from 'ai';
-import { stepCountIs, type GenerateTextResult, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
+import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
@@ -25,15 +25,22 @@ export interface TitleGenerationOptions {
     provider: string;
 }
 
+const rasterizedImageTypes = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
+
 async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
     return [
         ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
             role: 'user',
-            content: [file.type === 'image/svg+xml'
-                ? { type: 'image', image: await sharp(await (await fetch(file.url)).arrayBuffer()).png().toBuffer(), mediaType: 'image/png' }
-                : file.type.startsWith('image/')
-                    ? { type: 'image', image: new URL(file.url), mediaType: file.type }
-                    : { type: 'file', data: new URL(file.url), mediaType: file.type }],
+            content: [
+                ...(file.type.startsWith('image/')
+                    ? Array.of<ImagePart>({
+                        type: 'image',
+                        image: rasterizedImageTypes.includes(file.type) ? await sharp(await (await fetch(file.url)).arrayBuffer()).png().toBuffer() : new URL(file.url),
+                        mediaType: rasterizedImageTypes.includes(file.type) ? 'image/png' : file.type,
+                    })
+                    : []),
+                ...(!file.type.startsWith('image/') || file.type === 'image/svg+xml' ? Array.of<FilePart>({ type: 'file', data: new URL(file.url), mediaType: file.type }) : []),
+            ],
         }))),
         ...convoHistory,
     ];
