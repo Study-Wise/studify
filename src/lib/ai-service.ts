@@ -25,7 +25,7 @@ export interface TitleGenerationOptions {
     provider: string;
 }
 
-const rasterizedImageTypes = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
+const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
 
 async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
     return [
@@ -35,8 +35,8 @@ async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): P
                 ...(file.type.startsWith('image/')
                     ? Array.of<ImagePart>({
                         type: 'image',
-                        image: rasterizedImageTypes.includes(file.type) ? await sharp(await (await fetch(file.url)).arrayBuffer()).png().toBuffer() : new URL(file.url),
-                        mediaType: rasterizedImageTypes.includes(file.type) ? 'image/png' : file.type,
+                        image: imageTypesToConvert.includes(file.type) ? await sharp(await (await fetch(file.url)).arrayBuffer()).png().toBuffer() : new URL(file.url),
+                        mediaType: imageTypesToConvert.includes(file.type) ? 'image/png' : file.type,
                     })
                     : []),
                 ...(!file.type.startsWith('image/') || file.type === 'image/svg+xml' ? Array.of<FilePart>({ type: 'file', data: new URL(file.url), mediaType: file.type }) : []),
