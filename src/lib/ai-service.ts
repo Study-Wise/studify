@@ -7,6 +7,7 @@ import type { ToolContext } from '@/lib/tools';
 import { VendorError } from '@/lib/user-errors';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
+import sharp from 'sharp';
 import type { ZodSchema } from 'zod';
 
 export interface ClientToolCall extends Pick<ToolCallPart, 'toolName' | 'toolCallId'> {
@@ -24,14 +25,16 @@ export interface TitleGenerationOptions {
     provider: string;
 }
 
-function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): ModelMessage[] {
+async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
     return [
-        ...files.map((file): ModelMessage => ({
+        ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
             role: 'user',
-            content: [file.type.startsWith('image/')
-                ? { type: 'image', image: new URL(file.url), mediaType: file.type }
-                : { type: 'file', data: new URL(file.url), mediaType: file.type }],
-        })),
+            content: [file.type === 'image/svg+xml'
+                ? { type: 'image', image: await sharp(await (await fetch(file.url)).arrayBuffer()).png().toBuffer(), mediaType: 'image/png' }
+                : file.type.startsWith('image/')
+                    ? { type: 'image', image: new URL(file.url), mediaType: file.type }
+                    : { type: 'file', data: new URL(file.url), mediaType: file.type }],
+        }))),
         ...convoHistory,
     ];
 }
@@ -56,7 +59,7 @@ export async function generateText(
         )
         : tools;
 
-    convoHistory = withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
+    convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
         convoHistory.push({
@@ -215,7 +218,7 @@ export async function streamText(
         )
         : tools;
 
-    convoHistory = withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
+    convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) convoHistory.push({ role: 'user', content: userPrompt });
 
