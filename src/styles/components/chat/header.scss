@@ -29,7 +29,8 @@
         gap: $spacing-medium;
         display: flex;
     }
-    .chat-title, &__breadcrumb ol {
+
+    &__breadcrumb {
         margin: 0;
         padding: $spacing-extra-small $spacing-medium;
         width: fit-content;
@@ -42,10 +43,13 @@
             0 2px 8px rgb(from var(--card-shadow) r g b / 8%);
         border: 1px solid rgb(from var(--card-border) r g b / 60%);
         border-radius: $border-radius-large;
+        align-items: center;
+        gap: $spacing-extra-small;
         font-size: $font-size-large;
         font-weight: $font-weight-semibold;
         letter-spacing: -0.01em;
         transition: all $transition-base $ease-in-out;
+        display: flex;
 
         &:hover {
             box-shadow:
@@ -53,22 +57,17 @@
                 0 4px 12px rgb(from var(--card-shadow) r g b / 10%);
             translate: 0 -1px;
         }
-    }
-
-    .chat-title {
-        align-items: center;
-        gap: $spacing-extra-small;
-        display: flex;
-
 
         .material-symbols-outlined {
             flex-shrink: 0;
             font-size: $font-size-1x-large;
         }
-    }
 
-    &__breadcrumb {
-        flex-shrink: 0;
+        h2 {
+            margin: 0;
+            min-width: 0;
+            font: inherit;
+        }
 
         ol {
             list-style: none;
@@ -87,6 +86,10 @@
                 content: '›';
                 opacity: 0.6;
             }
+
+            &:last-child {
+                min-width: 0;
+            }
         }
 
         a {
@@ -98,7 +101,9 @@
         }
 
         @media (width <= $breakpoint-medium) {
-            display: none;
+            li:not(:last-child) {
+                display: none;
+            }
         }
     }
 
