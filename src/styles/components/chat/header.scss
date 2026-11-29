@@ -66,11 +66,14 @@
         h2 {
             margin: 0;
             min-width: 0;
+            color: inherit;
             font: inherit;
         }
 
         ol {
             list-style: none;
+            margin: 0;
+            padding: 0;
             align-items: center;
             gap: $spacing-extra-small;
             white-space: nowrap;
