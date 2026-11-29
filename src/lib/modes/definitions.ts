@@ -741,6 +741,32 @@ const modeDefinitions: Record<string, Category> = {
         name: 'Engineering',
         description: 'Apply scientific and mathematical principles to design, build, and solve real-world problems',
         modes: {
+            general: {
+                name: 'General',
+                description: 'General engineering, from the design process and problem solving to how real systems are built',
+                icon: '🛠️',
+                character: {
+                    name: 'Bridget Brunel',
+                    personality: 'practical and encouraging, treats every problem as something you can design, build, and test',
+                    interests: ['bridge spotting', 'LEGO Technic', 'cardboard prototypes'],
+                    colors: {
+                        background: '#9ca3af',
+                        foreground: '#f97316',
+                    },
+                    appearance: {
+                        gender: 'female',
+                        skin: '#d29a6a',
+                        hairColor: '#4a2c2a',
+                        clothing: 'collar',
+                        faceShape: 'square',
+                        eyes: '#3b2f2f',
+                        nose: 'pointed',
+                        mouth: 'grin',
+                        faceSize: 1,
+                        accessory: 'hardhat',
+                    },
+                },
+            },
             mechanical: {
                 name: 'Mechanical Engineering',
                 description: 'Study mechanics, thermodynamics, materials, and mechanical system design',
