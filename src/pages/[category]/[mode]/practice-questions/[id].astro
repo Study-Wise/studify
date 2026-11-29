@@ -92,17 +92,14 @@ const practiceData = latestPracticeQuestions?.content;
                     {practiceData.trueFalse.length > 0 && (
                         <>
                             <h4>True/False with Justification</h4>
-                            <SelectableQuestions
-                                name="true-false"
-                                steps={practiceData.trueFalse.map((item, index) => ({
-                                    description: `Statement ${index + 1}`,
-                                    question: item.statement,
-                                    choices: [
-                                        { text: 'True', explanation: `${item.answer ? 'Correct!' : 'Incorrect.'} ${item.justification}`, correct: item.answer },
-                                        { text: 'False', explanation: `${item.answer ? 'Incorrect.' : 'Correct!'} ${item.justification}`, correct: !item.answer },
-                                    ],
-                                }))}
-                            />
+                            <SelectableQuestions name="true-false" steps={practiceData.trueFalse.map((item, index) => ({
+                                description: `Statement ${index + 1}`,
+                                question: item.statement,
+                                choices: [
+                                    { text: 'True', explanation: item.justification, correct: item.answer },
+                                    { text: 'False', explanation: item.justification, correct: !item.answer },
+                                ],
+                            }))} />
                             <hr />
                         </>
                     )}

@@ -25,7 +25,7 @@ const { steps, name } = Astro.props;
                             <label for={`${name}-${stepIndex}-${choiceIndex}`} class="step-question-choice" data-type={choice.correct ? 'correct' : undefined}>
                                 <input id={`${name}-${stepIndex}-${choiceIndex}`} name={`${name}-${stepIndex}`} type="radio" class="step-question-radio" />
                                 <div class="step-question-choice-content" set:html={marked.parseInline(choice.text)} />
-                                <p class="answer-explanation" set:html={marked.parseInline(choice.explanation)} />
+                                <p class="answer-explanation"><span class="answer-verdict">{choice.correct ? 'Correct!' : 'Incorrect!'}</span> <Fragment set:html={marked.parseInline(choice.explanation)} /></p>
                             </label>
                             {choiceIndex < step.choices.length - 1 && <hr class="divider" />}
                         </>
