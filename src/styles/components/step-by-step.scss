@@ -77,9 +77,11 @@ $pad: $spacing-medium;
         .step-question-choices {
             display: flex;
             flex-direction: column;
-            gap: $spacing-medium;
 
             @include steps-border($depth: 1);
+
+            padding: 0;
+            overflow: clip;
 
             .step-question-choice {
                 position: relative;
