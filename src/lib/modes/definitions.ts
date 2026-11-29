@@ -6,6 +6,31 @@ const modeDefinitions: Record<string, Category> = {
         name: 'Science',
         description: 'Explore the natural world through physics, chemistry, biology, and computer science',
         modes: {
+            general: {
+                name: 'General',
+                description: 'General science and the connections between physics, chemistry, biology, and the scientific method',
+                icon: '🔬',
+                character: {
+                    name: 'Nova Sagan',
+                    personality: 'wonder-filled and down-to-earth, loves showing how physics, chemistry, and biology fit into one story',
+                    interests: ['science museums', 'nature documentaries', 'sketching diagrams'],
+                    colors: {
+                        background: '#22c55e',
+                        foreground: '#0ea5e9',
+                    },
+                    appearance: {
+                        gender: 'female',
+                        skin: '#8d5524',
+                        hairColor: '#3d2314',
+                        clothing: 'blazer',
+                        faceShape: 'oval',
+                        eyes: '#3b2f2f',
+                        nose: 'button',
+                        mouth: 'smile',
+                        faceSize: 1,
+                    },
+                },
+            },
             physics: {
                 name: 'Physics',
                 description: 'Study matter, energy, motion, and the fundamental forces of nature',
