@@ -113,13 +113,13 @@
                     --choice-color: hsl(0deg 100% 50%);
                 }
 
-                &[data-type="correct"]:has(.step-question-radio:checked) .step-question-choice-content {
+                &[data-type="correct"] .step-question-radio:checked ~ .step-question-choice-content {
                     --choice-bg: hsl(120deg 73% 75%);
 
                     color: $body-text;
                 }
 
-                &:not([data-type="correct"]):has(.step-question-radio:checked) .step-question-choice-content {
+                &:not([data-type="correct"]) .step-question-radio:checked ~ .step-question-choice-content {
                     --choice-bg: hsl(0deg 100% 80%);
                 }
 
@@ -158,7 +158,7 @@
                 color: $body-text;
             }
 
-            .step-question-choice:has(.step-question-radio:checked) .answer-explanation,
+            .step-question-radio:checked ~ .answer-explanation,
             &:has(.step-question-radio:checked) .step-question-choice[data-type="correct"] .answer-explanation {
                 display: block;
             }
