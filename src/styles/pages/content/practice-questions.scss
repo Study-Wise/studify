@@ -70,7 +70,7 @@
             margin-inline-start: 0;
             padding-inline-start: 1rem;
             color: var(--body-text);
-            border-inline-start: $spacing-extra-small solid var(--card-border);
+            border-inline-start: $spacing-tiny solid var(--card-border);
             opacity: 0.9;
         }
 
@@ -162,8 +162,8 @@
             }
 
             > :not(summary) {
-                padding-inline-start: $spacing-medium;
-                border-inline-start: $spacing-extra-small solid var(--card-border);
+                padding-inline-start: $spacing-large;
+                border-inline-start: $spacing-tiny solid var(--card-border);
             }
         }
     }
