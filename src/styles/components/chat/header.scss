@@ -63,7 +63,7 @@
             font-size: $font-size-1x-large;
         }
 
-        h2 {
+        li[aria-current="page"] h2 {
             margin: 0;
             min-width: 0;
             color: inherit;
