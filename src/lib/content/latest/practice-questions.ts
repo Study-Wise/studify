@@ -8,7 +8,7 @@ const stepSchema = z.object({
     question: z.string().describe('The question the student answers'),
     choices: z.array(z.object({
         text: z.string().describe('The answer option'),
-        explanation: z.string().describe('Why this option is correct or wrong. It must agree with the correct flag'),
+        explanation: z.string().describe('Why this specific option is correct or wrong. It must agree with the correct flag and differ from every other option\'s explanation'),
         correct: z.boolean().describe('True for exactly one option per question'),
     })).describe('3 or 4 options. Exactly one is correct, and the correct one is not always first. No two options may be equivalent'),
 });
@@ -18,7 +18,7 @@ export const practiceQuestionSchema = z.object({
     multipleChoice: z.array(z.object({
         question: z.string(),
         options: z.array(z.string()).describe('Exactly 4 options. Exactly one is correct and the other three are genuinely wrong. No two options may be equivalent'),
-        correctIndex: z.number().int().describe('Zero-based index of the correct option'),
+        correctIndex: z.number().int().describe('Zero-based index of the correct option. The correct option is not always the first one'),
         explanation: z.string().describe('Brief explanation of why the correct option is correct'),
     })).describe('5 to 7 multiple choice questions testing conceptual understanding'),
     shortAnswer: z.array(z.object({

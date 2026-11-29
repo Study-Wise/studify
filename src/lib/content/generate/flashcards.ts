@@ -1,4 +1,4 @@
-import { z } from 'zod';
+import { zodSchema } from 'ai';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
 import { generateObject } from '@/lib/ai-service';
@@ -7,17 +7,9 @@ import { buildContentSystemPrompt } from '@/lib/content';
 import { parseThreadData } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
-import type { FlashcardData } from '@/lib/content/latest/flashcards';
+import { flashcardSchema, type FlashcardData } from '@/lib/content/latest/flashcards';
 
 import { eq } from 'drizzle-orm';
-
-const flashcardSchema = z.object({
-    text: z.string().describe('A brief markdown summary/introduction about the flashcards topic'),
-    questions: z.array(z.object({
-        front: z.string().describe('The question or prompt on the front of the flashcard'),
-        back: z.string().describe('The answer or explanation on the back of the flashcard'),
-    })).describe('Array of flashcards with front (question) and back (answer)')
-});
 
 export async function generateFlashcards(threadId: string, userPrompt?: string): Promise<FlashcardData> {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
@@ -32,24 +24,10 @@ export async function generateFlashcards(threadId: string, userPrompt?: string):
 
 The flashcards should help the student review and memorize key concepts, formulas, definitions, and problem-solving techniques.
 
-You must return:
-1. A "text" field with a brief markdown introduction/summary about what these flashcards cover (2-3 sentences)
-2. A "questions" array with 10-15 flashcards
+Math formatting: use $…$ for displaying math formulas/equations inline and $$…$$ for displaying them on their own.
 
-Guidelines for questions:
-- Questions should be clear and specific
-- Answers should be concise but complete
-- Include a mix of:
-    - Definition cards (What is...?)
-    - Concept cards (Explain...)
-    - Formula cards (What is the formula for...?)
-    - Application cards (When do you use...?)
-    - Problem-solving cards (How do you solve...?)
-- Use active recall techniques (questions that make students retrieve information)
-- For math/science: include relevant formulas and their applications
-- For other subjects: focus on key terms, concepts, and relationships
-
-Math formatting: use $…$ for displaying math formulas/equations inline and $$…$$ for displaying them on their own.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
+What you must return and guidelines for questions:
+${JSON.stringify(zodSchema(flashcardSchema).jsonSchema)}${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
     const generated = await generateObject(
         flashcardPrompt,

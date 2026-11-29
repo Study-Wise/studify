@@ -1,3 +1,4 @@
+import { zodSchema } from 'ai';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
 import { generateObject } from '@/lib/ai-service';
@@ -29,10 +30,7 @@ Write every text field as plain text or markdown. Math formatting: use \`$…$\`
 Ensure all questions are directly related to topics discussed in the conversation. Vary difficulty levels to support different learning stages. Make questions engaging and practical. Return an empty array for a section that is not relevant to the topic.
 
 Rules for answer options, in the quiz, the problem steps and the multiple choice questions:
-- Exactly one option is correct; the other options must be genuinely wrong.
-- No two options may be equivalent, for example the same expression written differently or rewritten with a substitution. If an option is equivalent to the correct one, replace it with a different wrong answer.
-- Do not always make the correct option the first one.
-- Each explanation must agree with how its option is marked: never explain a wrong option as if it were correct.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
+${JSON.stringify(zodSchema(practiceQuestionSchema).jsonSchema)}${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
     const generated = await generateObject(
         practiceQuestionsPrompt,
