@@ -22,7 +22,7 @@ const mathExtension: TokenizerAndRendererExtension = {
     },
     renderer: token => token.raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
 };
-const marked = new Marked({ extensions: [mathExtension] });
+const marked = new Marked({ breaks: true, extensions: [mathExtension] });
 
 const { category, mode, id } = Astro.params;
 
