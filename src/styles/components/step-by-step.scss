@@ -97,7 +97,6 @@ $pad: $spacing-medium;
                 }
 
                 .step-question-choice-content {
-                    padding: math.div($pad, 2) $pad;
                     border-radius: math.div($bdr, 16);
                     transition: background-color $transition-fast $ease;
                 }
