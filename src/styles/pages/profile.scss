@@ -1,7 +1,7 @@
 @use '../variables/tokens' as *;
 
 .profile-container {
-    margin: $spacing-extra-large auto;
+    margin: $spacing-1xl auto;
     padding: 0 $spacing-medium;
     max-width: 1200px;
 }

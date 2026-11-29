@@ -39,7 +39,7 @@
             color: var(--body-text);
 
             li {
-                margin-block-end: $spacing-extra-small;
+                margin-block-end: $spacing-1xs;
                 line-height: 1.6;
             }
         }
@@ -114,7 +114,7 @@
             border-top: 1px solid var(--card-border);
 
             &:not(.selectable-questions hr) {
-                margin: $spacing-extra-large 0;
+                margin: $spacing-1xl 0;
             }
         }
 

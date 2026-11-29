@@ -24,7 +24,7 @@
         border-radius: $border-radius-medium;
         justify-content: center;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: 0.9rem;
         font-weight: $font-weight-medium;
         transition: background-color $transition-fast $ease;
@@ -48,10 +48,10 @@
 .file-list {
     display: flex;
     flex-direction: column;
-    gap: $spacing-extra-small;
+    gap: $spacing-1xs;
 
     &__empty {
-        padding: $spacing-extra-large $spacing-medium;
+        padding: $spacing-1xl $spacing-medium;
         color: var(--card-text);
         font-size: $font-size-small;
         text-align: center;

@@ -11,8 +11,8 @@
 
 .theme-switcher {
     position: fixed;
-    bottom: $spacing-medium;
-    left: $spacing-medium;
+    bottom: $sizing-medium;
+    left: $sizing-medium;
     z-index: $z-index-theme-switcher;
 
     @media print {
@@ -24,7 +24,7 @@
 
         position: relative;
         box-sizing: content-box;
-        padding: $spacing-extra-small;
+        padding: $spacing-1xs;
         aspect-ratio: 1;
         color: var(--body-bg);
         box-shadow: 0 0 10px hsl(from var(--body-text) h s l / 50%);
@@ -67,9 +67,9 @@
         &::before {
             content: attr(aria-label);
             position: absolute;
-            bottom: calc(100% + $spacing-extra-small);
+            bottom: calc(100% + $sizing-1xs);
             left: 50%;
-            padding: $spacing-extra-small $spacing-small;
+            padding: $spacing-1xs $spacing-small;
             color: var(--card-text);
             background-color: var(--card-bg);
             box-shadow: 0 0 8px hsl(from var(--body-text) h s l / 20%);
@@ -115,9 +115,9 @@
 
     &__menu {
         position: absolute;
-        bottom: calc(100% + $spacing-small);
+        bottom: calc(100% + $sizing-small);
         left: 0;
-        padding: $spacing-extra-small 0;
+        padding: $spacing-1xs 0;
         min-width: 160px;
         background: var(--card-bg);
         box-shadow: 0 0 8px hsl(from var(--body-text) h s l / 20%);

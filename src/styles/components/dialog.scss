@@ -33,12 +33,12 @@
         margin: 0;
         width: 100%;
         max-width: none;
-        box-shadow: $box-shadow-extra-large;
+        box-shadow: $box-shadow-1xl;
         pointer-events: auto;
 
         .dialog__content {
             padding: $spacing-small;
-            gap: $spacing-extra-small;
+            gap: $spacing-1xs;
         }
 
         .dialog__header {
@@ -151,7 +151,7 @@
     }
 
     &__header {
-        padding-block-end: $spacing-extra-small;
+        padding-block-end: $spacing-1xs;
         border-block-end: 1px solid var(--card-border);
         align-items: center;
         gap: $spacing-small;
@@ -175,7 +175,7 @@
     }
 
     &__body {
-        padding: $spacing-extra-small 0;
+        padding: $spacing-1xs 0;
     }
 
     &__message {
@@ -200,7 +200,7 @@
     }
 
     &__input-label {
-        margin-block: $spacing-small $spacing-extra-small;
+        margin-block: $spacing-small $spacing-1xs;
         color: var(--body-text);
         font-size: $font-size-small;
         font-weight: $font-weight-medium;
@@ -209,7 +209,7 @@
 
     &__input {
         resize: vertical;
-        padding: $spacing-extra-small $spacing-small;
+        padding: $spacing-1xs $spacing-small;
         width: 100%;
         color: var(--body-text);
         background-color: var(--card-bg);
@@ -220,7 +220,7 @@
     }
 
     &__footer {
-        padding-block-start: $spacing-extra-small;
+        padding-block-start: $spacing-1xs;
         justify-content: end;
         gap: $spacing-small;
         display: flex;
@@ -295,9 +295,9 @@
 
 .toast-region {
     position: fixed;
-    inset-block-end: $spacing-medium;
-    inset-inline-end: $spacing-medium;
-    width: min(380px, calc(100% - #{$spacing-medium * 2}));
+    inset-block-end: $sizing-medium;
+    inset-inline-end: $sizing-medium;
+    width: min(380px, calc(100% - #{$sizing-medium * 2}));
     flex-direction: column-reverse;
     gap: $spacing-small;
     z-index: $z-index-notification;

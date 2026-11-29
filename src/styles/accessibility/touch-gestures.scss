@@ -19,7 +19,7 @@
     &__content {
         display: flex;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: $font-size-small;
 
         .material-symbols-outlined {
@@ -40,7 +40,7 @@
     }
 
     button, .nav__button, input, select, textarea {
-        min-width: $spacing-medium;
-        min-height: $spacing-medium;
+        min-width: $sizing-medium;
+        min-height: $sizing-medium;
     }
 }

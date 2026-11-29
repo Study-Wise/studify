@@ -2,18 +2,18 @@
 
 .admin {
     margin: 0 auto;
-    padding: $spacing-extra-large;
+    padding: $spacing-1xl;
     max-width: 1200px;
 
     &__user-info {
-        margin-block-end: $spacing-extra-large;
+        margin-block-end: $spacing-1xl;
         padding: $spacing-large;
         background-color: #f8f9fa;
         border-radius: $border-radius-medium;
     }
 
     &__features {
-        margin-block-end: $spacing-extra-large;
+        margin-block-end: $spacing-1xl;
     }
 
     &__feature-grid {
@@ -39,11 +39,11 @@
 
 .btn {
     margin-block-start: $spacing-medium;
-    padding: $spacing-extra-small $spacing-medium;
+    padding: $spacing-1xs $spacing-medium;
     color: white;
     background-color: #6366f1;
     border: none;
-    border-radius: $border-radius-extra-small;
+    border-radius: $border-radius-1xs;
     cursor: pointer;
 
     &:hover {

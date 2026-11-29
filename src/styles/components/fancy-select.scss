@@ -9,7 +9,7 @@ $border-size: 2px;
 select.fancy-select,
 ::picker(select) {
     box-sizing: border-box;
-    padding: $spacing-extra-small;
+    padding: $spacing-1xs;
     width: clamp(250px, 18%, 500px);
     max-height: 100%;
     appearance: base-select;
@@ -22,10 +22,10 @@ select.fancy-select {
 }
 
 ::picker(select) {
-    margin-block: $spacing-extra-small;
+    margin-block: $spacing-1xs;
     border-radius: $border-radius-medium;
     grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-    gap: calc($spacing-extra-small + #{$border-size * 2});
+    gap: calc($spacing-1xs + #{$border-size * 2});
     cursor: default;
     display: grid;
 
@@ -33,19 +33,19 @@ select.fancy-select {
 }
 
 select.fancy-select {
-    padding: 0 $spacing-extra-small;
+    padding: 0 $spacing-1xs;
 
     selectedcontent,
     option {
         box-sizing: border-box;
-        padding: $spacing-extra-small;
+        padding: $spacing-1xs;
         background-color: hsl(from var(--body-bg) h s l / 50%);
-        border-radius: $border-radius-extra-small;
+        border-radius: $border-radius-1xs;
         outline: $border-size solid hsl(from var(--body-bg) h s l / 25%);
         flex-direction: column;
         justify-content: center;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         display: flex;
 
         &::checkmark {

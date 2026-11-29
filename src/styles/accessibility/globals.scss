@@ -24,8 +24,8 @@ input[type="submit"],
 input[type="reset"],
 .clickable,
 .interactive {
-    min-width: $spacing-medium;
-    min-height: $spacing-medium;
+    min-width: $sizing-medium;
+    min-height: $sizing-medium;
 
     &:is(a:not([class])) {
         @supports (min-height: auto) {

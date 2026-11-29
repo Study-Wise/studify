@@ -13,7 +13,7 @@
     position: relative;
     inset-block-start: 0;
     box-sizing: border-box;
-    padding: $spacing-extra-small $spacing-medium;
+    padding: $spacing-1xs $spacing-medium;
     box-shadow: 0 0 20px rgb(from var(--card-shadow) r g b / 10%);
     -webkit-backdrop-filter: var(--bd);
     backdrop-filter: var(--bd);
@@ -32,7 +32,7 @@
 
     &__breadcrumb {
         margin: 0;
-        padding: $spacing-extra-small $spacing-medium;
+        padding: $spacing-1xs $spacing-medium;
         width: fit-content;
         min-width: 0;
         max-width: 100%;
@@ -44,7 +44,7 @@
         border: 1px solid rgb(from var(--card-border) r g b / 60%);
         border-radius: $border-radius-large;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: $font-size-large;
         font-weight: $font-weight-semibold;
         letter-spacing: -0.01em;
@@ -75,7 +75,7 @@
             margin: 0;
             padding: 0;
             align-items: center;
-            gap: $spacing-extra-small;
+            gap: $spacing-1xs;
             white-space: nowrap;
             display: flex;
         }
@@ -83,7 +83,7 @@
         li {
             display: flex;
             align-items: center;
-            gap: $spacing-extra-small;
+            gap: $spacing-1xs;
 
             &:not(:last-child)::after {
                 content: '›';
@@ -111,16 +111,16 @@
     }
 
     &__share-button {
-        padding: $spacing-extra-small + $spacing-tiny $spacing-medium;
+        padding: $spacing-1xs + $spacing-tiny $spacing-medium;
         color: $section-title-light;
         background-color: rgba(from $card-bg-light r g b / 95%);
         box-shadow:
             0 4px 12px rgb(from var(--card-shadow) r g b / 8%),
             0 2px 6px rgb(from var(--card-shadow) r g b / 5%);
         border: 1px solid rgb(from var(--card-border) r g b / 60%);
-        border-radius: $border-radius-medium + $spacing-tiny;
+        border-radius: $border-radius-large;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: $font-size-small;
         font-weight: $font-weight-medium;
         transition: all $transition-base $ease-in-out;

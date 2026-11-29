@@ -7,14 +7,14 @@
 @use 'sass:map';
 
 .error-404 {
-    padding: $spacing-extra-large $spacing-medium;
+    padding: $spacing-1xl $spacing-medium;
     min-height: 80vh;
     justify-content: center;
     align-items: center;
     display: flex;
 
     &__content {
-        padding: $spacing-extra-large * 2;
+        padding: $spacing-1xl * 2;
         max-width: 600px;
         text-align: center;
         animation: --fade-in 0.6s $ease-out forwards;
@@ -50,7 +50,7 @@
     }
 
     &__message {
-        margin-bottom: $spacing-extra-large;
+        margin-bottom: $spacing-1xl;
         color: var(--body-text);
         font-size: $font-size-large;
         line-height: $line-height-relaxed;
@@ -58,7 +58,7 @@
     }
 
     &__actions {
-        margin-bottom: $spacing-extra-large;
+        margin-bottom: $spacing-1xl;
         flex-wrap: wrap;
         justify-content: center;
         gap: $spacing-medium;
@@ -113,8 +113,8 @@
     }
 
     &__suggestions {
-        margin-top: $spacing-extra-large;
-        padding-top: $spacing-extra-large;
+        margin-top: $spacing-1xl;
+        padding-top: $spacing-1xl;
         border-top: 2px solid var(--card-border);
         animation: --fade-in 0.6s 0.4s $ease-out both;
 
@@ -183,7 +183,7 @@
         padding: $spacing-large $spacing-small;
 
         &__content {
-            padding: $spacing-extra-large;
+            padding: $spacing-1xl;
         }
 
         &__icon .material-symbols-outlined {
@@ -216,7 +216,7 @@
         }
     }
 
-    @media (width <= $breakpoint-extra-small) {
+    @media (width <= $breakpoint-1xs) {
         &__title {
             font-size: $font-size-5x-large;
         }

@@ -14,7 +14,7 @@
     grid-template-columns: 2fr 9fr;
     justify-content: start;
     align-items: start;
-    gap: $spacing-extra-large;
+    gap: $spacing-1xl;
     display: grid;
 
     @media (width <= $breakpoint-medium) {
@@ -30,7 +30,7 @@
         text-align: center;
         display: flex;
 
-        @media (width <= $breakpoint-extra-small) {
+        @media (width <= $breakpoint-1xs) {
             flex-wrap: wrap;
         }
     }
@@ -133,7 +133,7 @@
         border-block-start: 1px solid #{$section-title-border};
         display: flex;
         flex-wrap: wrap;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
 
         > a {
             border-bottom: 1px solid transparent;

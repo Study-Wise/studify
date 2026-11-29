@@ -30,16 +30,16 @@
         background: var(--card-bg);
         box-shadow: 0 0 16px var(--card-shadow);
         border: 1px solid var(--card-border);
-        border-radius: $border-radius-extra-large;
+        border-radius: $border-radius-1xl;
         transition: $transition-all;
 
         @media (width <= $breakpoint-small) {
-            padding: $spacing-extra-large;
+            padding: $spacing-1xl;
         }
     }
 
     &__title {
-        margin: 0 0 $spacing-extra-small;
+        margin: 0 0 $spacing-1xs;
         color: var(--card-text);
         font-size: $font-size-3x-large;
         font-weight: $font-weight-bold;
@@ -52,7 +52,7 @@
     }
 
     &__subtitle {
-        margin: 0 0 $spacing-extra-large;
+        margin: 0 0 $spacing-1xl;
         color: hsl(from var(--card-text) h s l / 60%);
         font-size: $font-size-base;
         line-height: $line-height-normal;
@@ -72,7 +72,7 @@
     &__group {
         display: flex;
         flex-direction: column;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
     }
 
     &__label {
@@ -136,7 +136,7 @@
         }
 
         &:active {
-            box-shadow: $box-shadow-extra-small;
+            box-shadow: $box-shadow-1xs;
             translate: 0 0;
         }
 
@@ -183,7 +183,7 @@
         width: 100%;
         color: var(--card-text);
         background: hsl(from var(--card-bg) h s calc(l + 2%));
-        box-shadow: $box-shadow-extra-small;
+        box-shadow: $box-shadow-1xs;
         border: 1px solid var(--card-border);
         border-radius: $border-radius-medium;
         outline: none;
@@ -212,7 +212,7 @@
         }
 
         &:active {
-            box-shadow: $box-shadow-extra-small;
+            box-shadow: $box-shadow-1xs;
             translate: 0 0;
         }
 
@@ -254,14 +254,14 @@
         }
 
         &:focus-visible {
-            border-radius: $border-radius-extra-small;
+            border-radius: $border-radius-1xs;
             outline: 2px solid list.nth(map.get(colors.$accent-colors, 'primary'), 1);
             outline-offset: 2px;
         }
     }
 
     &__spinner {
-        margin: $spacing-extra-large auto;
+        margin: $spacing-1xl auto;
         width: 40px;
         height: 40px;
         border: 4px solid hsl(from var(--card-border) h s l / 30%);

@@ -9,7 +9,7 @@
 
     .flashcards {
         &__intro {
-            margin-block-end: $spacing-extra-large;
+            margin-block-end: $spacing-1xl;
             padding-block-end: $spacing-large;
             color: var(--body-text);
             border-bottom: 1px solid var(--card-border);
@@ -74,12 +74,12 @@
         &__card-front,
         &__card-back {
             position: absolute;
-            padding: $spacing-extra-large;
+            padding: $spacing-1xl;
             width: 100%;
             height: 100%;
             box-shadow: 0 0 20px var(--card-shadow);
             border: 1px solid var(--card-border);
-            border-radius: $border-radius-extra-large;
+            border-radius: $border-radius-1xl;
             flex-direction: column;
             backface-visibility: hidden;
             overflow: auto;
@@ -132,7 +132,7 @@
             border: 1px solid var(--card-border);
             border-radius: $border-radius-medium;
             align-items: center;
-            gap: $spacing-extra-small;
+            gap: $spacing-1xs;
             transition: all 0.2s $ease;
             cursor: pointer;
             display: flex;

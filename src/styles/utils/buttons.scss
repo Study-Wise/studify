@@ -20,7 +20,7 @@ $border-radius: $button-border-radius;
     border: none;
     border-color: transparent;
     isolation: isolate;
-    gap: $spacing-extra-small;
+    gap: $spacing-1xs;
     text-decoration: none;
     transition: color $ease-in-out $transition-duration;
     transition-timing-function: $ease-out;
@@ -45,7 +45,7 @@ $border-radius: $button-border-radius;
         color: $header-text;
         background-color: var(--bg-clr-1);
         box-shadow:
-            0 0 0 $spacing-tiny $card-bg-light,
+            0 0 0 $effect-small $card-bg-light,
             var(--box-shadow),
             inset 0 0 $border-size $border-size var(--bg-clr-2);
         border-radius: $border-radius;
@@ -66,7 +66,7 @@ $border-radius: $button-border-radius;
         &:is(:hover, :focus-visible, :focus-within):not(:disabled) {
             animation-play-state: paused;
 
-            --box-shadow: 0 #{$spacing-tiny} #{$spacing-extra-small} #{$border-size * 2} rgb(0 0 0 / 25%);
+            --box-shadow: 0 #{$effect-small} #{$effect-medium} #{$border-size * 2} rgb(0 0 0 / 25%);
 
             translate: 0 calc(-1 * $border-size);
         }
@@ -78,7 +78,7 @@ $border-radius: $button-border-radius;
         &:active:not(:disabled) {
             translate: 0 0;
 
-            --box-shadow: 0 0.125rem #{$spacing-tiny} #{$border-size * 2} rgb(0 0 0 / 25%);
+            --box-shadow: 0 #{$effect-tiny} #{$effect-small} #{$border-size * 2} rgb(0 0 0 / 25%);
         }
 
         &:disabled {

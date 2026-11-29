@@ -8,13 +8,13 @@
     display: inline-block;
 
     &__trigger {
-        padding: $spacing-extra-small $spacing-medium;
+        padding: $spacing-1xs $spacing-medium;
         color: inherit;
         background: none;
         border: none;
         border-radius: 0.375rem;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font: inherit;
         transition: background-color 0.2s;
         cursor: pointer;
@@ -39,8 +39,8 @@
         position: absolute;
         top: 100%;
         right: 0;
-        margin-top: $spacing-extra-small;
-        padding: $spacing-extra-small 0;
+        margin-top: $spacing-1xs;
+        padding: $spacing-1xs 0;
         min-width: 200px;
         background: var(--card-bg);
         box-shadow: 0 0 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -1px rgb(0 0 0 / 6%);

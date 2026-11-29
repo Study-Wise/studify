@@ -8,14 +8,14 @@ $color: list.nth(map.get($accent-colors, primary), 1);
 
 .install-prompt {
     position: fixed;
-    bottom: $spacing-medium;
-    inset-inline: $spacing-medium;
+    bottom: $sizing-medium;
+    inset-inline: $sizing-medium;
     margin-inline: auto;
     padding: $spacing-small $spacing-medium;
     max-width: 40rem;
     color: var(--card-text);
     background-color: var(--card-bg);
-    box-shadow: 0 0 $spacing-medium rgb(from var(--body-text) r g b / 25%);
+    box-shadow: 0 0 $effect-large rgb(from var(--body-text) r g b / 25%);
     border: 1px solid var(--card-border);
     border-radius: $border-radius-large;
     align-items: center;
@@ -39,11 +39,11 @@ $color: list.nth(map.get($accent-colors, primary), 1);
 
     &__actions {
         display: flex;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
     }
 
     &__button {
-        padding: $spacing-extra-small $spacing-medium;
+        padding: $spacing-1xs $spacing-medium;
         border-radius: $border-radius-medium;
         font-size: $font-size-small;
         font-weight: 500;

@@ -204,31 +204,31 @@ select.fancy-select,
     padding: $spacing-tiny;
     width: clamp(250px, 18%, 500px);
     max-height: 100%;
-    gap: $spacing-extra-small;
+    gap: $spacing-1xs;
     appearance: base-select;
 
 }
 
 ::picker(select) {
-    margin-block: $spacing-extra-small;
+    margin-block: $spacing-1xs;
     border-radius: $border-radius-medium;
 
     @include colors.accent-gradient($angle: 30deg);
 }
 
 select.fancy-select {
-    padding: 0 $spacing-extra-small;
+    padding: 0 $spacing-1xs;
 
     selectedcontent,
     option {
         box-sizing: border-box;
         margin-block: $spacing-tiny;
-        padding: $spacing-tiny $spacing-extra-small;
+        padding: $spacing-tiny $spacing-1xs;
         height: 1.25lh;
         background-color: hsl(from var(--body-bg) h s l / 50%);
-        border-radius: $border-radius-extra-small;
+        border-radius: $border-radius-1xs;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         display: flex;
 
         &::checkmark {

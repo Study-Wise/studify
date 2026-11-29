@@ -8,7 +8,7 @@
 
 .my-chats {
     margin: 0 auto;
-    padding: $spacing-extra-large $spacing-medium;
+    padding: $spacing-1xl $spacing-medium;
     max-width: 1200px;
 
     [hidden] {
@@ -16,8 +16,8 @@
     }
 
     &__empty {
-        margin: $spacing-extra-large auto;
-        padding: $spacing-extra-large * 2;
+        margin: $spacing-1xl auto;
+        padding: $spacing-1xl * 2;
         max-width: 500px;
         text-align: center;
 
@@ -94,7 +94,7 @@
     &__categories {
         display: flex;
         flex-direction: column;
-        gap: $spacing-extra-large;
+        gap: $spacing-1xl;
     }
 
     &__category-title {
@@ -126,7 +126,7 @@
     }
 
     &__mode-character {
-        margin-bottom: $spacing-extra-small;
+        margin-bottom: $spacing-1xs;
         font-size: $font-size-large;
         font-weight: $font-weight-medium;
     }
@@ -215,7 +215,7 @@
     }
 
     &__thread-title {
-        margin: 0 0 $spacing-extra-small;
+        margin: 0 0 $spacing-1xs;
         font-size: $font-size-base;
         font-weight: $font-weight-semibold;
         transition: color $transition-base $ease-out;
@@ -303,7 +303,7 @@
         }
 
         &__thread-meta {
-            margin-top: $spacing-extra-small;
+            margin-top: $spacing-1xs;
             width: 100%;
             justify-content: flex-start;
         }

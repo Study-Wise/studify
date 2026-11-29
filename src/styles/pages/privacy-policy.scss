@@ -6,26 +6,26 @@
     max-width: 800px;
 
     h1 {
-        margin-block-end: $spacing-extra-small;
+        margin-block-end: $spacing-1xs;
         color: var(--card-text);
         font-size: 2.5rem;
         font-weight: $font-weight-bold;
     }
 
     &__last-updated {
-        margin-block-end: $spacing-extra-large;
+        margin-block-end: $spacing-1xl;
         color: rgb(from var(--card-text) r g b / 60%);
         font-size: 0.9rem;
         font-style: italic;
     }
 
     section {
-        margin-block-end: $spacing-extra-large + $spacing-extra-small;
+        margin-block-end: $spacing-1xl + $spacing-1xs;
     }
 
     h2 {
-        margin-block: $spacing-extra-large $spacing-medium;
-        padding-block-end: $spacing-extra-small;
+        margin-block: $spacing-1xl $spacing-medium;
+        padding-block-end: $spacing-1xs;
         color: var(--card-text);
         border-block-end: 2px solid var(--card-border);
         font-size: 1.75rem;
@@ -52,7 +52,7 @@
     }
 
     li {
-        margin-bottom: $spacing-extra-small;
+        margin-bottom: $spacing-1xs;
         line-height: $line-height-relaxed;
     }
 

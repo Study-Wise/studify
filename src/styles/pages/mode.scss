@@ -35,7 +35,7 @@
     }
 
     &__toolbar {
-        margin-block-start: $spacing-extra-small;
+        margin-block-start: $spacing-1xs;
         justify-content: space-between;
         align-items: center;
         gap: $spacing-medium;
@@ -98,7 +98,7 @@
     }
 
     i {
-        margin-inline-end: $spacing-extra-small;
+        margin-inline-end: $spacing-1xs;
     }
 }
 

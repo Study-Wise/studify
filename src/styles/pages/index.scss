@@ -27,7 +27,7 @@
 
         > li {
             position: relative;
-            margin-block-end: $spacing-extra-large;
+            margin-block-end: $spacing-1xl;
             padding-inline-start: 3.5rem;
             counter-increment: --step-counter;
 
@@ -62,7 +62,7 @@
                 inset-block-start: 2.5rem;
                 inset-inline-start: 1.25rem;
                 width: 2px;
-                height: calc(100% - $spacing-large);
+                height: calc(100% - $sizing-large);
                 background: linear-gradient(180deg,
                     rgba(list.nth(map.get($accent-colors, primary), 1), 0.4),
                     rgba(list.nth(map.get($accent-colors, primary), 2), 0.1)
@@ -78,7 +78,7 @@
                 padding-inline-start: $spacing-large;
 
                 li {
-                    margin-block-end: $spacing-extra-small;
+                    margin-block-end: $spacing-1xs;
 
                     &::marker {
                         color: list.nth(map.get($accent-colors, primary), 1);
@@ -113,7 +113,7 @@
     background-color: var(--card-bg);
     box-shadow: $box-shadow-medium;
     border: 1px solid var(--card-border);
-    border-radius: $border-radius-extra-large;
+    border-radius: $border-radius-1xl;
     flex-direction: column;
     isolation: isolate;
     gap: $spacing-medium;
@@ -152,7 +152,7 @@
 
             content: '';
             position: absolute;
-            inset-block-end: calc(#{-1 * math.div($spacing-extra-small, 2)} - math.div($height, 2));
+            inset-block-end: calc(#{-1 * math.div($sizing-1xs, 2)} - #{math.div($height, 2)});
             inset-inline-start: 0;
             width: 100%;
             height: $height;
@@ -241,7 +241,7 @@
 
     &__search {
         position: absolute;
-        inset-block-end: $spacing-small;
+        inset-block-end: $sizing-small;
         inset-inline-end: 0;
         z-index: $z-index-popover;
     }
@@ -249,8 +249,8 @@
     &__toggle {
         position: relative;
         padding: 0;
-        width: $spacing-extra-large;
-        height: $spacing-extra-large;
+        width: $sizing-1xl;
+        height: $sizing-1xl;
         color: var(--body-text);
         background-color: var(--card-bg);
         box-shadow: $box-shadow-small;
@@ -276,8 +276,8 @@
         position: absolute;
         inset-block-start: 0.125rem;
         inset-inline-end: 0.125rem;
-        width: $spacing-extra-small;
-        height: $spacing-extra-small;
+        width: $sizing-1xs;
+        height: $sizing-1xs;
         background: list.nth(map.get($accent-colors, primary), 1);
         border-radius: 50%;
         display: none;
@@ -308,12 +308,12 @@
     }
 
     &__field {
-        padding: $spacing-extra-small $spacing-small;
+        padding: $spacing-1xs $spacing-small;
         background-color: var(--body-bg);
         border: 1px solid var(--card-border);
         border-radius: $border-radius-medium;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         display: flex;
 
         &:focus-within {
@@ -338,7 +338,7 @@
     &__chips {
         display: flex;
         flex-wrap: wrap;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
     }
 
     &__chip {

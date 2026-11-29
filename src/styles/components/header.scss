@@ -23,7 +23,7 @@ header {
         overflow-wrap: normal;
 
         i {
-            margin-inline-end: $spacing-extra-small;
+            margin-inline-end: $spacing-1xs;
             vertical-align: baseline;
         }
     }
@@ -50,7 +50,7 @@ header {
         }
 
         &:focus-visible {
-            border-radius: $border-radius-extra-small;
+            border-radius: $border-radius-1xs;
             outline: 2px solid white;
             outline-offset: 2px;
         }
@@ -90,7 +90,7 @@ header {
     }
 
     .nav .nav__button {
-        padding: $spacing-tiny $spacing-extra-small;
+        padding: $spacing-tiny $spacing-1xs;
         font-size: 0.9rem;
     }
 }
@@ -99,7 +99,7 @@ header {
     .header {
         &__content {
             flex-direction: column;
-            gap: $spacing-extra-small;
+            gap: $spacing-1xs;
         }
 
         &__content &__text {

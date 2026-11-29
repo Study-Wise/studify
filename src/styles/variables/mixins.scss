@@ -167,7 +167,7 @@
 // Common empty state pattern used across content pages
 
 @mixin empty-state {
-    padding: $spacing-massive $spacing-extra-large;
+    padding: $spacing-massive $spacing-1xl;
     flex-direction: column;
     justify-content: center;
     align-items: center;
@@ -181,7 +181,7 @@
     }
 
     h2 {
-        margin: $spacing-medium 0 $spacing-extra-small;
+        margin: $spacing-medium 0 $spacing-1xs;
         color: var(--section-title);
     }
 

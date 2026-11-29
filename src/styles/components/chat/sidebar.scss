@@ -80,7 +80,7 @@
     &__title {
         display: flex;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
 
         .material-symbols-outlined {
             color: list.nth(map.get($accent-colors, primary), 1);
@@ -96,7 +96,7 @@
     }
 
     &__regenerate {
-        padding: $spacing-extra-small;
+        padding: $spacing-1xs;
         color: var(--card-text);
         background-color: transparent;
         border: 1px solid rgb(from var(--card-border) r g b / 60%);
@@ -142,7 +142,7 @@
         border-radius: $border-radius-medium;
         justify-content: center;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: $font-size-small;
         font-weight: $font-weight-medium;
         text-decoration: none;
@@ -169,7 +169,7 @@
     &__empty {
         display: flex;
         flex-direction: column;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
     }
 
     &__empty &__empty-message {
@@ -177,7 +177,7 @@
     }
 
     &__generate {
-        margin-block-start: $spacing-extra-small;
+        margin-block-start: $spacing-1xs;
         padding: $spacing-small $spacing-medium;
         width: 100%;
         color: white;
@@ -186,7 +186,7 @@
         border-radius: $border-radius-medium;
         justify-content: center;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: 0.9rem;
         font-weight: $font-weight-medium;
         transition: background-color $transition-fast $ease;
@@ -310,7 +310,7 @@
 
     &__link {
         display: flex;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
 
         &[hidden] {
             display: none;
@@ -319,7 +319,7 @@
 
     &__link-input {
         flex: 1;
-        padding: $spacing-extra-small $spacing-small;
+        padding: $spacing-1xs $spacing-small;
         min-width: 0;
         color: var(--card-text);
         background-color: var(--card-bg);
@@ -330,14 +330,14 @@
     }
 
     &__link-copy {
-        padding: $spacing-extra-small $spacing-small;
+        padding: $spacing-1xs $spacing-small;
         color: white;
         background-color: list.nth(map.get($accent-colors, primary), 1);
         border: none;
         border-radius: $border-radius-small;
         flex-shrink: 0;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: $font-size-small;
         font-weight: $font-weight-medium;
         transition: background-color $transition-fast $ease;
@@ -363,7 +363,7 @@
         border-radius: $border-radius-medium;
         justify-content: center;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: 0.9rem;
         font-weight: $font-weight-medium;
         transition: background-color $transition-fast $ease;
@@ -401,18 +401,18 @@
     &__toggles {
         display: none;
 
-        @media (width <= $breakpoint-extra-large) {
-            padding: $spacing-extra-small $spacing-medium;
+        @media (width <= $breakpoint-1xl) {
+            padding: $spacing-1xs $spacing-medium;
             background-color: var(--card-bg);
             border-block-end: 1px solid rgb(from var(--card-border) r g b / 30%);
-            gap: $spacing-extra-small;
+            gap: $spacing-1xs;
             display: flex;
         }
     }
 
     &__toggle {
         flex: 1;
-        padding: $spacing-extra-small $spacing-small;
+        padding: $spacing-1xs $spacing-small;
         min-width: 0;
         color: var(--card-text);
         background-color: transparent;
@@ -420,7 +420,7 @@
         border-radius: $border-radius-medium;
         justify-content: center;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: $font-size-small;
         font-weight: $font-weight-medium;
         transition: all $transition-base $ease-in-out;
@@ -461,7 +461,7 @@ body:has(.sidebar-drawer__input[data-side="right"]:focus-visible) .sidebar-drawe
     outline-offset: 2px;
 }
 
-@media (width <= $breakpoint-extra-large) {
+@media (width <= $breakpoint-1xl) {
     .chat-sidebar[data-side="left"],
     .chat-sidebar[data-side="right"] {
         position: fixed;

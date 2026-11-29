@@ -123,7 +123,7 @@ $padding: $spacing-medium;
     &__send {
         position: relative;
         box-sizing: border-box;
-        padding: $spacing-extra-small;
+        padding: $spacing-1xs;
         height: calc(2lh + 2px * 2 + 1px * 2);
         aspect-ratio: 1;
         color: white;
@@ -133,7 +133,7 @@ $padding: $spacing-medium;
             0 4px 16px rgba(from $color r g b / 20%),
             inset 0 1px 0 rgb(from white r g b / 20%);
         border: none;
-        border-radius: $radius - $padding;
+        border-radius: $border-radius-medium;
         flex-shrink: 0;
         justify-content: center;
         align-items: center;

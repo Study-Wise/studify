@@ -100,7 +100,7 @@ footer, .chat-toolbar {
         }
     }
 
-    @media (width <= $breakpoint-extra-large) {
+    @media (width <= $breakpoint-1xl) {
         grid-template-columns: 1fr;
 
         .chat-section {
@@ -122,7 +122,7 @@ footer, .chat-toolbar {
 .chat-messages {
     position: relative;
     box-sizing: border-box;
-    padding: $spacing-extra-large;
+    padding: $spacing-1xl;
     min-height: 0;
     background-image:
         radial-gradient(circle at 20% 50%, rgb(from var(--section-title) r g b / 1.5%) 0%, transparent 50%),
@@ -141,7 +141,7 @@ footer, .chat-toolbar {
     }
 
     &::-webkit-scrollbar-track {
-        margin: $spacing-extra-small 0;
+        margin: $spacing-1xs 0;
         background-color: transparent;
     }
 
@@ -160,21 +160,19 @@ footer, .chat-toolbar {
 }
 
 .message {
-    $message-space: $spacing-medium;
-
     position: relative;
     width: fit-content;
-    max-width: min(calc(600px + 4 * $message-space), 100%);
-    border-radius: $message-space;
+    max-width: min(calc(600px + 4 * $sizing-medium), 100%);
+    border-radius: $border-radius-1xl;
     flex-direction: column;
-    gap: math.div($message-space, 2);
+    gap: $spacing-1xs;
     animation: --slide-in-from-left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     display: flex;
 
     &__content {
         position: relative;
         box-sizing: border-box;
-        padding: $message-space $spacing-large;
+        padding: $spacing-medium $spacing-large;
         background-color: var(--message-bg);
         box-shadow:
             0 1px 3px rgb(from var(--card-shadow) r g b / 8%),
@@ -204,15 +202,15 @@ footer, .chat-toolbar {
 
         pre,
         code {
-            padding: $spacing-tiny $spacing-extra-small;
+            padding: $spacing-tiny $spacing-1xs;
             background-color: rgb(from var(--card-text) r g b / 8%);
-            border-radius: $border-radius-extra-small;
+            border-radius: $border-radius-1xs;
             font-family: Consolas, Monaco, 'Courier New', monospace;
             font-size: 0.9em;
         }
 
         pre {
-            margin: $spacing-extra-small 0;
+            margin: $spacing-1xs 0;
             padding: $spacing-small;
             border-inline-start: 3px solid rgb(from var(--section-title) r g b / 30%);
             overflow-x: auto;
@@ -248,7 +246,7 @@ footer, .chat-toolbar {
     }
 
     &__timestamp {
-        padding: 0 math.div($message-space, 2);
+        padding: 0 $spacing-1xs;
         align-self: end;
         font-size: $font-size-1x-small;
         opacity: $opacity-subtle;
@@ -300,7 +298,7 @@ footer, .chat-toolbar {
     &[data-state="typing"] &__content {
         padding: $spacing-medium $spacing-large;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         display: flex;
     }
 
@@ -337,7 +335,7 @@ footer, .chat-toolbar {
 }
 
 .tool-call-log {
-    max-width: min(calc(600px + 4 * $spacing-medium), 100%);
+    max-width: min(calc(600px + 4 * $sizing-medium), 100%);
     flex-direction: column;
     gap: $spacing-tiny;
     display: flex;
@@ -348,9 +346,9 @@ footer, .chat-toolbar {
         color: rgb(from var(--body-text) r g b / 70%);
         background-color: rgb(from var(--card-border) r g b / 20%);
         border: 1px solid rgb(from var(--card-border) r g b / 40%);
-        border-radius: $border-radius-extra-small;
+        border-radius: $border-radius-1xs;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: $font-size-1x-small;
         display: flex;
 
@@ -373,7 +371,7 @@ footer, .chat-toolbar {
 }
 
 .unauthorized-message {
-    padding: $spacing-extra-large;
+    padding: $spacing-1xl;
     height: 100%;
     justify-content: center;
     align-items: center;
@@ -388,7 +386,7 @@ footer, .chat-toolbar {
         $brdr: 15px;
 
         position: relative;
-        padding: $spacing-extra-large;
+        padding: $spacing-1xl;
         box-shadow: 0 0 30px var(--card-shadow);
         border: 1px solid var(--card-border);
         border-radius: $brdr;

@@ -4,7 +4,7 @@
 
 .card {
     margin-block-end: $card-spacing;
-    padding: clamp($spacing-large, 4vw, $spacing-extra-large);
+    padding: clamp($spacing-large, 4vw, $spacing-1xl);
     background-color: var(--card-bg);
     box-shadow: $box-shadow-medium;
     border-radius: $border-radius-large;

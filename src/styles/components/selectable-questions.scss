@@ -5,13 +5,13 @@
 @use 'sass:map';
 @use 'sass:math' as math;
 
-@mixin steps-border($bor: var(--card-border), $bdr: $spacing-extra-large, $pad: $spacing-medium, $depth: 0, $padding: true) {
+@mixin steps-border($bor: var(--card-border), $bdr: $border-radius-huge, $pad: $spacing-medium, $padding: true) {
     @if $padding {
         padding: $pad;
     }
 
     border: solid 1px $bor;
-    border-radius: #{$bdr - $pad * $depth};
+    border-radius: $bdr;
 }
 
 .selectable-questions {
@@ -79,12 +79,12 @@
             flex-direction: column;
             overflow: clip;
 
-            @include steps-border($depth: 1, $padding: false);
+            @include steps-border($bdr: $border-radius-1xl, $padding: false);
 
             .step-question-choice {
                 position: relative;
                 background-color: var(--card-bg);
-                border-radius: math.div($spacing-extra-large, 8);
+                border-radius: $border-radius-1xs;
                 transition: background-color $transition-fast $ease, scale 0.1s $ease;
                 cursor: pointer;
 
@@ -99,7 +99,7 @@
                 .step-question-choice-content {
                     padding: math.div($spacing-medium, 2) $spacing-medium;
                     background-color: var(--choice-bg, transparent);
-                    border-radius: math.div($spacing-extra-large, 16);
+                    border-radius: $border-radius-1xs;
                     transition: background-color $transition-fast $ease;
                 }
 
@@ -126,7 +126,7 @@
                     box-sizing: border-box;
                     padding: $spacing-medium;
                     background-color: rgb(from var(--card-bg) h s calc(l - 3%));
-                    border-inline-start: solid math.div($spacing-extra-large, 8) var(--choice-color);
+                    border-inline-start: solid math.div($spacing-1xl, 8) var(--choice-color);
                     overflow: hidden;
                 }
 

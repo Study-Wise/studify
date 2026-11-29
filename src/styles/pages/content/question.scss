@@ -9,7 +9,7 @@
 
 .question {
     margin: 0 auto;
-    padding: $spacing-extra-large $spacing-medium;
+    padding: $spacing-1xl $spacing-medium;
     max-width: 900px;
 
     article {
@@ -22,7 +22,7 @@
     &__content,
     &__empty {
         header {
-            padding: $spacing-extra-large $spacing-extra-large $spacing-medium;
+            padding: $spacing-1xl $spacing-1xl $spacing-medium;
             border-bottom: 1px solid var(--border-color);
         }
     }
@@ -48,7 +48,7 @@
             padding: 0;
             color: rgb(from var(--body-text) r g b / 70%);
             flex-wrap: wrap;
-            gap: $spacing-extra-small;
+            gap: $spacing-1xs;
             font-size: 0.875rem;
             display: flex;
         }
@@ -56,7 +56,7 @@
         li {
             display: flex;
             align-items: center;
-            gap: $spacing-extra-small;
+            gap: $spacing-1xs;
 
             &:not(:last-child)::after {
                 content: '›';
@@ -84,10 +84,10 @@
     }
 
     &__meta {
-        margin-top: $spacing-extra-small;
+        margin-top: $spacing-1xs;
         color: rgb(from var(--body-text) r g b / 70%);
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-size: 0.875rem;
         display: flex;
     }
@@ -109,7 +109,7 @@
     }
 
     &__answer {
-        padding: $spacing-extra-large;
+        padding: $spacing-1xl;
         color: var(--body-text);
         font-size: 1.125rem;
         line-height: 1.8;
@@ -122,7 +122,7 @@
         }
 
         h2 {
-            padding-bottom: $spacing-extra-small;
+            padding-bottom: $spacing-1xs;
             border-bottom: 2px solid var(--border-color);
             font-size: $font-size-2x-large;
         }
@@ -140,7 +140,7 @@
             padding-left: $spacing-large;
 
             li {
-                margin: $spacing-extra-small 0;
+                margin: $spacing-1xs 0;
             }
         }
 
@@ -167,7 +167,7 @@
 
         blockquote {
             margin: $spacing-medium 0;
-            padding: $spacing-extra-small $spacing-medium;
+            padding: $spacing-1xs $spacing-medium;
             background: var(--body-bg);
             border-left: 4px solid list.nth(map.get($accent-colors, secondary), 1);
             font-style: italic;
@@ -214,13 +214,13 @@
     }
 
     &__footer {
-        padding: $spacing-extra-large;
+        padding: $spacing-1xl;
         background: var(--body-bg);
         border-top: 1px solid var(--border-color);
     }
 
     &__helpful {
-        margin-bottom: $spacing-extra-large;
+        margin-bottom: $spacing-1xl;
 
         p {
             margin-bottom: $spacing-medium;
@@ -246,7 +246,7 @@
 
     &__related {
         h2 {
-            margin-bottom: $spacing-extra-small;
+            margin-bottom: $spacing-1xs;
             color: var(--body-text);
             font-size: 1.25rem;
             font-weight: 600;
@@ -261,7 +261,7 @@
     &__link {
         color: $color-link;
         align-items: center;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
         font-weight: 500;
         text-decoration: none;
         transition: gap 0.2s;

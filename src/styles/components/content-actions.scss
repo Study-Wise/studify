@@ -8,13 +8,13 @@ $color: list.nth(map.get($accent-colors, primary), 1);
 
 .content-actions {
     position: sticky;
-    top: $spacing-medium;
+    top: $sizing-medium;
     margin: $spacing-medium #{-1 * $spacing-medium};
     padding: $spacing-medium;
     background-color: var(--card-bg);
-    box-shadow: 0 0 $spacing-medium rgb(from var(--body-text) r g b / 25%);
+    box-shadow: 0 0 $effect-large rgb(from var(--body-text) r g b / 25%);
     border: 1px solid var(--card-border);
-    border-radius: $border-radius-extra-large;
+    border-radius: $border-radius-1xl;
     justify-content: space-between;
     align-items: center;
     gap: $spacing-medium;

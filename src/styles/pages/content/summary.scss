@@ -6,26 +6,26 @@
 
 .summary-page {
     margin: 0 auto;
-    padding: $spacing-extra-large $spacing-medium;
+    padding: $spacing-1xl $spacing-medium;
     max-width: 800px;
 
     &__content {
         padding: 2.5rem;
         background: var(--card-bg);
         border: 1px solid var(--border-subtle);
-        border-radius: $border-radius-extra-large;
+        border-radius: $border-radius-1xl;
         line-height: 1.6;
 
         h3 {
             margin-top: 0;
             margin-bottom: $spacing-large;
-            padding-bottom: $spacing-extra-small;
+            padding-bottom: $spacing-1xs;
             border-bottom: 2px solid list.nth(map.get($accent-colors, primary), 1);
         }
 
         h4 {
             margin-top: $spacing-large;
-            margin-bottom: $spacing-extra-small;
+            margin-bottom: $spacing-1xs;
             color: list.nth(map.get($accent-colors, primary), 1);
         }
 
@@ -35,7 +35,7 @@
         }
 
         li {
-            margin-bottom: $spacing-extra-small;
+            margin-bottom: $spacing-1xs;
         }
     }
 }
