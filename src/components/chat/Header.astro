@@ -1,18 +1,31 @@
 ---
-import '@/styles/components/chat/title.scss';
+import categories from '@/lib/modes';
+
+import '@/styles/components/chat/header.scss';
 
 const { title, threadId, canRename } = Astro.props;
+const { category, mode } = Astro.params;
 ---
-<h2 class="chat-title">
-    <span class="material-symbols-outlined" aria-hidden="true">chat</span>&nbsp;{canRename ? (
-        <Fragment>
-            <button type="button" id="chat-title-button" class="chat-title__text chat-title__button" title="Click to rename" aria-label={`Rename chat: ${title}`}>{title}</button>
-            <input type="text" id="chat-title-input" class="chat-title__input" maxlength="255" value={title} aria-label="Chat title" hidden />
-        </Fragment>
-    ) : (
-        <span class="chat-title__text">{title}</span>
-    )}
-</h2>
+<header class="chat-header">
+    <div class="chat-header__title-container">
+        <h2 class="chat-title">
+            <span class="material-symbols-outlined" aria-hidden="true">chat</span>&nbsp;{canRename ? (
+                <>
+                    <button type="button" id="chat-title-button" class="chat-title__text chat-title__button" title="Click to rename" aria-label={`Rename chat: ${title}`}>{title}</button>
+                    <input type="text" id="chat-title-input" class="chat-title__input" maxlength="255" value={title} aria-label="Chat title" hidden />
+                </>
+            ) : (
+                <span class="chat-title__text">{title}</span>
+            )}
+        </h2>
+        <nav class="chat-header__breadcrumb" aria-label="Subject">
+            <ol>
+                <li>{categories[category || '']?.name}</li>
+                <li><a href={`/${category}/${mode}`}>{categories[category || '']?.modes?.[mode || '']?.name}</a></li>
+            </ol>
+        </nav>
+    </div>
+</header>
 
 {canRename && (
     <script is:inline define:vars={{ threadId }}>

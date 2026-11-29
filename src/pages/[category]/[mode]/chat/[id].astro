@@ -8,9 +8,9 @@ import { getThreadAccess } from '@/lib/auth/thread-access';
 
 import CharacterImage from '@/components/CharacterImage.astro';
 import Footer from '@/components/Footer.astro';
+import ChatHeader from '@/components/chat/Header.astro';
 import LeftSidebar from '@/components/chat/LeftSidebar.astro';
 import RightSidebar from '@/components/chat/RightSidebar.astro';
-import ChatTitle from '@/components/chat/Title.astro';
 import Toolbar from '@/components/chat/Toolbar.astro';
 import Layout from '@/layouts/Layout.astro';
 import MessagesScript from '@/scripts/messages.astro';
@@ -79,17 +79,7 @@ const mathDelimiterPattern = /\$|\\\(|\\\[/;
 export const inNav = 'hide';
 ---
 <Layout title={`${threadTitle?.replace(/\\[()[\]]|(?<!\\)\$/g, '').replace(/\\([a-zA-Z]+|[{}$])/g, '$1') || (id === 'new' ? 'New Chat' : 'Chat')} | ${modeName} | ${categoryName}`} container={false} isChatArea={true} className="chat-page" hideCopyright={true} mathjax={true} desmos={modeObj.desmos === true}>
-    <header class="chat-header">
-        <div class="chat-header__title-container">
-            <ChatTitle title={threadTitle || (id === 'new' ? 'New Chat' : 'Chat')} threadId={id || ''} canRename={!!user_email && thread?.email === user_email} />
-            <nav class="chat-header__breadcrumb" aria-label="Subject">
-                <ol>
-                    <li>{categoryName}</li>
-                    <li><a href={`/${category}/${mode}`}>{modeName}</a></li>
-                </ol>
-            </nav>
-        </div>
-    </header>
+    <ChatHeader title={threadTitle || (id === 'new' ? 'New Chat' : 'Chat')} threadId={id || ''} canRename={!!user_email && thread?.email === user_email} />
     <input type="radio" name="sidebar-drawer" id="sidebar-drawer-closed" class="sidebar-drawer__input sr-only" checked />
     <div class="sidebar-drawer__toggles">
         <label class="sidebar-drawer__toggle" data-side="left" for="sidebar-drawer-left">
