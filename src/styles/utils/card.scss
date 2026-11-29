@@ -1,9 +1,8 @@
-@use '../variables/globals' as *;
 @use '../variables/tokens' as *;
 @use 'sass:math';
 
 .card {
-    margin-block-end: $card-spacing;
+    margin-block-end: $spacing-large;
     padding: clamp($spacing-large, 4vw, $spacing-1xl);
     background-color: var(--card-bg);
     box-shadow: $box-shadow-medium;
@@ -45,7 +44,7 @@
     }
 
     &[data-compact] {
-        padding: calc(#{$card-spacing} / 1.5);
+        padding: calc(#{$spacing-large} / 1.5);
         border-radius: $border-radius-medium;
     }
 

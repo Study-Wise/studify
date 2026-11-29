@@ -30,7 +30,7 @@
 }
 
 // Content wrapper with max width and padding
-@mixin content-wrapper($max-width: $container-max-width, $padding: $container-padding) {
+@mixin content-wrapper($max-width: $sizing-container, $padding: $spacing-large) {
     margin-inline: auto;
     padding: $padding;
     width: 100%;

@@ -1,18 +1,12 @@
-@use '../variables/globals' as *;
 @use '../variables/mixins' as *;
 @use '../variables/tokens' as *;
 @use '../variables/colors/globals' as *;
 @use 'sass:list';
 @use 'sass:map';
 
-$transition-duration: 0.25s;
-$transition: $transition-duration $ease-in-out;
-$border-size: 0.125rem;
-$border-radius: $button-border-radius;
-
 .btn {
     --bg-clr-1: light-dark(#{$card-bg-dark}, #{$card-bg-light});
-    --box-shadow: 0 0.125rem 0.3125rem calc(#{$border-size} * 2) rgb(0 0 0 / 25%);
+    --box-shadow: 0 0.125rem 0.3125rem calc(#{$effect-tiny} * 2) rgb(0 0 0 / 25%);
 
     position: relative;
     box-sizing: border-box;
@@ -22,7 +16,7 @@ $border-radius: $button-border-radius;
     isolation: isolate;
     gap: $spacing-1xs;
     text-decoration: none;
-    transition: color $ease-in-out $transition-duration;
+    transition: color $ease-in-out $transition-base;
     transition-timing-function: $ease-out;
     cursor: pointer;
 
@@ -39,36 +33,36 @@ $border-radius: $button-border-radius;
     }
 
     &:not([data-mode="tab"]) {
-        margin: #{$border-size * 3};
-        margin-block: #{$border-size * 7};
+        margin: #{$effect-tiny * 3};
+        margin-block: #{$effect-tiny * 7};
         padding: 0.875rem $spacing-medium;
         color: $header-text;
         background-color: var(--bg-clr-1);
         box-shadow:
             0 0 0 $effect-small $card-bg-light,
             var(--box-shadow),
-            inset 0 0 $border-size $border-size var(--bg-clr-2);
-        border-radius: $border-radius;
-        outline: $border-size solid var(--bg-clr-1);
-        outline-offset: $border-size;
+            inset 0 0 $effect-tiny $effect-tiny var(--bg-clr-2);
+        border-radius: $border-radius-small;
+        outline: $effect-tiny solid var(--bg-clr-1);
+        outline-offset: $effect-tiny;
         isolation: isolate;
         font-size: 1.25em;
         font-weight: 500;
         text-decoration: none;
         text-shadow: 0 0 0.0625rem rgb(0 0 0);
         transition:
-            border $ease-in-out $transition-duration, outline $ease-in-out $transition-duration,
-            box-shadow $ease-in-out $transition-duration, text-shadow $ease-in-out $transition-duration,
-            translate $ease-in-out $transition-duration;
+            border $ease-in-out $transition-base, outline $ease-in-out $transition-base,
+            box-shadow $ease-in-out $transition-base, text-shadow $ease-in-out $transition-base,
+            translate $ease-in-out $transition-base;
         translate: 0 0;
         overflow: hidden;
 
         &:is(:hover, :focus-visible, :focus-within):not(:disabled) {
             animation-play-state: paused;
 
-            --box-shadow: 0 #{$effect-small} #{$effect-medium} #{$border-size * 2} rgb(0 0 0 / 25%);
+            --box-shadow: 0 #{$effect-small} #{$effect-medium} #{$effect-tiny * 2} rgb(0 0 0 / 25%);
 
-            translate: 0 calc(-1 * $border-size);
+            translate: 0 calc(-1 * $effect-tiny);
         }
 
         &:is(:focus-visible, :focus-within):not(:disabled) {
@@ -78,7 +72,7 @@ $border-radius: $button-border-radius;
         &:active:not(:disabled) {
             translate: 0 0;
 
-            --box-shadow: 0 #{$effect-tiny} #{$effect-small} #{$border-size * 2} rgb(0 0 0 / 25%);
+            --box-shadow: 0 #{$effect-tiny} #{$effect-small} #{$effect-tiny * 2} rgb(0 0 0 / 25%);
         }
 
         &:disabled {
@@ -97,11 +91,11 @@ $border-radius: $button-border-radius;
     &[data-mode="tab"] {
         position: relative;
         padding: 0.5em 0.75em;
-        border: solid $tab-border-size var(--card-text);
+        border: solid $sizing-line var(--card-text);
         font-size: $font-size-base;
 
         .tabs > & {
-            margin-bottom: #{-1 * $tab-border-size};
+            margin-bottom: #{-1 * $sizing-line};
         }
     }
 

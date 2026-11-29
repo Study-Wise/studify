@@ -11,14 +11,16 @@ $spacing-massive: 4.00rem; // 64px - Major section spacing
 
 // SIZING SCALE (width, height, min-size and positioning offsets)
 
-$sizing-tiny   : 0.25rem; //  4px
-$sizing-1xs    : 0.50rem; //  8px
-$sizing-small  : 0.75rem; // 12px
-$sizing-medium : 1.00rem; // 16px
-$sizing-large  : 1.50rem; // 24px
-$sizing-1xl    : 2.00rem; // 32px
-$sizing-huge   : 3.00rem; // 48px
-$sizing-massive: 4.00rem; // 64px
+$sizing-line     :  1.00px ; //   1px
+$sizing-tiny     :  0.25rem; //   4px
+$sizing-1xs      :  0.50rem; //   8px
+$sizing-small    :  0.75rem; //  12px
+$sizing-medium   :  1.00rem; //  16px
+$sizing-large    :  1.50rem; //  24px
+$sizing-1xl      :  2.00rem; //  32px
+$sizing-huge     :  3.00rem; //  48px
+$sizing-massive  :  4.00rem; //  64px
+$sizing-container: 75.00rem; // 1200px
 
 // BORDER RADIUS SCALE
 
@@ -125,7 +127,6 @@ $breakpoint-large   :  992px;
 $breakpoint-1xl     : 1024px;
 $breakpoint-huge    : 1200px;
 
-// CONTAINER SYSTEM
+// MISC
 
-$container-max-width: 1200px;
-$container-padding  : $spacing-large;
+$gradient-angle: 210deg;
