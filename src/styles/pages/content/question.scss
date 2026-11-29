@@ -9,7 +9,7 @@
 
 .question {
     margin: 0 auto;
-    padding: 2rem 1rem;
+    padding: $spacing-extra-large $spacing-medium;
     max-width: 900px;
 
     article {
@@ -22,25 +22,25 @@
     &__content,
     &__empty {
         header {
-            padding: 2rem 2rem 1rem;
+            padding: $spacing-extra-large $spacing-extra-large $spacing-medium;
             border-bottom: 1px solid var(--border-color);
         }
     }
 
     &__question {
-        margin: 0 0 1rem;
+        margin: 0 0 $spacing-medium;
         color: var(--body-text);
-        font-size: 2rem;
+        font-size: $font-size-4x-large;
         font-weight: 700;
         line-height: 1.3;
 
         @media (width <= $breakpoint-medium) {
-            font-size: 1.5rem;
+            font-size: $font-size-2x-large;
         }
     }
 
     &__breadcrumb {
-        margin: 1rem 0;
+        margin: $spacing-medium 0;
 
         ol {
             list-style: none;
@@ -48,7 +48,7 @@
             padding: 0;
             color: rgb(from var(--body-text) r g b / 70%);
             flex-wrap: wrap;
-            gap: 0.5rem;
+            gap: $spacing-extra-small;
             font-size: 0.875rem;
             display: flex;
         }
@@ -56,7 +56,7 @@
         li {
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: $spacing-extra-small;
 
             &:not(:last-child)::after {
                 content: '›';
@@ -84,10 +84,10 @@
     }
 
     &__meta {
-        margin-top: 0.5rem;
+        margin-top: $spacing-extra-small;
         color: rgb(from var(--body-text) r g b / 70%);
         align-items: center;
-        gap: 0.5rem;
+        gap: $spacing-extra-small;
         font-size: 0.875rem;
         display: flex;
     }
@@ -105,26 +105,26 @@
     &__views {
         display: flex;
         align-items: center;
-        gap: 0.25rem;
+        gap: $spacing-tiny;
     }
 
     &__answer {
-        padding: 2rem;
+        padding: $spacing-extra-large;
         color: var(--body-text);
         font-size: 1.125rem;
         line-height: 1.8;
 
         h1, h2, h3, h4, h5, h6 {
-            margin-top: 1.5rem;
-            margin-bottom: 0.75rem;
+            margin-top: $spacing-large;
+            margin-bottom: $spacing-small;
             color: var(--body-text);
             font-weight: 600;
         }
 
         h2 {
-            padding-bottom: 0.5rem;
+            padding-bottom: $spacing-extra-small;
             border-bottom: 2px solid var(--border-color);
-            font-size: 1.5rem;
+            font-size: $font-size-2x-large;
         }
 
         h3 {
@@ -132,15 +132,15 @@
         }
 
         p {
-            margin: 1rem 0;
+            margin: $spacing-medium 0;
         }
 
         ul, ol {
-            margin: 1rem 0;
-            padding-left: 1.5rem;
+            margin: $spacing-medium 0;
+            padding-left: $spacing-large;
 
             li {
-                margin: 0.5rem 0;
+                margin: $spacing-extra-small 0;
             }
         }
 
@@ -153,8 +153,8 @@
         }
 
         pre {
-            margin: 1rem 0;
-            padding: 1rem;
+            margin: $spacing-medium 0;
+            padding: $spacing-medium;
             background: var(--message-bg);
             border-radius: 8px;
             overflow-x: auto;
@@ -166,20 +166,20 @@
         }
 
         blockquote {
-            margin: 1rem 0;
-            padding: 0.5rem 1rem;
+            margin: $spacing-medium 0;
+            padding: $spacing-extra-small $spacing-medium;
             background: var(--body-bg);
             border-left: 4px solid list.nth(map.get($accent-colors, secondary), 1);
             font-style: italic;
         }
 
         table {
-            margin: 1rem 0;
+            margin: $spacing-medium 0;
             width: 100%;
             border-collapse: collapse;
 
             th, td {
-                padding: 0.75rem;
+                padding: $spacing-small;
                 border: 1px solid var(--border-color);
                 text-align: left;
             }
@@ -191,7 +191,7 @@
         }
 
         img {
-            margin: 1rem 0;
+            margin: $spacing-medium 0;
             max-width: 100%;
             height: auto;
             border-radius: 8px;
@@ -208,22 +208,22 @@
         }
 
         @media (width <= $breakpoint-medium) {
-            padding: 1.5rem;
-            font-size: 1rem;
+            padding: $spacing-large;
+            font-size: $font-size-base;
         }
     }
 
     &__footer {
-        padding: 2rem;
+        padding: $spacing-extra-large;
         background: var(--body-bg);
         border-top: 1px solid var(--border-color);
     }
 
     &__helpful {
-        margin-bottom: 2rem;
+        margin-bottom: $spacing-extra-large;
 
         p {
-            margin-bottom: 1rem;
+            margin-bottom: $spacing-medium;
             color: var(--body-text);
             font-weight: 500;
         }
@@ -231,7 +231,7 @@
 
     &__actions {
         flex-wrap: wrap;
-        gap: 1rem;
+        gap: $spacing-medium;
         display: flex;
 
         @media (width <= $breakpoint-small) {
@@ -246,14 +246,14 @@
 
     &__related {
         h2 {
-            margin-bottom: 0.5rem;
+            margin-bottom: $spacing-extra-small;
             color: var(--body-text);
             font-size: 1.25rem;
             font-weight: 600;
         }
 
         p {
-            margin-bottom: 1rem;
+            margin-bottom: $spacing-medium;
             color: rgb(from var(--body-text) r g b / 70%);
         }
     }
@@ -261,7 +261,7 @@
     &__link {
         color: $color-link;
         align-items: center;
-        gap: 0.5rem;
+        gap: $spacing-extra-small;
         font-weight: 500;
         text-decoration: none;
         transition: gap 0.2s;
@@ -269,7 +269,7 @@
 
         &:hover {
             color: color.adjust($color-link, $lightness: -10%);
-            gap: 0.75rem;
+            gap: $spacing-small;
         }
 
         .material-symbols-outlined {
@@ -285,7 +285,7 @@
 .btn[data-variant="primary"],
 .btn[data-variant="secondary"] {
     display: inline-block;
-    padding: 0.75rem 1.5rem;
+    padding: $spacing-small $spacing-large;
     border-radius: 8px;
     font-weight: 500;
     text-decoration: none;

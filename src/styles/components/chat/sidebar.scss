@@ -228,14 +228,14 @@
     &__status {
         justify-content: space-between;
         align-items: center;
-        gap: 1rem;
+        gap: $spacing-medium;
         display: flex;
     }
 
     &__info {
         display: flex;
         flex-direction: column;
-        gap: 0.25rem;
+        gap: $spacing-tiny;
     }
 
     &__label {

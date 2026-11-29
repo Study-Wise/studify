@@ -9,8 +9,8 @@
 
     .flashcards {
         &__intro {
-            margin-block-end: 2rem;
-            padding-block-end: 1.5rem;
+            margin-block-end: $spacing-extra-large;
+            padding-block-end: $spacing-large;
             color: var(--body-text);
             border-bottom: 1px solid var(--card-border);
             text-align: center;
@@ -32,7 +32,7 @@
         }
 
         &__progress {
-            margin-block-end: 1rem;
+            margin-block-end: $spacing-medium;
             color: var(--body-text);
             font-size: 0.9rem;
             text-align: center;
@@ -74,12 +74,12 @@
         &__card-front,
         &__card-back {
             position: absolute;
-            padding: 2rem;
+            padding: $spacing-extra-large;
             width: 100%;
             height: 100%;
             box-shadow: 0 0 20px var(--card-shadow);
             border: 1px solid var(--card-border);
-            border-radius: 1rem;
+            border-radius: $border-radius-extra-large;
             flex-direction: column;
             backface-visibility: hidden;
             overflow: auto;
@@ -96,8 +96,8 @@
         }
 
         &__card-label {
-            margin-block-end: 1rem;
-            font-size: 0.75rem;
+            margin-block-end: $spacing-medium;
+            font-size: $font-size-1x-small;
             letter-spacing: 0.1em;
             text-transform: uppercase;
             opacity: 0.6;
@@ -118,21 +118,21 @@
         }
 
         &__controls {
-            margin-block-start: 1.5rem;
+            margin-block-start: $spacing-large;
             justify-content: center;
             align-items: center;
-            gap: 1rem;
+            gap: $spacing-medium;
             display: flex;
         }
 
         &__control {
-            padding: 0.75rem 1.25rem;
+            padding: $spacing-small 1.25rem;
             color: var(--body-text);
             background-color: var(--card-bg);
             border: 1px solid var(--card-border);
-            border-radius: 0.5rem;
+            border-radius: $border-radius-medium;
             align-items: center;
-            gap: 0.5rem;
+            gap: $spacing-extra-small;
             transition: all 0.2s $ease;
             cursor: pointer;
             display: flex;

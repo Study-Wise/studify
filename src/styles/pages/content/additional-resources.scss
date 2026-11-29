@@ -5,35 +5,35 @@
 @use 'sass:map';
 
 .resources-page {
-    min-height: calc(100dvh - 4rem);
+    min-height: calc(100dvh - $spacing-massive);
 
     &__header {
-        margin-block-end: 2rem;
+        margin-block-end: $spacing-extra-large;
         text-align: center;
     }
 
     &__title {
-        margin-block-end: 0.5rem;
+        margin-block-end: $spacing-extra-small;
         color: var(--body-text);
-        font-size: 2rem;
+        font-size: $font-size-4x-large;
         font-weight: 700;
     }
 
     &__subtitle {
         color: rgb(from var(--body-text) r g b / 70%);
-        font-size: 1rem;
+        font-size: $font-size-base;
     }
 
     &__section {
-        margin-block-end: 3rem;
+        margin-block-end: $spacing-huge;
     }
 
     &__section-header {
-        margin-block-end: 1.5rem;
-        padding-block-end: 0.75rem;
+        margin-block-end: $spacing-large;
+        padding-block-end: $spacing-small;
         border-block-end: 2px solid var(--border-color);
         align-items: center;
-        gap: 0.75rem;
+        gap: $spacing-small;
         display: flex;
 
         .material-symbols-outlined {
@@ -44,7 +44,7 @@
         h2 {
             margin: 0;
             color: var(--body-text);
-            font-size: 1.5rem;
+            font-size: $font-size-2x-large;
             font-weight: 600;
         }
     }
@@ -52,7 +52,7 @@
     &__grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-        gap: 1.5rem;
+        gap: $spacing-large;
     }
 
     &__card {
@@ -60,7 +60,7 @@
         color: inherit;
         background-color: var(--message-bg);
         border: 1px solid var(--border-color);
-        border-radius: 0.75rem;
+        border-radius: $border-radius-large;
         flex-direction: column;
         text-decoration: none;
         transition: all 0.2s $ease;
@@ -121,7 +121,7 @@
     &__card-title {
         --lc: 2;
 
-        margin-block-end: 0.75rem;
+        margin-block-end: $spacing-small;
         color: var(--body-text);
         font-size: 1.125rem;
         font-weight: 600;
@@ -137,7 +137,7 @@
         --lc: 3;
 
         flex: 1;
-        margin-block-end: 1rem;
+        margin-block-end: $spacing-medium;
         color: rgb(from var(--body-text) r g b / 70%);
         font-size: 0.875rem;
         line-height: 1.5;
@@ -149,7 +149,7 @@
     }
 
     &__card-footer {
-        padding-block-start: 0.75rem;
+        padding-block-start: $spacing-small;
         border-block-start: 1px solid var(--border-color);
         justify-content: space-between;
         align-items: center;
@@ -157,21 +157,21 @@
 
         .material-symbols-outlined {
             color: list.nth(map.get($accent-colors, primary), 1);
-            font-size: 1rem;
+            font-size: $font-size-base;
         }
     }
 
     &__card-source {
         color: rgb(from var(--body-text) r g b / 50%);
-        font-size: 0.75rem;
+        font-size: $font-size-1x-small;
         font-weight: 500;
     }
 
     @media (width <= $breakpoint-medium) {
-        padding: 1rem;
+        padding: $spacing-medium;
 
         &__title {
-            font-size: 1.5rem;
+            font-size: $font-size-2x-large;
         }
 
         &__subtitle {

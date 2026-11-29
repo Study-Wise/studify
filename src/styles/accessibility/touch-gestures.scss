@@ -40,7 +40,7 @@
     }
 
     button, .nav__button, input, select, textarea {
-        min-width: 1rem;
-        min-height: 1rem;
+        min-width: $spacing-medium;
+        min-height: $spacing-medium;
     }
 }

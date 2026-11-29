@@ -20,7 +20,7 @@
     }
 
     section {
-        margin-block-end: $spacing-extra-large + 0.5rem;
+        margin-block-end: $spacing-extra-large + $spacing-extra-small;
     }
 
     h2 {
@@ -98,7 +98,7 @@
 
     @media (width <= $breakpoint-medium) {
         h1 {
-            font-size: $spacing-extra-large;
+            font-size: $font-size-4x-large;
         }
 
         h2 {

@@ -111,14 +111,14 @@
     }
 
     &__share-button {
-        padding: $spacing-extra-small + 0.25rem $spacing-medium;
+        padding: $spacing-extra-small + $spacing-tiny $spacing-medium;
         color: $section-title-light;
         background-color: rgba(from $card-bg-light r g b / 95%);
         box-shadow:
             0 4px 12px rgb(from var(--card-shadow) r g b / 8%),
             0 2px 6px rgb(from var(--card-shadow) r g b / 5%);
         border: 1px solid rgb(from var(--card-border) r g b / 60%);
-        border-radius: $spacing-extra-small + 0.25rem;
+        border-radius: $border-radius-medium + $spacing-tiny;
         align-items: center;
         gap: $spacing-extra-small;
         font-size: $font-size-small;

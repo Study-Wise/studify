@@ -62,7 +62,7 @@
                 inset-block-start: 2.5rem;
                 inset-inline-start: 1.25rem;
                 width: 2px;
-                height: calc(100% - 1.5rem);
+                height: calc(100% - $spacing-large);
                 background: linear-gradient(180deg,
                     rgba(list.nth(map.get($accent-colors, primary), 1), 0.4),
                     rgba(list.nth(map.get($accent-colors, primary), 2), 0.1)
@@ -241,7 +241,7 @@
 
     &__search {
         position: absolute;
-        inset-block-end: 0.75rem;
+        inset-block-end: $spacing-small;
         inset-inline-end: 0;
         z-index: $z-index-popover;
     }
@@ -249,8 +249,8 @@
     &__toggle {
         position: relative;
         padding: 0;
-        width: 2rem;
-        height: 2rem;
+        width: $spacing-extra-large;
+        height: $spacing-extra-large;
         color: var(--body-text);
         background-color: var(--card-bg);
         box-shadow: $box-shadow-small;
@@ -276,8 +276,8 @@
         position: absolute;
         inset-block-start: 0.125rem;
         inset-inline-end: 0.125rem;
-        width: 0.5rem;
-        height: 0.5rem;
+        width: $spacing-extra-small;
+        height: $spacing-extra-small;
         background: list.nth(map.get($accent-colors, primary), 1);
         border-radius: 50%;
         display: none;

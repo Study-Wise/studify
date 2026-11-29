@@ -168,7 +168,7 @@
     }
 
     &__suggestion-icon {
-        font-size: 2rem;
+        font-size: $font-size-4x-large;
         transition: scale $transition-base $ease-spring;
     }
 
@@ -187,11 +187,11 @@
         }
 
         &__icon .material-symbols-outlined {
-            font-size: 4rem;
+            font-size: $font-size-6x-large;
         }
 
         &__title {
-            font-size: 4rem;
+            font-size: $font-size-6x-large;
         }
 
         &__subtitle {
@@ -218,7 +218,7 @@
 
     @media (width <= $breakpoint-extra-small) {
         &__title {
-            font-size: 3rem;
+            font-size: $font-size-5x-large;
         }
 
         &__suggestions-grid {

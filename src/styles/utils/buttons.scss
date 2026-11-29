@@ -20,7 +20,7 @@ $border-radius: $button-border-radius;
     border: none;
     border-color: transparent;
     isolation: isolate;
-    gap: 0.5rem;
+    gap: $spacing-extra-small;
     text-decoration: none;
     transition: color $ease-in-out $transition-duration;
     transition-timing-function: $ease-out;
@@ -41,11 +41,11 @@ $border-radius: $button-border-radius;
     &:not([data-mode="tab"]) {
         margin: #{$border-size * 3};
         margin-block: #{$border-size * 7};
-        padding: 0.875rem 1rem;
+        padding: 0.875rem $spacing-medium;
         color: $header-text;
         background-color: var(--bg-clr-1);
         box-shadow:
-            0 0 0 0.25rem $card-bg-light,
+            0 0 0 $spacing-tiny $card-bg-light,
             var(--box-shadow),
             inset 0 0 $border-size $border-size var(--bg-clr-2);
         border-radius: $border-radius;
@@ -66,7 +66,7 @@ $border-radius: $button-border-radius;
         &:is(:hover, :focus-visible, :focus-within):not(:disabled) {
             animation-play-state: paused;
 
-            --box-shadow: 0 0.25rem 0.5rem #{$border-size * 2} rgb(0 0 0 / 25%);
+            --box-shadow: 0 #{$spacing-tiny} #{$spacing-extra-small} #{$border-size * 2} rgb(0 0 0 / 25%);
 
             translate: 0 calc(-1 * $border-size);
         }
@@ -78,7 +78,7 @@ $border-radius: $button-border-radius;
         &:active:not(:disabled) {
             translate: 0 0;
 
-            --box-shadow: 0 0.125rem 0.25rem #{$border-size * 2} rgb(0 0 0 / 25%);
+            --box-shadow: 0 0.125rem #{$spacing-tiny} #{$border-size * 2} rgb(0 0 0 / 25%);
         }
 
         &:disabled {
@@ -90,7 +90,7 @@ $border-radius: $button-border-radius;
         }
 
         &[data-mode="lite"] {
-            padding: 0 0.25rem;
+            padding: 0 $spacing-tiny;
         }
     }
 
@@ -98,7 +98,7 @@ $border-radius: $button-border-radius;
         position: relative;
         padding: 0.5em 0.75em;
         border: solid $tab-border-size var(--card-text);
-        font-size: 1rem;
+        font-size: $font-size-base;
 
         .tabs > & {
             margin-bottom: #{-1 * $tab-border-size};
@@ -106,7 +106,7 @@ $border-radius: $button-border-radius;
     }
 
     &[data-appearance="simple"] {
-        padding: 0.75rem 1.25rem;
+        padding: $spacing-small 1.25rem;
         color: var(--card-text);
         background-color: var(--card-bg);
         border: 1px solid var(--card-border);
@@ -127,7 +127,7 @@ $border-radius: $button-border-radius;
     }
 
     &[data-appearance="icon"] {
-        padding: 0.75rem;
+        padding: $spacing-small;
         min-width: 44px;
         min-height: 44px;
         aspect-ratio: 1;

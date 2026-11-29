@@ -7,17 +7,17 @@
 
     &__content {
         h1, h2, h3, h4, h5, h6 {
-            margin-block: 1.5rem 1rem;
+            margin-block: $spacing-large $spacing-medium;
             color: var(--section-title);
         }
 
         h1 {
             margin-block-start: 0;
-            font-size: 2rem;
+            font-size: $font-size-4x-large;
         }
 
         h2 {
-            font-size: 1.5rem;
+            font-size: $font-size-2x-large;
         }
 
         h3 {
@@ -29,17 +29,17 @@
             line-height: 1.6;
 
             &:not(.selectable-questions p) {
-                margin-block-end: 1rem;
+                margin-block-end: $spacing-medium;
             }
         }
 
         ul, ol {
-            margin-block-end: 1rem;
-            margin-inline-start: 1.5rem;
+            margin-block-end: $spacing-medium;
+            margin-inline-start: $spacing-large;
             color: var(--body-text);
 
             li {
-                margin-block-end: 0.5rem;
+                margin-block-end: $spacing-extra-small;
                 line-height: 1.6;
             }
         }
@@ -53,8 +53,8 @@
         }
 
         pre {
-            margin-block-end: 1rem;
-            padding: 1rem;
+            margin-block-end: $spacing-medium;
+            padding: $spacing-medium;
             background-color: var(--message-bg);
             border-radius: 8px;
             overflow-x: auto;
@@ -66,21 +66,21 @@
         }
 
         blockquote {
-            margin-block-end: 1rem;
+            margin-block-end: $spacing-medium;
             margin-inline-start: 0;
-            padding-inline-start: 1rem;
+            padding-inline-start: $spacing-medium;
             color: var(--body-text);
             border-inline-start: $spacing-tiny solid var(--card-border);
             opacity: 0.9;
         }
 
         table {
-            margin-block-end: 1rem;
+            margin-block-end: $spacing-medium;
             width: 100%;
             border-collapse: collapse;
 
             th, td {
-                padding: 0.75rem;
+                padding: $spacing-small;
                 border: 1px solid var(--card-border);
                 text-align: start;
             }
@@ -114,7 +114,7 @@
             border-top: 1px solid var(--card-border);
 
             &:not(.selectable-questions hr) {
-                margin: 2rem 0;
+                margin: $spacing-extra-large 0;
             }
         }
 

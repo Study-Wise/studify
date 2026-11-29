@@ -115,7 +115,7 @@ footer, .chat-toolbar {
     display: grid;
 
     @media (width <= $breakpoint-medium) {
-        padding: $spacing-large + 0.25rem;
+        padding: $spacing-large + $spacing-tiny;
     }
 }
 

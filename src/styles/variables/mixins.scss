@@ -167,7 +167,7 @@
 // Common empty state pattern used across content pages
 
 @mixin empty-state {
-    padding: 4rem 2rem;
+    padding: $spacing-massive $spacing-extra-large;
     flex-direction: column;
     justify-content: center;
     align-items: center;
@@ -175,23 +175,23 @@
     display: flex;
 
     .material-symbols-outlined {
-        margin-block-end: 1rem;
-        font-size: 4rem;
+        margin-block-end: $spacing-medium;
+        font-size: $font-size-6x-large;
         opacity: 0.5;
     }
 
     h2 {
-        margin: 1rem 0 0.5rem;
+        margin: $spacing-medium 0 $spacing-extra-small;
         color: var(--section-title);
     }
 
     p {
-        margin-block-end: 1.5rem;
+        margin-block-end: $spacing-large;
         color: var(--body-text);
     }
 
     .btn[data-variant="primary"] {
-        padding: 0.75rem 1.5rem;
+        padding: $spacing-small $spacing-large;
         color: var(--body-text);
         background-color: var(--card-bg);
         border: 1px solid var(--card-border);
