@@ -6,7 +6,7 @@ import categories from '@/lib/modes';
 import CharacterImage from '@/components/CharacterImage.astro';
 import Layout from '@/layouts/Layout.astro';
 import '@/styles/pages/index.scss';
-import '@/styles/components/step-by-step.scss';
+import '@/styles/components/selectable-questions.scss';
 
 const isLoggedIn = !!(await auth.api.getSession({ headers: Astro.request.headers }))?.user;
 

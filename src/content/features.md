@@ -8,7 +8,7 @@ Studify is your comprehensive AI-powered learning companion. Whether you're stud
 
 ### 📚 Complete Study Guides
 
-- **Step-by-step explanations** tailored to your learning level
+- **selectable-questions explanations** tailored to your learning level
 - **Key concepts** identified from your homework or study materials
 - **Practice problems** at the appropriate difficulty level
 - **Vocabulary terms** to strengthen your subject knowledge
@@ -60,7 +60,7 @@ Studify is your comprehensive AI-powered learning companion. Whether you're stud
 
 - **Video tutorials** from trusted educational sources
 - **Articles and guides** for deeper understanding
-- **Step-by-step tutorials** for hands-on learning
+- **selectable-questions tutorials** for hands-on learning
 - **Documentation and references** for comprehensive study
 - **Automatically searched and curated** based on your topics
 
@@ -104,7 +104,7 @@ Studify is your comprehensive AI-powered learning companion. Whether you're stud
 ## Learning Philosophy
 
 - **Concept-focused**: We emphasize understanding over memorization
-- **Guided discovery**: Interactive step-by-step problem solving
+- **Guided discovery**: Interactive selectable-questions problem solving
 - **Practice-oriented**: Multiple opportunities to reinforce learning
 - **Visual learning**: Graphs and diagrams for better comprehension
 - **Level-appropriate**: Content adapts to your current knowledge

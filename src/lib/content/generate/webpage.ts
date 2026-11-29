@@ -42,7 +42,7 @@ Content to include:
 - Main concepts with explanations
 - Visual representations of formulas (use proper mathematical notation)
 - Example problems with solutions
-- Interactive elements (like expandable sections for step-by-step solutions)
+- Interactive elements (like expandable sections for selectable-questions solutions)
 - Summary or key takeaways section
 
 Math formatting: Use MathJax or KaTeX (include the CDN) to render mathematical formulas properly. Use \\(...\\) for inline math and \\[...\\] for display math.

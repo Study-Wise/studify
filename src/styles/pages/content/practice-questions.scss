@@ -25,9 +25,12 @@
         }
 
         p {
-            margin-block-end: 1rem;
             color: var(--body-text);
             line-height: 1.6;
+
+            &:not(.selectable-questions p) {
+                margin-block-end: 1rem;
+            }
         }
 
         ul, ol {
@@ -110,7 +113,7 @@
             border: none;
             border-top: 1px solid var(--card-border);
 
-            &:not(.step-by-step hr) {
+            &:not(.selectable-questions hr) {
                 margin: 2rem 0;
             }
         }

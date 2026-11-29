@@ -298,11 +298,11 @@ This ensures fixes are targeted, maintainable, and don't introduce new issues.
 
 ### Adding New AI Tools
 
-See "Adding AI tools" in `CONTRIBUTING.md` for the step-by-step instructions.
+See "Adding AI tools" in `CONTRIBUTING.md` for the selectable-questions instructions.
 
 ### Adding New Categories/Modes
 
-See "Adding categories and modes" in `CONTRIBUTING.md` for the step-by-step instructions.
+See "Adding categories and modes" in `CONTRIBUTING.md` for the selectable-questions instructions.
 
 ### Fixing Issues
 

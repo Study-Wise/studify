@@ -14,7 +14,7 @@ export default function generateModePrompt(mode: Mode, category: string): string
     if (MATH_CATEGORIES.includes(category)) prompt += `\n\nMath formatting: use \`$…$\` for displaying math formulas/equations inline and \`$$…$$\` for displaying them on their own; never use backticks for complex math.`;
     prompt += `\n\nFormat your responses clearly with proper markdown.`;
 
-    prompt += `\n\nRespond in a conversational, helpful tone. Break down concepts step-by-step and provide examples when helpful.`;
+    prompt += `\n\nRespond in a conversational, helpful tone. Break down concepts selectable-questions and provide examples when helpful.`;
 
     return prompt;
 }

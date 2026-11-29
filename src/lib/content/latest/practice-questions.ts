@@ -27,7 +27,7 @@ export const practiceQuestionSchema = z.object({
     })).describe('4 to 6 short answer questions'),
     problems: z.array(z.object({
         problem: z.string().describe('The problem statement'),
-        steps: z.array(stepSchema).describe('The solution as step-by-step questions the student answers in order'),
+        steps: z.array(stepSchema).describe('The solution as selectable-questions questions the student answers in order'),
     })).describe('3 to 5 problem-solving questions at the difficulty discussed in the conversation'),
     trueFalse: z.array(z.object({
         statement: z.string(),

@@ -25,11 +25,11 @@ Open a bug for anything that fails.
 
 ---
 
-## #420 Needs testing: Retry wrong ones on step-by-step quizzes
+## #420 Needs testing: Retry wrong ones on selectable-questions quizzes
 
 Label: Testing Needed
 
-This issue handles the testing portion of #265. The change is in #418, and the quiz behavior was later reworked in #431 (shown and hidden with CSS, with a small script that creates the button and clears the wrong answers). Step-by-step quizzes have a "Retry wrong ones" button, so it appears on every quiz, not only on practice questions. Use a test account. See also #435.
+This issue handles the testing portion of #265. The change is in #418, and the quiz behavior was later reworked in #431 (shown and hidden with CSS, with a small script that creates the button and clears the wrong answers). selectable-questions quizzes have a "Retry wrong ones" button, so it appears on every quiz, not only on practice questions. Use a test account. See also #435.
 
 On the practice questions page (interactive mock quiz and problem-solving quiz), and also on a quiz in a chat reply, study guide or reference sheet:
 
@@ -71,7 +71,7 @@ Open a bug for anything that fails.
 
 Label: Testing Needed
 
-This issue handles the testing portion of #263 and #264. The change is in #431. Step-by-step quizzes reveal only the picked and correct answers, show a running score, and show "Retry wrong ones", mostly in CSS, with no Check answer button. Use a test account. See also #420.
+This issue handles the testing portion of #263 and #264. The change is in #431. selectable-questions quizzes reveal only the picked and correct answers, show a running score, and show "Retry wrong ones", mostly in CSS, with no Check answer button. Use a test account. See also #420.
 
 On the practice questions page (interactive mock quiz and problem-solving quiz), and on a quiz in a chat reply, study guide or reference sheet:
 

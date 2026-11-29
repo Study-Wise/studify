@@ -1,6 +1,6 @@
 <script is:inline>
     function initializeSelectableQuestions() {
-        document.querySelectorAll('.step-by-step').forEach(section => {
+        document.querySelectorAll('.selectable-questions').forEach(section => {
             if (section.querySelector('.retry-wrong')) return;
 
             const retryButton = document.createElement('button');

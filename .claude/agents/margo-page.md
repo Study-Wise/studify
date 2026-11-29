@@ -270,7 +270,7 @@ This ensures fixes are targeted, maintainable, and don't introduce new issues.
 
 ### Adding new AI tools and categories/modes
 
-See "Adding AI tools" and "Adding categories and modes" in `CONTRIBUTING.md` for the step-by-step instructions.
+See "Adding AI tools" and "Adding categories and modes" in `CONTRIBUTING.md` for the selectable-questions instructions.
 
 ### CRITICAL: Tool usage rules
 
