@@ -36,11 +36,10 @@
         content: 'Score: ' counter(--quiz-correct) ' / ' counter(--quiz-total);
         color: var(--body-text);
         font-weight: $font-weight-semibold;
-        display: none;
     }
 
-    &:has(.step-question-radio:checked)::after {
-        display: block;
+    &:not(:has(.step-question-radio:checked))::after {
+        display: none;
     }
 
     .retry-wrong {
@@ -52,7 +51,6 @@
         align-self: flex-start;
         font: inherit;
         cursor: pointer;
-        display: none;
 
         &:hover,
         &:focus-visible {
@@ -60,8 +58,8 @@
         }
     }
 
-    &:has(.step-question-choice:not([data-type="correct"]) .step-question-radio:checked) .retry-wrong {
-        display: block;
+    &:not(:has(.step-question-choice:not([data-type="correct"]) .step-question-radio:checked)) .retry-wrong {
+        display: none;
     }
 
     .step {
@@ -130,15 +128,10 @@
                     background-color: rgb(from var(--card-bg) h s calc(l - 3%));
                     border-inline-start: solid math.div($spacing-extra-large, 8) var(--choice-color);
                     overflow: hidden;
-                    display: none;
-
-                    .answer-verdict {
-                        display: none;
-                    }
                 }
 
-                .step-question-radio:checked ~ .answer-explanation .answer-verdict {
-                    display: inline;
+                .step-question-radio:not(:checked) ~ .answer-explanation .answer-verdict {
+                    display: none;
                 }
 
                 .step-question-radio {
@@ -157,9 +150,9 @@
                 color: $body-text;
             }
 
-            .step-question-radio:checked ~ .answer-explanation,
-            &:has(.step-question-radio:checked) .step-question-choice[data-type="correct"] .answer-explanation {
-                display: block;
+            .step-question-choice:not([data-type="correct"]) .step-question-radio:not(:checked) ~ .answer-explanation,
+            &:not(:has(.step-question-radio:checked)) .step-question-radio:not(:checked) ~ .answer-explanation {
+                display: none;
             }
         }
     }
