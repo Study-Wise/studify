@@ -31,6 +31,24 @@
                 text-box-trim: trim-both;
             }
         }
+
+        table {
+            margin-block-end: $spacing-medium;
+            width: 100%;
+            border-collapse: collapse;
+
+            th, td {
+                padding: $spacing-small;
+                border: 1px solid var(--card-border);
+                text-align: start;
+            }
+
+            th {
+                color: var(--section-title);
+                background-color: var(--message-bg);
+                font-weight: $font-weight-semibold;
+            }
+        }
     }
 
     .empty-state {
