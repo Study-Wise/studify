@@ -1,9 +1,9 @@
+import type { APIRoute } from 'astro';
+
 import aiConfig from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
 import { contentTypes } from '@/lib/content';
 import modeDefinitions from '@/lib/modes/definitions';
-
-import type { APIRoute } from 'astro';
 
 const subjects = Object.entries(modeDefinitions)
     .map(([categoryKey, category]) => {

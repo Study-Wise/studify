@@ -1,4 +1,5 @@
 import type { User } from 'better-auth';
+
 import { checkThreadAccess } from '@/lib/auth/thread-access';
 import { getLatestContent } from '@/lib/content/latest';
 

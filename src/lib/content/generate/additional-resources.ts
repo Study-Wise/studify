@@ -1,7 +1,10 @@
 import Exa from 'exa-js';
 import { z } from 'zod';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
 import { generateObject } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import findSimulations from '@/lib/phet';
@@ -9,8 +12,6 @@ import { parseThreadData } from '@/lib/threads';
 import { VendorError } from '@/lib/user-errors';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
-
-import { eq } from 'drizzle-orm';
 
 const exa = new Exa(import.meta.env.EXA_SEARCH_API_KEY || process.env.EXA_SEARCH_API_KEY);
 

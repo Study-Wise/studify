@@ -1,11 +1,12 @@
 import type { User } from 'better-auth';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
 import appConfig from '@/lib/app.config';
 import { getUserRole } from '@/lib/auth/admin';
 import { isDev, getDevUser } from '@/lib/auth/dev';
-
-import { eq } from 'drizzle-orm';
 
 export interface ThreadAccessResult {
     isAuthorized: boolean;

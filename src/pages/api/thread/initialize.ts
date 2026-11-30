@@ -1,14 +1,15 @@
 import { nanoid } from 'nanoid';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
+import type { APIRoute } from 'astro';
+
 import config from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
 import { getValidModelAndProvider } from '@/lib/models';
 import { getUserRole } from '@/lib/auth/admin';
-
-import { eq } from 'drizzle-orm';
-
-import type { APIRoute } from 'astro';
 
 export const POST: APIRoute = async ({ request, locals }) => {
     try {

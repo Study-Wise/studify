@@ -1,8 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { user as userTable } from '@/db/auth-schema';
 import { db } from '@/db/initialize';
-import type { UserRole } from '@/lib/auth/types';
 
-import { eq } from 'drizzle-orm';
+import type { UserRole } from '@/lib/auth/types';
 
 export async function getUserRole(email: string): Promise<UserRole> {
     return (await db

@@ -1,15 +1,16 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
 import { generateText, stepCountIs } from 'ai';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import { parseThreadData } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
-
-import { eq } from 'drizzle-orm';
 
 export async function generateMindMap(threadId: string, userPrompt?: string) {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));

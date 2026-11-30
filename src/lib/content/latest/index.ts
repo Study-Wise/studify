@@ -1,14 +1,13 @@
+import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
+import { getContentTypesList } from '../get-types';
 import type { JSONValue } from '@/lib/threads';
 import type { FlashcardData } from '@/lib/content/latest/flashcards';
 import type { InfographicData } from '@/lib/content/latest/infographic';
 import type { PracticeQuestionData } from '@/lib/content/latest/practice-questions';
 import type { SlideshowData } from '@/lib/content/latest/slideshow';
-
-import { eq, sql } from 'drizzle-orm';
-
-import { getContentTypesList } from '../get-types';
 
 export type ThreadContentStatus = Record<string, boolean>;
 

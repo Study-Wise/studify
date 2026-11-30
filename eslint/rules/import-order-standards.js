@@ -5,7 +5,7 @@ function getImportGroup(source) {
     if (
         source === 'drizzle-orm' ||
         source.startsWith('drizzle-orm/') ||
-        (source.startsWith('.') && /(^|\/)db(\/|$)/.test(source.replaceAll('\\', '/')))
+        ((source.startsWith('.') || source.startsWith('@/')) && /(^|\/)db(\/|$)/.test(source.replaceAll('\\', '/')))
     ) return 2;
 
     if (source === 'astro' || source.startsWith('astro/') || source === '@astrojs' || source.startsWith('@astrojs/')) return 3;
@@ -14,7 +14,7 @@ function getImportGroup(source) {
     const styles = ['css', 'scss', 'sass', 'less', 'styl', 'stylus'];
     if (frameworks.find(f => source.toLowerCase().endsWith(`.${f}`)) || styles.find(s => source.toLowerCase().endsWith(`.${s}`))) return 8;
 
-    if (!source.startsWith('.')) {
+    if (!source.startsWith('.') && !source.startsWith('@/')) {
         if (path.extname(source.toLowerCase()).slice(1).length === 0 || path.extname(source.toLowerCase()).slice(1) === 'config') return 1;
 
         if (['js', 'ts'].some(prefix => path.extname(source.toLowerCase()).slice(1).startsWith(prefix) || path.extname(source.toLowerCase()).slice(1).endsWith(prefix))) return 6;
@@ -22,7 +22,7 @@ function getImportGroup(source) {
         return 7;
     }
 
-    if (source.startsWith('../')) return 4;
+    if (source.startsWith('../') || source.startsWith('@/')) return 4;
     if (source.startsWith('./')) return 5;
     return 5;
 }

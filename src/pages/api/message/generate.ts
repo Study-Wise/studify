@@ -1,6 +1,11 @@
 import { nanoid } from 'nanoid';
+
+import { and, eq, type InferSelectModel } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
+import type { APIRoute } from 'astro';
+
 import { generateText, streamText, extractToolData, generateTitle } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
@@ -13,10 +18,6 @@ import type { ToolContext } from '@/lib/tools';
 import { VendorError, getUserErrorMessage } from '@/lib/user-errors';
 import isValidEmail from '@/lib/validation';
 import { getUserRole } from '@/lib/auth/admin';
-
-import { and, eq, type InferSelectModel } from 'drizzle-orm';
-
-import type { APIRoute } from 'astro';
 
 const MATH_CLOSERS: Record<string, string> = { '$$': '$$', '$': '$', '\\(': '\\)', '\\[': '\\]' };
 

@@ -1,19 +1,20 @@
 import * as ai from 'ai';
 import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
-import config from '@/lib/ai.config';
-import { resolveModel } from '@/lib/models';
-import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
-import type { ToolContext } from '@/lib/tools';
-import { uploadFile } from '@/lib/uploadthing';
-import { VendorError } from '@/lib/user-errors';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
 import sharp from 'sharp';
 import type { ZodSchema } from 'zod';
 
 import { eq } from 'drizzle-orm';
+import { db } from '@/db/initialize';
+import { threadsTable } from '@/db/schema';
+
+import config from '@/lib/ai.config';
+import { resolveModel } from '@/lib/models';
+import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
+import type { ToolContext } from '@/lib/tools';
+import { uploadFile } from '@/lib/uploadthing';
+import { VendorError } from '@/lib/user-errors';
 
 export interface ClientToolCall extends Pick<ToolCallPart, 'toolName' | 'toolCallId'> {
     args: Record<string, string | number | boolean | undefined>;

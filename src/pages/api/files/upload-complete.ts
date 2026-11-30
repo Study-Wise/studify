@@ -1,15 +1,16 @@
 import { nanoid } from 'nanoid';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
+import type { APIRoute } from 'astro';
+
 import { chunkedUploads, cleanupStaleUploads } from '@/lib/chunked-upload-store';
 import { extractTextFromFile } from '@/lib/file-processing';
 import type { UploadedFile } from '@/lib/threads';
 import { userFilesUpload } from '@/lib/uploadthing';
 import { getUserErrorMessage } from '@/lib/user-errors';
-
-import { eq } from 'drizzle-orm';
-
-import type { APIRoute } from 'astro';
 
 const allowedTypes = [
     'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml',
@@ -43,7 +44,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Clean up stale uploads periodically
         cleanupStaleUploads();
 
         const { uploadId } = await request.json();
@@ -95,7 +95,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Reassemble file from chunks
         chunkedUploads.delete(uploadId);
 
         const file = new File(

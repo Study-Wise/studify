@@ -1,7 +1,7 @@
+import { pgTable, pgEnum, text, timestamp, boolean, index, jsonb } from 'drizzle-orm/pg-core';
+
 import { userRoleSchema } from '@/lib/auth/types';
 import type { UserDiscord } from '@/lib/auth/types';
-
-import { pgTable, pgEnum, text, timestamp, boolean, index, jsonb } from 'drizzle-orm/pg-core';
 
 export const user = pgTable(
     'user',

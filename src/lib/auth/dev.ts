@@ -1,13 +1,13 @@
 // Uses USER_ACCESS_TOKEN env variable to authenticate in development
 
+import { eq } from 'drizzle-orm';
 import { account, user as userTable } from '@/db/auth-schema';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
 import appConfig from '@/lib/app.config';
 import type { ThreadAccessResult } from '@/lib/auth/thread-access';
 import type { User } from '@/lib/auth/types';
-
-import { eq } from 'drizzle-orm';
 
 export const isDev = (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development';
 
@@ -60,7 +60,6 @@ export async function isDevUserPremium(): Promise<boolean> {
     return [appConfig.premiumRole, appConfig.moderatorRole, appConfig.adminRole].includes((await getDevUser())?.role || '');
 }
 
-// Similar to checkThreadAccess but uses the dev access token
 export async function checkDevThreadAccess(
     threadId: string,
     urlCategory?: string,

@@ -1,13 +1,14 @@
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
-import { userFilesUpload } from '@/lib/uploadthing';
-import isValidEmail from '@/lib/validation';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
 
 import { eq } from 'drizzle-orm';
+import { db } from '@/db/initialize';
+import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';
+
+import { userFilesUpload } from '@/lib/uploadthing';
+import isValidEmail from '@/lib/validation';
 
 export const POST: APIRoute = async ({ request, locals }) => {
     const requestId = nanoid();
@@ -61,7 +62,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Only the owner can delete the thread
         if (threads[0].email !== locals.user.email) {
             console.error(`❌ [${requestId}] Unauthorized: User does not own this thread`);
             return new Response(
@@ -73,7 +73,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Remove uploaded files from UploadThing
         const _fileKeys = (threads[0].uploadedFiles || []).map(file => file.key).filter(Boolean);
         if (_fileKeys.length > 0) {
             try {

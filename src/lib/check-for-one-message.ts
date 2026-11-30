@@ -1,13 +1,14 @@
 import { nanoid } from 'nanoid';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import categories from '@/lib/modes';
 import type { Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
-
-import { eq } from 'drizzle-orm';
 
 export interface CheckForOneMessageParams {
     messages: Message[];
@@ -24,7 +25,6 @@ export async function checkForOneMessage({
     mode,
     isAuthorized
 }: CheckForOneMessageParams): Promise<Message[]> {
-    // Check if there's only one message (user or AI, not system) and generate welcome message if needed
     const nonSystemMessages = messages.filter(msg => msg.role !== 'system');
 
     if (nonSystemMessages.length === 1 && threadId && isAuthorized) {
@@ -39,7 +39,6 @@ export async function checkForOneMessage({
                     ...nonSystemMessages
                 ];
 
-                // Generate welcome message (pass a copy of convoHistory to avoid mutation)
                 const welcomeMessage = (await generateText(systemPrompt, config.welcomeMessagePrompt, convoHistory, threads[0].model || config.model, threads[0].provider || 'openai', Object.fromEntries(Object.entries(modules).filter(([key]) => !categories[category || '']?.modes?.[mode || '']?.excludedTools?.includes(key))), undefined, 25, `page-load-${threadId}`)).text;
 
                 const updatedMessages: Message[] = [

@@ -1,8 +1,8 @@
+import { pgTable, varchar, timestamp, jsonb, boolean, text } from 'drizzle-orm/pg-core';
+
 import config from '@/lib/ai.config';
 import type { ThreadData, UploadedFile } from '@/lib/threads';
 import type { ThreadContent } from '@/lib/content/latest/index';
-
-import { pgTable, varchar, timestamp, jsonb, boolean, text } from 'drizzle-orm/pg-core';
 
 const threadsTable = pgTable('threads', {
     id: text('id').primaryKey(),

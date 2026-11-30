@@ -4,16 +4,17 @@ import fm from 'front-matter';
 import lodash from 'lodash';
 import { createRequire } from 'module';
 import { dirname, join } from 'path';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import { parseThreadData, type JSONValue } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
-
-import { eq } from 'drizzle-orm';
 
 import highlight from 'highlight.js';
 

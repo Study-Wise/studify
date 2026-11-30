@@ -1,12 +1,13 @@
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
-import isValidEmail from '@/lib/validation';
 
 import { eq } from 'drizzle-orm';
+import { db } from '@/db/initialize';
+import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';
+
+import isValidEmail from '@/lib/validation';
 
 export const POST: APIRoute = async ({ request, locals }) => {
     const requestId = nanoid();
@@ -71,7 +72,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Check if user owns the thread - only owner can toggle public status
         if (_threads[0].email !== locals.user.email) {
             console.error(`❌ [${requestId}] Unauthorized: User does not own this thread`);
             return new Response(

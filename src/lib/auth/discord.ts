@@ -1,8 +1,8 @@
+import { eq } from 'drizzle-orm';
 import { user as userTable } from '@/db/auth-schema';
 import { db } from '@/db/initialize';
-import type { UserDiscord } from '@/lib/auth/types';
 
-import { eq } from 'drizzle-orm';
+import type { UserDiscord } from '@/lib/auth/types';
 
 export async function getUserDiscord(email: string): Promise<UserDiscord | null> {
     return (await db

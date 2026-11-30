@@ -1,3 +1,5 @@
+import type { MiddlewareHandler } from 'astro';
+
 import { auth } from '@/lib/auth';
 import { SENTRY_TUNNEL_PATH } from '@/lib/sentry';
 import { getUserRole } from '@/lib/auth/admin';
@@ -5,8 +7,6 @@ import { isDev, getDevUser } from '@/lib/auth/dev';
 import { getUserDiscord } from '@/lib/auth/discord';
 import { getSafeReturnBackUrl } from '@/lib/auth/return-url';
 import { getContentTypesList } from '@/lib/content/get-types';
-
-import type { MiddlewareHandler } from 'astro';
 
 const protectedRoutes = [
     /^\/[^/]+\/[^/]+\/chat\/.*/,
@@ -75,7 +75,6 @@ export const onRequest: MiddlewareHandler = async function onRequest(context, ne
         if (context.locals.user.discord === undefined && context.locals.user.email) context.locals.user.discord = await getUserDiscord(context.locals.user.email);
     }
     else if (isDev) {
-        // In dev mode, try to authenticate using USER_ACCESS_TOKEN
         const devUser = await getDevUser();
         context.locals.session = null; // No actual session, but user is authenticated via token
         if (devUser) context.locals.user = devUser;

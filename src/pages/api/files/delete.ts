@@ -1,10 +1,10 @@
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
-import { userFilesUpload } from '@/lib/uploadthing';
-
-import { eq } from 'drizzle-orm';
 
 import type { APIRoute } from 'astro';
+
+import { userFilesUpload } from '@/lib/uploadthing';
 
 export const POST: APIRoute = async ({ request, locals }) => {
     try {

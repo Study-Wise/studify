@@ -1,6 +1,6 @@
-import { chunkedUploads } from '@/lib/chunked-upload-store';
-
 import type { APIRoute } from 'astro';
+
+import { chunkedUploads } from '@/lib/chunked-upload-store';
 
 export const POST: APIRoute = async ({ request, locals }) => {
     try {
@@ -46,7 +46,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Validate total file size (max 10MB)
         if (fileSize > 10 * 1024 * 1024) {
             return new Response(
                 JSON.stringify({ status: 'error', error: 'File size exceeds 10MB limit' }),
@@ -94,7 +93,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Don't accept duplicate chunks
         if (!upload.chunks[chunkIndex]) {
             upload.chunks[chunkIndex] = chunkBuffer;
             upload.receivedChunks++;

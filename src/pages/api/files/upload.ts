@@ -1,14 +1,15 @@
 import { nanoid } from 'nanoid';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
+import type { APIRoute } from 'astro';
+
 import { extractTextFromFile } from '@/lib/file-processing';
 import type { UploadedFile } from '@/lib/threads';
 import { userFilesUpload } from '@/lib/uploadthing';
 import { getUserErrorMessage } from '@/lib/user-errors';
-
-import { eq } from 'drizzle-orm';
-
-import type { APIRoute } from 'astro';
 
 export const POST: APIRoute = async ({ request, locals }) => {
     const requestId = nanoid();
@@ -37,8 +38,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Validate file size (max 10MB)
-        const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+        const MAX_SIZE = 10 * 1024 * 1024;
         if (file.size > MAX_SIZE) {
             return new Response(
                 JSON.stringify({

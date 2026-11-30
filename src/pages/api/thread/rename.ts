@@ -1,12 +1,13 @@
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
-import isValidEmail from '@/lib/validation';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
 
 import { eq } from 'drizzle-orm';
+import { db } from '@/db/initialize';
+import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';
+
+import isValidEmail from '@/lib/validation';
 
 // Matches the length of the title column in threadsTable
 const MAX_TITLE_LENGTH = 255;
@@ -89,7 +90,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Check if user owns the thread - only owner can rename it
         if (threads[0].email !== locals.user.email) {
             console.error(`❌ [${requestId}] Unauthorized: User does not own this thread`);
             return new Response(

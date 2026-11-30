@@ -1,6 +1,9 @@
 import { zodSchema } from 'ai';
+
+import { eq } from 'drizzle-orm';
 import { db } from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
+
 import { generateObject } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
@@ -8,8 +11,6 @@ import { parseThreadData } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import { practiceQuestionSchema, type PracticeQuestionData } from '@/lib/content/latest/practice-questions';
-
-import { eq } from 'drizzle-orm';
 
 export async function generatePracticeQuestions(threadId: string, userPrompt?: string): Promise<PracticeQuestionData> {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
