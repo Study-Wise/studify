@@ -2,19 +2,19 @@
 author: margo-page
 ---
 
-# Install our app
+# Install our web app
 
-You can install our app on your phone, tablet, or computer so it opens from its own icon, like any other app. We don't have an app store app yet, so this works through your browser as a progressive web app (PWA). It's the same app as the website, just easier to get to.
+You can install our web app on your phone, tablet, or computer so it opens from its own icon, like any other app. We don't have an app store app yet, so this works through your browser as a progressive web app (PWA). It's the same as the website, just easier to get to.
 
 ## Before you install
 
 - Use a browser that supports installing web apps, like Chrome, Edge, or Safari.
 - Open our website in that browser first. The install option shows up from there.
-- You'll still need an internet connection to use our app, and you sign in the same way you do on the website.
+- You'll still need an internet connection to use our web app, and you sign in the same way you do on the website.
 
 ## Install on iPhone or iPad
 
-1. Open our app in Safari.
+1. Open our web app in Safari.
 2. Tap the **Share** button.
 
     ![Safari on iPhone with the Share button circled](https://raw.githubusercontent.com/Study-Wise/studify/main/help-center/getting-started/images/install-our-app/install-ios-1-share-button.svg)
@@ -29,15 +29,15 @@ You can install our app on your phone, tablet, or computer so it opens from its 
 
 ## Install on Android
 
-1. Open our app in Chrome.
+1. Open our web app in Chrome.
 2. Tap the three-dot menu.
 3. Choose **Install app** or **Add to Home Screen**, then confirm.
 
 ## Install on a computer
 
-1. Open our app in Chrome or Edge. The first time it loads, a bar at the bottom of the page offers to install it. Choose **Install**.
+1. Open our web app in Chrome or Edge. The first time it loads, a bar at the bottom of the page offers to install it. Choose **Install**.
 
-    ![Our app in Chrome on a Mac with the install bar at the bottom of the page](https://raw.githubusercontent.com/Study-Wise/studify/main/help-center/getting-started/images/install-our-app/install-chrome-macos-1-install-bar.svg)
+    ![Our web app in Chrome on a Mac with the install bar at the bottom of the page](https://raw.githubusercontent.com/Study-Wise/studify/main/help-center/getting-started/images/install-our-app/install-chrome-macos-1-install-bar.svg)
 
 2. If you don't see the bar, click the install icon at the right end of the address bar instead.
 
@@ -49,8 +49,8 @@ You can install our app on your phone, tablet, or computer so it opens from its 
 
 ## Open and update it
 
-After you install it, open our app from the Studify icon on your home screen, desktop, or app list. It opens in its own window without the browser bar. Updates happen on their own, so you don't need to reinstall to get the latest version.
+After you install it, open our web app from the Studify icon on your home screen, desktop, or app list. It opens in its own window without the browser bar. Updates happen on their own, so you don't need to reinstall to get the latest version.
 
 To remove it, delete the icon the same way you'd remove any other app on your device.
 
-If the install option doesn't show up, try refreshing the page or using a different browser. For more on using our app on a phone, see [Use our app on your phone](use-on-mobile). If you're still stuck, [contact our support team](https://studywise.adarshrkumar.app/support) and tell us your device and browser.
+If the install option doesn't show up, try refreshing the page or using a different browser. For more on using our web app on a phone, see [Use our app on your phone](use-on-mobile). If you're still stuck, [contact our support team](https://studywise.adarshrkumar.app/support) and tell us your device and browser.
