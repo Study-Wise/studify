@@ -19,7 +19,7 @@ const manifest = {
     description: appConfig.subtitle,
     start_url: '/',
     display: 'standalone',
-    theme_color: '#556df4',
+    theme_color: '#2a74f4',
     orientation: 'portrait-primary',
     icons: [
         {
