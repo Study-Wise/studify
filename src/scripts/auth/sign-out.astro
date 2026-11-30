@@ -2,13 +2,21 @@
     import runtimeCaching from '@/lib/cache.config';
     import { authClient } from '@/lib/auth/client';
 
-    const USER_STORAGE_KEYS = ['settings'];
+    const USER_STORAGE_KEY_PREFIXES = ['settings', 'twk_'];
 
     for (const signoutBtn of document.querySelectorAll<HTMLButtonElement>('#signout-btn, #signout-confirm-btn')) {
         signoutBtn.addEventListener('click', async () => {
             try {
                 try {
-                    for (const key of USER_STORAGE_KEYS) localStorage.removeItem(key);
+                    window.Tawk_API?.logout?.(error => {
+                        if (error) console.error('Tawk.to logout failed:', error);
+                    });
+                } catch (error) {
+                    console.error('Tawk.to logout failed:', error);
+                }
+
+                try {
+                    for (const key of Object.keys(localStorage)) if (USER_STORAGE_KEY_PREFIXES.some(prefix => key.startsWith(prefix))) localStorage.removeItem(key);
                 } catch {
                     // localStorage is unavailable, so there is nothing stored to remove
                 }

@@ -22,6 +22,9 @@ interface Window {
     showSuccess: (message: string) => void;
     showSuccessAfterNavigation: (message: string) => void;
     showInfo: (message: string, title?: string) => void;
+    Tawk_API?: {
+        logout?: (callback: (error?: Error | string) => void) => void;
+    };
 }
 
 declare namespace App {
