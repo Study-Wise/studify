@@ -85,9 +85,9 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
     const htmlStart = result.text.indexOf('<!DOCTYPE html>');
     const htmlEnd = result.text.lastIndexOf('</html>');
 
-    const content = (htmlStart !== -1 && htmlEnd !== -1)
-        ? result.text.substring(htmlStart, htmlEnd + 7)
-        : result.text;
+    if (htmlStart === -1 || htmlEnd < htmlStart) throw new Error('Generated webpage is not a complete HTML document');
+
+    const content = result.text.substring(htmlStart, htmlEnd + 7);
 
     await saveContent(threadId, 'webpage', content);
 

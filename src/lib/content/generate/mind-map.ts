@@ -106,7 +106,14 @@ You may remove or modify sections as you see fit based on relevance to the topic
 
     if (!result.text || result.text.length === 0) throw new Error('Generated mind map is empty');
 
-    await saveContent(threadId, 'mind-map', result.text);
+    const htmlStart = result.text.indexOf('<!DOCTYPE html>');
+    const htmlEnd = result.text.lastIndexOf('</html>');
 
-    return result.text;
+    if (htmlStart === -1 || htmlEnd < htmlStart) throw new Error('Generated mind map is not a complete HTML document');
+
+    const content = result.text.substring(htmlStart, htmlEnd + 7);
+
+    await saveContent(threadId, 'mind-map', content);
+
+    return content;
 }
