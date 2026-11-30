@@ -42,7 +42,7 @@ fs.writeJSONSync('public/manifest.webmanifest', manifest, { spaces: 4 });
 export default defineConfig({
     site: 'https://studywise.adarshrkumar.app',
     output: 'server',
-    adapter: vercel(),
+    adapter: vercel({ maxDuration: 300 }),
     security: {
         checkOrigin: false,
         allowedDomains: [
