@@ -181,4 +181,42 @@
             grid-template-columns: 1fr;
         }
     }
+
+    @media print {
+        min-height: 0;
+
+        &__section {
+            margin-block-end: $spacing-large;
+        }
+
+        &__grid {
+            grid-template-columns: 1fr;
+            gap: $spacing-small;
+        }
+
+        &__card {
+            height: auto;
+            background-color: transparent;
+            border-color: #999;
+            break-inside: avoid;
+
+            &::after {
+                content: attr(href);
+                padding: 0 1.25rem $spacing-small;
+                font-size: 0.75rem;
+                overflow-wrap: anywhere;
+            }
+        }
+
+        &__card-icon {
+            display: none;
+        }
+
+        &__card-title, &__card-snippet {
+            --lc: none;
+
+            -webkit-line-clamp: var(--lc);
+            line-clamp: var(--lc);
+        }
+    }
 }

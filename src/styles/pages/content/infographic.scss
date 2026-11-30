@@ -15,4 +15,13 @@
         box-shadow: 0 0 8px rgb(0 0 0 / 10%);
         border-radius: $border-radius-medium;
     }
+
+    @media print {
+        &__image {
+            max-height: 95vh;
+            object-fit: contain;
+            box-shadow: none;
+            border-radius: 0;
+        }
+    }
 }

@@ -63,4 +63,17 @@ body:has(.webpage-page) {
             border: none;
         }
     }
+
+    @media print {
+        &__container iframe {
+            flex: none;
+            height: 95vh;
+        }
+    }
+}
+
+@media print {
+    body:has(.webpage-page) {
+        max-height: none;
+    }
 }

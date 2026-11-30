@@ -165,5 +165,16 @@
                 border-inline-start: $spacing-tiny solid var(--card-border);
             }
         }
+
+        @media print {
+            code, pre {
+                background-color: transparent;
+                border: 1px solid #ccc;
+            }
+
+            .reveals, .reveal {
+                display: none;
+            }
+        }
     }
 }

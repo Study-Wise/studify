@@ -59,3 +59,41 @@
         @include empty-state;
     }
 }
+
+@media print {
+    .content-actions {
+        display: none !important;
+    }
+
+    .content-page {
+        min-height: 0;
+
+        &.container .content-container, .content-container {
+            padding: 0;
+            background-color: transparent;
+            box-shadow: none;
+            border: none;
+            border-radius: 0;
+
+            table {
+                break-inside: auto;
+
+                th, td {
+                    border-color: #999;
+                }
+
+                th {
+                    background-color: transparent;
+                }
+
+                tr {
+                    break-inside: avoid;
+                }
+            }
+
+            img {
+                break-inside: avoid;
+            }
+        }
+    }
+}

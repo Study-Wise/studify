@@ -161,5 +161,52 @@
                 background-color: hsl(from #{list.nth(map.get($accent-colors, primary), 1)} h s calc(l - 5%));
             }
         }
+
+        @media print {
+            &__progress, &__controls {
+                display: none;
+            }
+
+            &__deck {
+                padding: 0;
+                max-width: none;
+            }
+
+            &__container {
+                min-height: 0;
+                perspective: none;
+            }
+
+            &__card {
+                margin-block-end: $spacing-small;
+                height: auto;
+                break-inside: avoid;
+                display: block !important;
+            }
+
+            &__card-inner {
+                position: static;
+                height: auto;
+                transition: none;
+                transform: none !important;
+            }
+
+            &__card-front, &__card-back {
+                position: static;
+                padding: $spacing-medium;
+                height: auto;
+                background: none;
+                box-shadow: none;
+                border: 1px solid #999;
+                border-radius: $border-radius-medium;
+                transform: none;
+                backface-visibility: visible;
+                overflow: visible;
+            }
+
+            &__card-back {
+                border-block-start: none;
+            }
+        }
     }
 }

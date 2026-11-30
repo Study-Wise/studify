@@ -60,4 +60,13 @@
             border: none;
         }
     }
+
+    @media print {
+        height: auto;
+
+        &__container iframe {
+            flex: none;
+            height: 95vh;
+        }
+    }
 }

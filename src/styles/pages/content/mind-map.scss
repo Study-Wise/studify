@@ -60,4 +60,13 @@
         background-color: white;
         border: none;
     }
+
+    @media print {
+        min-height: 0;
+
+        &__iframe {
+            flex: none;
+            height: 95vh;
+        }
+    }
 }

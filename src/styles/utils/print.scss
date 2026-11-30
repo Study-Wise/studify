@@ -1,4 +1,10 @@
 @media print {
+    :root {
+        --theme: 'light' !important;
+
+        color-scheme: light !important;
+    }
+
     body {
         color: #000 !important;
         background-color: #fff !important;

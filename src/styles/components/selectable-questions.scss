@@ -156,3 +156,15 @@
         }
     }
 }
+
+@media print {
+    .selectable-questions {
+        &::after, .retry-wrong, .answer-explanation {
+            display: none;
+        }
+
+        .step {
+            break-inside: avoid;
+        }
+    }
+}

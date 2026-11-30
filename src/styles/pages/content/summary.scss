@@ -37,4 +37,16 @@
             margin-bottom: $spacing-1xs;
         }
     }
+
+    @media print {
+        padding: 0;
+        max-width: none;
+
+        &__content {
+            padding: 0;
+            background: none;
+            border: none;
+            border-radius: 0;
+        }
+    }
 }
