@@ -290,10 +290,12 @@ main {
 }
 
 mjx-container {
+    min-width: 0;
     max-width: 100%;
     line-height: normal !important;
     vertical-align: middle !important;
     text-align: left !important;
+    overflow: auto hidden;
     display: inline-block !important;
 
     &[display="true"] {
