@@ -163,11 +163,20 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
             const row = deleteButton.closest('.my-chats__thread');
             const modeSection = row?.closest('.my-chats__mode');
             const section = row?.closest('.my-chats__category');
+            const { category, mode } = row?.dataset ?? {};
             row?.remove();
 
-            // Remove the mode and category sections if they have no chats left
-            if (modeSection && !modeSection.querySelector('.my-chats__thread')) modeSection.remove();
-            if (section && !section.querySelector('.my-chats__thread')) section.remove();
+            // Remove the mode and category sections, and their filter options, if they have no chats left
+            if (modeSection && !modeSection.querySelector('.my-chats__thread')) {
+                modeSection.remove();
+                filterSelect.querySelector(`option[value="${category}/${mode}"]`)?.remove();
+            }
+            if (section && !section.querySelector('.my-chats__thread')) {
+                section.remove();
+                filterSelect.querySelector(`option[value="${category}"]`)?.closest('optgroup')?.remove();
+            }
+
+            applyFilters();
 
             // Reload to show the empty state when no chats remain
             if (!document.querySelector('.my-chats .my-chats__thread')) {
