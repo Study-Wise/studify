@@ -150,7 +150,6 @@ Route access control in `src/lib/auth/check-thread-access.ts` validates thread o
 
 Dynamic routing in `src/pages/`:
 
-- **`[category]/[mode]/index.astro`**: Mode landing page
 - **`[category]/[mode]/chat/[id].astro`**: Chat interface for thread
 - **`[category]/[mode]/study-guide/[id].astro`**: Study guide viewer
 - **`[category]/[mode]/reference-sheet/[id].astro`**: Reference sheet viewer
