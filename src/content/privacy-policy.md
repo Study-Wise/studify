@@ -1,6 +1,6 @@
 # Privacy Policy
 
-<p class="legal-content__last-updated">Last Updated: October 13, 2026</p>
+<p class="legal-content__last-updated">Last Updated: November 29, 2026</p>
 
 ## 1. Introduction
 
@@ -88,7 +88,11 @@ We use **UploadThing** for secure file upload and storage functionality.
 
 ### 4.6 Support and Feedback
 
-We use **Tawk.to** for the Feedback, Roadmap, and Changelog on our Support page, and for our support messenger, **Margo Page**. Tawk.to loads on most of our pages (all except the pages inside a subject, such as the subject home page, chats, and study materials) for every visitor, signed in or not, so Tawk.to receives technical information such as your IP address, browser, device, and the page you are on. When you are signed in, we share your name, email address, account ID, and profile picture (if you have one) with Tawk.to so it can identify you. Tawk.to also receives the messages you send through to Margo.
+We use **Tawk.to** for the help center on our Support page and for our support messenger, **Margo Page**. Tawk.to loads on most of our pages (all except the pages inside a subject, such as the subject home page, chats, and study materials) for every visitor, signed in or not, so Tawk.to receives technical information such as your IP address, browser, device, and the page you are on. When you are signed in, we share your name, email address, account ID, and profile picture (if you have one) with Tawk.to so it can identify you. Tawk.to also receives the messages you send through to Margo.
+
+### 4.7 Error Monitoring
+
+We use **Sentry** to find and fix errors and slow pages. When something goes wrong, and as pages load, our site sends Sentry error reports and performance data, which can include the page you are on, your browser and device, and your IP address. These reports are sent through our own server to Sentry.
 
 ## 5. Data Sharing and Disclosure
 
