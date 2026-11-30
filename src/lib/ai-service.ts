@@ -1,14 +1,19 @@
 import * as ai from 'ai';
 import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
+import { db } from '@/db/initialize';
+import { threadsTable } from '@/db/schema';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
 import type { ToolContext } from '@/lib/tools';
+import { uploadFile } from '@/lib/uploadthing';
 import { VendorError } from '@/lib/user-errors';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
 import sharp from 'sharp';
 import type { ZodSchema } from 'zod';
+
+import { eq } from 'drizzle-orm';
 
 export interface ClientToolCall extends Pick<ToolCallPart, 'toolName' | 'toolCallId'> {
     args: Record<string, string | number | boolean | undefined>;
@@ -407,4 +412,24 @@ export async function generateObject<T>(
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
         throw error;
     }
+}
+
+export async function generateImage(prompt: string, threadId: string) {
+    const [thread] = await db.select({ category: threadsTable.category, mode: threadsTable.mode }).from(threadsTable).where(eq(threadsTable.id, threadId));
+
+    if (!thread) throw new Error('Thread not found');
+
+    let image;
+
+    try {
+        image = (await ai.experimental_generateImage({ model: config.imageModel, prompt, size: config.imageSize })).image;
+    } catch (error) {
+        throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
+    }
+
+    const uploadResult = await uploadFile(new File([Buffer.from(image.uint8Array)], `generated-image-${thread.category}-${thread.mode}-${Date.now()}.png`, { type: 'image/png' }));
+
+    if (!uploadResult.data) throw new VendorError('UploadThing', 'Failed to upload image - No data in upload result');
+
+    return { url: uploadResult.data.ufsUrl, key: uploadResult.data.key, fileName: uploadResult.data.name };
 }

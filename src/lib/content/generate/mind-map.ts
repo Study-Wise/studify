@@ -94,6 +94,7 @@ You may remove or modify sections as you see fit based on relevance to the topic
             Object.entries(modules).filter(([key]) => !config.contentGenerationExcludeTools.includes(key))
         ),
         stopWhen: stepCountIs(5),
+        experimental_context: { threadId, email: threads[0].email },
         temperature: 0.7,
         providerOptions: {
             gateway: {
