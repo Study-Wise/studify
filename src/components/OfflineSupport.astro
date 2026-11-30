@@ -56,6 +56,15 @@ const isProd = (import.meta.env.NODE_ENV === 'production' || import.meta.env.MOD
                         }
                     });
 
+                    function checkForUpdate() {
+                        registration.update().catch(error => console.warn('Service worker update check failed:', error));
+                    }
+
+                    window.setInterval(checkForUpdate, 5 * 60 * 1000);
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') checkForUpdate();
+                    });
+
                     window.navigator.serviceWorker.addEventListener('message', e => {
                         if (e.data && e.data.action === 'reload') window.location.reload();
                     });
