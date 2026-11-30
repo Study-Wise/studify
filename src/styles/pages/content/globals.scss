@@ -32,6 +32,12 @@
             }
         }
 
+        ul, ol {
+            li {
+                margin-block-end: $spacing-small;
+            }
+        }
+
         table {
             margin-block-end: $spacing-medium;
             width: 100%;
