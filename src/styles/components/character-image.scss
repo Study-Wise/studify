@@ -1,6 +1,17 @@
 @use '../variables/tokens' as *;
 @use 'sass:math';
 
+@font-face {
+    font-family: 'Twemoji Country Flags';
+    src: url('https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2') format('woff2');
+    unicode-range: U+1F1E6-1F1FF;
+    font-display: swap;
+}
+
+.character-image-icon {
+    font-family: 'Twemoji Country Flags', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
 .character-image-wrapper {
     aspect-ratio: 1;
     border-radius: $border-radius-full;

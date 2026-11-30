@@ -13,4 +13,4 @@ const { mode, class: className = '', crop } = Astro.props;
             <Fragment set:html={generateAvatar({ ...mode.character.appearance, ...mode.character.colors }).replace('<svg ', `<svg class="${className}" `)} />
         )}
     </div>
-) : <span class={className}>{mode.icon}</span>}
+) : <span class:list={['character-image-icon', className]}>{mode.icon}</span>}
