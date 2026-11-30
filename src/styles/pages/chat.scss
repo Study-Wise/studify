@@ -229,6 +229,11 @@ footer, .chat-toolbar {
                 opacity: $opacity-hover;
             }
         }
+
+        img {
+            max-width: 50%;
+            border-radius: $border-radius-1xs;
+        }
     }
 
     &[data-highlighted] &__content {
