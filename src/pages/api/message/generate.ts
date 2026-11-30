@@ -15,7 +15,7 @@ import generateModePrompt from '@/lib/prompt-generator';
 import { parseThreadData, type Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import type { ToolContext } from '@/lib/tools';
-import { VendorError, getUserErrorMessage } from '@/lib/user-errors';
+import { VendorError, getUserErrorMessage, THREAD_NOT_FOUND_MESSAGE } from '@/lib/user-errors';
 import isValidEmail from '@/lib/validation';
 import { getUserRole } from '@/lib/auth/admin';
 
@@ -56,26 +56,26 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
+        if (
+            role !== appConfig.adminRole &&
+            (!current_thread_id || (await db.select().from(threadsTable).where(eq(threadsTable.id, current_thread_id))).length === 0) &&
+            (await db.select().from(threadsTable).where(eq(threadsTable.email, locals.user.email))).length >= config.maxThreadsPerUser
+        ) {
+            console.error(`❌ [${requestId}] Thread limit exceeded for user:`, locals.user.email);
+            return new Response(
+                JSON.stringify({
+                    status: 'error',
+                    error: `You have reached the maximum limit of ${config.maxThreadsPerUser} threads. Please delete some threads before creating new ones.`
+                }),
+                {
+                    status: 400,
+                    headers: { 'Content-Type': 'application/json' },
+                }
+            );
+        }
+
         if (!current_thread_id) {
             try {
-                if (locals.user.email) {
-                    if (role !== appConfig.adminRole) {
-                        if ((await db.select().from(threadsTable).where(eq(threadsTable.email, locals.user.email))).length >= config.maxThreadsPerUser) {
-                            console.error(`❌ [${requestId}] Thread limit exceeded for user:`, locals.user.email);
-                            return new Response(
-                                JSON.stringify({
-                                    status: 'error',
-                                    error: `You have reached the maximum limit of ${config.maxThreadsPerUser} threads. Please delete some threads before creating new ones.`
-                                }),
-                                {
-                                    status: 400,
-                                    headers: { 'Content-Type': 'application/json' },
-                                }
-                            );
-                        }
-                    }
-                }
-
                 const newThreadId = nanoid();
                 if (!newThreadId) {
                     console.error(`❌ [${requestId}] Failed to generate thread ID`);
@@ -153,7 +153,16 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                     ) convoHistory = [{ role: 'system', content: systemPrompt }, ...parseThreadData(userData.thread).messages];
                     else console.warn(`⚠️ [${requestId}] No valid conversation history found in thread data, keeping system message only`);
                 }
-                else console.warn(`⚠️ [${requestId}] Thread not found in database, using system message only:`, current_thread_id);
+                else {
+                    console.error(`❌ [${requestId}] Thread not found in database:`, current_thread_id);
+                    return new Response(
+                        JSON.stringify({ status: 'error', error: THREAD_NOT_FOUND_MESSAGE }),
+                        {
+                            status: 404,
+                            headers: { 'Content-Type': 'application/json' },
+                        }
+                    );
+                }
             } catch (error) {
                 console.error(`❌ [${requestId}] Error fetching conversation history:`, error);
                 return new Response(
