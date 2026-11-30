@@ -58,6 +58,7 @@ const regenerateButtonId = `regenerate-${id}-btn`;
 <script is:inline define:vars={{ generateButtonId, regenerateButtonId, title, id, generateVerb, regenerateVerb, viewUrl, viewButtonText, threadId, canRegenerate }}>
     // Extract the feature type from the button ID (e.g., "generate-study-guide-btn" -> "study-guide")
     const apiEndpoint = `/api/${id}/generate`;
+    const existingNoun = title.endsWith('s') ? 'ones' : 'one';
 
     const generateBtn = document.getElementById(generateButtonId);
     let regenerateBtn = document.getElementById(regenerateButtonId);
@@ -123,7 +124,7 @@ const regenerateButtonId = `regenerate-${id}-btn`;
                         sectionHeader.appendChild(newRegenerateBtn);
 
                         newRegenerateBtn.addEventListener('click', async () => {
-                            const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${title.toLowerCase()}? This will replace the existing one.`;
+                            const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${title.toLowerCase()}? This will replace the existing ${existingNoun}.`;
                             const userPrompt = await window.showPrompt(confirmMessage, { title: `${regenerateVerb} ${title}?`, confirmLabel: regenerateVerb, icon: 'refresh', inputLabel: 'What should change? (optional)', placeholder: 'For example: make it shorter, or add more examples', maxLength: 500 });
                             if (userPrompt !== null) generateContent(threadId, true, newRegenerateBtn, userPrompt);
                         });
@@ -159,7 +160,7 @@ const regenerateButtonId = `regenerate-${id}-btn`;
     if (regenerateBtn) {
         regenerateBtn.addEventListener('click', async () => {
             if (regenerateBtn.dataset.threadId) {
-                const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${title.toLowerCase()}? This will replace the existing one.`;
+                const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${title.toLowerCase()}? This will replace the existing ${existingNoun}.`;
                 const userPrompt = await window.showPrompt(confirmMessage, { title: `${regenerateVerb} ${title}?`, confirmLabel: regenerateVerb, icon: 'refresh', inputLabel: 'What should change? (optional)', placeholder: 'For example: make it shorter, or add more examples', maxLength: 500 });
                 if (userPrompt !== null) generateContent(regenerateBtn.dataset.threadId, true, null, userPrompt);
             }

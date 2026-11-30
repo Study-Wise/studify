@@ -37,7 +37,7 @@ const contentTypeName = contentType.replace(/-/g, ' ').replace(/\b\w/g, (c: stri
         actionBtn.addEventListener('click', async () => {
             let userPrompt = '';
             if (actionBtn.dataset.hasContent === 'true') {
-                const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${contentTypeName.toLowerCase()}? This will replace the existing one.`;
+                const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${contentTypeName.toLowerCase()}? This will replace the existing ${contentTypeName.endsWith('s') ? 'ones' : 'one'}.`;
                 const answer = await window.showPrompt(confirmMessage, { title: `${regenerateVerb} ${contentTypeName}?`, confirmLabel: regenerateVerb, icon: 'refresh', inputLabel: 'What should change? (optional)', placeholder: 'For example: make it shorter, or add more examples', maxLength: 500 });
                 if (answer === null) return;
                 userPrompt = answer;
