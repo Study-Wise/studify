@@ -27,17 +27,16 @@ import '@/styles/components/dialog.scss';
     };
 
     const defaultButtons: DialogContent['buttons'] = [{ label: 'OK', variant: 'primary' }];
+    const defaultDisplay = 'dialog';
+    const defaultDuration = 5000;
     let dialogCount = 0;
 
     function createDialog(options: DialogContent & { display?: 'dialog' | 'toast'; duration?: number; onClose?: () => void }): Dialog {
-        const { display = 'dialog', duration = 5000 } = options;
-        const isToast = display === 'toast';
         const titleId = `dialog-title-${++dialogCount}`;
         const element = document.createElement('dialog');
-        element.className = 'dialog';
-        element.dataset.display = display;
+        element.classList.add('dialog', options.display ?? defaultDisplay);
         element.setAttribute('aria-labelledby', titleId);
-        if (isToast) {
+        if (options.display === 'toast') {
             element.setAttribute('role', 'status');
             element.setAttribute('aria-live', 'polite');
         }
@@ -53,7 +52,7 @@ import '@/styles/components/dialog.scss';
         title.id = titleId;
         header.append(icon, title);
 
-        if (isToast) {
+        if (options.display === 'toast') {
             const closeButton = document.createElement('button');
             closeButton.type = 'button';
             closeButton.className = 'dialog__close';
@@ -79,18 +78,18 @@ import '@/styles/components/dialog.scss';
         element.append(content);
 
         let toastRegion = document.querySelector<HTMLElement>('.toast-region');
-        if (isToast && !toastRegion) {
+        if (options.display === 'toast' && !toastRegion) {
             toastRegion = document.createElement('div');
             toastRegion.className = 'toast-region';
             document.body.append(toastRegion);
         }
-        (isToast ? toastRegion! : document.body).append(element);
+        (options.display === 'toast' ? toastRegion! : document.body).append(element);
 
         function focusPrimaryButton() {
             footer.querySelector<HTMLButtonElement>('.dialog__button[data-variant="primary"]')?.focus();
         }
 
-        function setContent({ title: titleText, message: messageText, type = 'info', icon: iconName, buttons = (isToast ? [] : defaultButtons ?? []) }: DialogContent) {
+        function setContent({ title: titleText, message: messageText, type = 'info', icon: iconName, buttons = (options.display === 'toast' ? [] : defaultButtons ?? []) }: DialogContent) {
             content.dataset.type = type;
             icon.textContent = iconName ?? defaultIcons[type];
             title.textContent = titleText;
@@ -108,7 +107,7 @@ import '@/styles/components/dialog.scss';
                 return button;
             }));
             footer.hidden = buttons.length === 0;
-            if (element.open && !isToast) focusPrimaryButton();
+            if (element.open && options.display !== 'toast') focusPrimaryButton();
         }
 
         let dismissTimer: ReturnType<typeof setTimeout> | undefined;
@@ -118,10 +117,10 @@ import '@/styles/components/dialog.scss';
         }
         function startDismissTimer() {
             stopDismissTimer();
-            if (isToast && duration > 0 && element.open && !element.matches(':hover, :focus-within')) dismissTimer = setTimeout(() => element.close(), duration);
+            if (options.display === 'toast' && (options.duration ?? defaultDuration) > 0 && element.open && !element.matches(':hover, :focus-within')) dismissTimer = setTimeout(() => element.close(), options.duration ?? defaultDuration);
         }
 
-        if (isToast) {
+        if (options.display === 'toast') {
             element.addEventListener('mouseenter', stopDismissTimer);
             element.addEventListener('focusin', stopDismissTimer);
             element.addEventListener('mouseleave', startDismissTimer);
@@ -141,7 +140,7 @@ import '@/styles/components/dialog.scss';
         return {
             element,
             open() {
-                if (isToast) {
+                if (options.display === 'toast') {
                     if (!element.open) {
                         const previous = document.activeElement;
                         element.show();

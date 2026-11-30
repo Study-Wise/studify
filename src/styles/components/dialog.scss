@@ -27,7 +27,7 @@
         animation: --dialog-fade-in $transition-fast $ease-out;
     }
 
-    &[data-display="toast"] {
+    &.toast {
         position: static;
         inset: auto;
         margin: 0;
@@ -37,13 +37,17 @@
         pointer-events: auto;
 
         .dialog__content {
-            padding: $spacing-small;
-            gap: $spacing-1xs;
+            padding: $spacing-1xs $spacing-small;
+            gap: $spacing-tiny;
         }
 
         .dialog__header {
             padding-block-end: 0;
             border-block-end: none;
+        }
+
+        .dialog__close {
+            padding: 0;
         }
 
         .dialog__icon {
