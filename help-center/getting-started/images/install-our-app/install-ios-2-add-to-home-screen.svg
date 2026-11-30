@@ -3,6 +3,10 @@
     <desc id="d">The Share sheet in Safari on an iPhone. The Add to Home Screen option is highlighted.</desc>
     <defs>
         <clipPath id="screen"><rect width="390" height="844" rx="48"/></clipPath>
+        <linearGradient id="header-gradient" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#1d8aff"/>
+            <stop offset="1" stop-color="#0098eb"/>
+        </linearGradient>
         <symbol id="logo" viewBox="90 38 350 432">
             <linearGradient id="logo-gradient" gradientUnits="userSpaceOnUse" x1="150" y1="40" x2="400" y2="470">
                 <stop offset="0" stop-color="#80ddfa"/>
@@ -24,7 +28,7 @@
     <g clip-path="url(#screen)">
         <!-- Dimmed page behind the sheet -->
         <rect width="390" height="844" fill="#ffffff"/>
-        <rect width="390" height="150" fill="#1d8aff"/>
+        <rect width="390" height="150" fill="url(#header-gradient)"/>
         <rect width="390" height="844" fill="#000000" fill-opacity="0.4"/>
 
         <!-- Status bar -->
