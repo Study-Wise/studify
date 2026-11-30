@@ -32,10 +32,8 @@
             }
         }
 
-        ul, ol {
-            li {
-                margin-block-end: $spacing-small;
-            }
+        :is(ul, ol) li {
+            margin-block-end: $spacing-small;
         }
 
         table {
