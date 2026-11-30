@@ -31,7 +31,16 @@ You can install our web app on your phone, tablet, or computer so it opens from 
 
 1. Open our web app in Chrome.
 2. Tap the three-dot menu.
-3. Choose **Install app** or **Add to Home Screen**, then confirm.
+
+    ![Chrome on Android with the three-dot menu button circled](https://raw.githubusercontent.com/Study-Wise/studify/main/help-center/getting-started/images/install-our-app/install-android-1-menu-button.svg)
+
+3. Choose **Install app**. If you see **Add to Home Screen** instead, choose that.
+
+    ![The Chrome menu on Android with Install app highlighted](https://raw.githubusercontent.com/Study-Wise/studify/main/help-center/getting-started/images/install-our-app/install-android-2-install-app.svg)
+
+4. Tap **Install** to confirm.
+
+    ![The Chrome Install app dialog on Android with the Install button highlighted](https://raw.githubusercontent.com/Study-Wise/studify/main/help-center/getting-started/images/install-our-app/install-android-3-confirm-install.svg)
 
 ## Install on a computer
 
