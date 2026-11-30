@@ -90,23 +90,23 @@
         }
 
         &[data-type="simulation"] {
-            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, nonary), 1), list.nth(map.get($accent-colors, nonary), 2));
         }
 
         &[data-type="video"] {
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, quaternary), 1), list.nth(map.get($accent-colors, quaternary), 2));
         }
 
         &[data-type="article"] {
-            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, denary), 1), list.nth(map.get($accent-colors, denary), 2));
         }
 
         &[data-type="tutorial"] {
-            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, primary), 1), list.nth(map.get($accent-colors, primary), 2));
         }
 
         &[data-type="documentation"] {
-            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, tertiary), 1), list.nth(map.get($accent-colors, tertiary), 2));
         }
     }
 
