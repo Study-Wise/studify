@@ -53,4 +53,4 @@ After you install it, open our web app from the Studify icon on your home screen
 
 To remove it, delete the icon the same way you'd remove any other app on your device.
 
-If the install option doesn't show up, try refreshing the page or using a different browser. For more on using our web app on a phone, see [Use our app on your phone](use-on-mobile). If you're still stuck, [contact our support team](https://studywise.adarshrkumar.app/support) and tell us your device and browser.
+If the install option doesn't show up, try refreshing the page or using a different browser. If you're still stuck, [contact our support team](https://studywise.adarshrkumar.app/support) and tell us your device and browser.
