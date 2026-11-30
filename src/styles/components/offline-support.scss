@@ -1,33 +1,30 @@
-.offline-indicator {
+@use '../variables/colors/statuses' as *;
+
+.pwa-indicators {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
+    z-index: 1000;
+}
+
+.pwa-indicators > * {
     padding: 8px 16px;
     color: white;
-    background: #f59e0b;
+    background-color: var(--pwa-indicator-bg);
     box-shadow: 0 0 4px rgb(0 0 0 / 10%);
     align-items: center;
     gap: 8px;
     font-size: 14px;
-    z-index: 1000;
     display: flex;
 }
 
+.offline-indicator {
+    --pwa-indicator-bg: #{$color-warning};
+}
+
 .update-indicator {
-    position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    padding: 8px 16px;
-    color: white;
-    background: #10b981;
-    box-shadow: 0 0 4px rgb(0 0 0 / 10%);
-    align-items: center;
-    gap: 8px;
-    font-size: 14px;
-    z-index: 1000;
-    display: flex;
+    --pwa-indicator-bg: #{$color-success};
 }
 
 .update-indicator__button {
@@ -45,10 +42,6 @@
     }
 }
 
-body:has(.offline-indicator[style*="flex"]) {
-    padding-top: 40px;
-}
-
-body:has(.update-indicator[style*="flex"]) {
-    padding-top: 40px;
+body {
+    padding-top: var(--pwa-indicators-height, 0);
 }

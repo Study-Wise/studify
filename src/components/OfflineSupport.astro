@@ -6,18 +6,27 @@ import '@/styles/components/offline-support.scss';
 const isProd = (import.meta.env.NODE_ENV === 'production' || import.meta.env.MODE === 'production') || (import.meta.env.VERCEL_ENV === 'production')
 
 ---
-<div id="offline-indicator" class="offline-indicator" style="display: none;">
-    <span class="material-symbols-outlined" aria-hidden="true">wifi_off</span>
-    <span>You're offline. Some features may be limited.</span>
-</div>
+<div id="pwa-indicators" class="pwa-indicators">
+    <div id="offline-indicator" class="offline-indicator" style="display: none;">
+        <span class="material-symbols-outlined" aria-hidden="true">wifi_off</span>
+        <span>You're offline. Some features may be limited.</span>
+    </div>
 
-<div id="update-available" class="update-indicator" style="display: none;">
-    <span class="material-symbols-outlined" aria-hidden="true">system_update</span>
-    <span>Update available!</span>
-    <button type="button" id="update-button" class="update-indicator__button">Update Now</button>
+    <div id="update-available" class="update-indicator" style="display: none;">
+        <span class="material-symbols-outlined" aria-hidden="true">system_update</span>
+        <span>Update available!</span>
+        <button type="button" id="update-button" class="update-indicator__button">Update Now</button>
+    </div>
 </div>
 
 <script is:inline define:vars={{ isProd }}>
+    const pwaIndicators = document.getElementById('pwa-indicators');
+    if (pwaIndicators) {
+        new window.ResizeObserver(([entry]) =>
+            document.body.style.setProperty('--pwa-indicators-height', `${entry.contentRect.height}px`)
+        ).observe(pwaIndicators);
+    }
+
     function updateOnlineStatus() {
         const indicator = document.getElementById('offline-indicator');
         if (indicator) indicator.style.display = window.navigator.onLine ? 'none' : 'flex';
