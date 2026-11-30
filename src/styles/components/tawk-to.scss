@@ -1,4 +1,12 @@
+@use '../variables/tokens' as *;
+
 body > div:last-child:has(> #min-widget, > #max-widget, > #branding-widget, > #message-preview, > #chat-bubble) {
+    z-index: $z-index-popover !important;
+
+    > :is(#min-widget, #max-widget, #branding-widget, #message-preview, #chat-bubble) {
+        z-index: $z-index-popover !important;
+    }
+
     #max-widget iframe {
         transition-behavior: allow-discrete !important;
         opacity: 0 !important;
