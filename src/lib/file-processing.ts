@@ -1,8 +1,8 @@
+import { extractText } from 'unpdf';
+
 export async function extractTextFromPDF(file: File): Promise<string | null> {
     try {
-        // For MVP: Return placeholder
-        // In production: Use pdf-parse or similar library
-        return `[PDF file: ${file.name} - Text extraction requires pdf-parse library. File size: ${(file.size / 1024).toFixed(1)} KB]`;
+        return (await extractText(new Uint8Array(await file.arrayBuffer()), { mergePages: true })).text.trim().substring(0, 10000) || null;
     } catch (error) {
         console.error('PDF extraction error:', error);
         return null;
@@ -11,7 +11,6 @@ export async function extractTextFromPDF(file: File): Promise<string | null> {
 
 export async function extractTextFromPlainText(file: File): Promise<string | null> {
     try {
-        // Limit to 10,000 characters to avoid token limits
         return (await file.text()).substring(0, 10000);
     } catch (error) {
         console.error('Text extraction error:', error);
