@@ -184,7 +184,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                         return f.extractedText ? `${header}\n${f.extractedText}` : header;
                     })
                     .join('\n\n');
-                systemPrompt += `\n\n### Uploaded Files\nThe user has uploaded the following files to this conversation. Use this content to inform your responses. If several files share a name, the one with the latest upload time is the newest version:\n\n${fileList}`;
+                systemPrompt += `\n\n### Uploaded Files\nThe user has uploaded the following files to this conversation. Use this content to inform your responses. If several files share a name, the one with the latest upload time is the newest version. A file can also be replaced between messages, so always re-read the attached file and do not rely on what you said about it earlier:\n\n${fileList}`;
 
                 convoHistory[0] = { role: 'system', content: systemPrompt };
             }
