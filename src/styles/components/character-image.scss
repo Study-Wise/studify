@@ -31,15 +31,30 @@
         scale: #{$head-scale * 100%};
     }
 
-    .avatar__mouth {
-        transition: d $transition-base $ease-out, fill $transition-base $ease-out;
+    @keyframes --avatar-mouth {
+        40%, 60% {
+            d: var(--smile);
+        }
     }
 
-    &:hover .avatar__mouth {
-        d: var(--smile);
-
-        &[fill="none"] {
+    @keyframes --avatar-smile {
+        40%, 60% {
+            d: var(--smile);
             fill: white;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .avatar__mouth {
+            animation: --avatar-mouth 5s ease-in-out infinite;
+
+            &[fill="none"] {
+                animation-name: --avatar-smile;
+            }
+        }
+
+        &:hover .avatar__mouth {
+            animation-play-state: paused;
         }
     }
 }
