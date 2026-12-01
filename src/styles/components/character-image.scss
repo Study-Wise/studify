@@ -8,11 +8,24 @@
     font-display: swap;
 }
 
+@property --avatar-motion {
+    syntax: '<custom-ident>';
+    inherits: true;
+    initial-value: running;
+}
+
 .character-image-icon {
     font-family: 'Twemoji Country Flags', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
 }
 
 .character-image-wrapper {
+    @supports (animation-timeline: scroll()) {
+        animation-name: --avatar-motion-gate;
+        animation-timeline: scroll(nearest);
+        animation-range: 0 240px;
+        animation-fill-mode: both;
+    }
+
     aspect-ratio: 1;
     border-radius: $border-radius-full;
     overflow: clip;
@@ -72,6 +85,16 @@
         }
     }
 
+    @keyframes --avatar-motion-gate {
+        0% {
+            --avatar-motion: running;
+        }
+
+        100% {
+            --avatar-motion: paused;
+        }
+    }
+
     @media (prefers-reduced-motion: no-preference) {
         .avatar__mouth {
             animation: --avatar-mouth 16s ease-in-out infinite;
@@ -85,6 +108,10 @@
             animation: --avatar-blink 12s infinite;
             transform-box: fill-box;
             transform-origin: center;
+        }
+
+        & .avatar__mouth, & .avatar__eye {
+            animation-play-state: var(--avatar-motion);
         }
 
         &:hover :is(.avatar__mouth, .avatar__eye) {
