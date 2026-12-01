@@ -39,7 +39,6 @@ export function generateAvatar({
 
     const faceLeft = Math.round(left * 100) / 100;
     const faceRadius = Math.round(r * 100) / 100;
-    const faceWidth = Math.round(2 * r * 100) / 100;
 
     let face = '';
 
@@ -61,18 +60,12 @@ export function generateAvatar({
             const heartDepth = Math.round(1.45 * r * 100) / 100;
             const negativeRadius = Math.round(-r * 100) / 100;
 
-            face = `<path d="M${faceLeft} ${cy}a${faceRadius} ${faceRadius} 0 0 1 ${faceWidth} 0c0 ${Math.round(0.9 * r * 100) / 100} ${Math.round(-0.55 * r * 100) / 100} ${heartDepth} ${negativeRadius} ${heartDepth}c${Math.round(-0.45 * r * 100) / 100} 0 ${negativeRadius} ${Math.round(-0.55 * r * 100) / 100} ${negativeRadius} ${Math.round(-1.45 * r * 100) / 100}z" fill="${skin}"/>`;
+            face = `<path d="M${faceLeft} ${cy}a${faceRadius} ${faceRadius} 0 0 1 ${Math.round(2 * r * 100) / 100} 0c0${Math.round(0.9 * r * 100) / 100} ${Math.round(-0.55 * r * 100) / 100} ${heartDepth} ${negativeRadius} ${heartDepth}c${Math.round(-0.45 * r * 100) / 100} 0 ${negativeRadius} ${Math.round(-0.55 * r * 100) / 100} ${negativeRadius} ${Math.round(-1.45 * r * 100) / 100}z" fill="${skin}"/>`;
             break;
         }
     }
 
     const eyeCenterY = Math.round(eyeY * 100) / 100;
-
-    const eyeMarkup = [-1, 1].map(side => {
-        const eyeX = Math.round((12 + side * eyeOffset) * 100) / 100;
-
-        return `<circle cx="${eyeX}" cy="${eyeCenterY}" r="${Math.round(r * 0.15 * 100) / 100}" fill="#fff"/><circle cx="${eyeX}" cy="${eyeCenterY}" r="${Math.round(r * 0.095 * 100) / 100}" fill="${eyes}"/><circle cx="${eyeX}" cy="${eyeCenterY}" r="${Math.round(r * 0.045 * 100) / 100}" fill="#111827"/><path d="M${Math.round((12 + side * eyeOffset - r * 0.2) * 100) / 100} ${Math.round((eyeY - r * 0.28) * 100) / 100}q${Math.round(r * 0.2 * 100) / 100} ${Math.round(-r * 0.1 * 100) / 100} ${Math.round(r * 0.4 * 100) / 100} 0" stroke="${hairColor ?? eyes}" stroke-width="${Math.round(r * 0.07 * 100) / 100}" stroke-linecap="round" fill="none"/>`;
-    }).join('');
 
     const noseCenterY = Math.round(noseY * 100) / 100;
     const featureStroke = Math.round(r * 0.06 * 100) / 100;
@@ -103,13 +96,13 @@ export function generateAvatar({
 
     switch (mouth) {
         case 'smile':
-            mouthMarkup = `<path d="M${Math.round((12 - r * 0.26) * 100) / 100} ${mouthCenterY}q${Math.round(r * 0.26 * 100) / 100} ${Math.round(r * 0.24 * 100) / 100} ${Math.round(r * 0.52 * 100) / 100} 0" stroke="#7f1d1d" stroke-width="${Math.round(r * 0.07 * 100) / 100}" stroke-linecap="round" fill="none"/>`;
+            mouthMarkup = `<path class="avatar__mouth" d="M${Math.round((12 - r * 0.26) * 100) / 100} ${mouthCenterY}q${Math.round(r * 0.26 * 100) / 100} ${Math.round(r * 0.24 * 100) / 100} ${Math.round(r * 0.52 * 100) / 100} 0" style="--smile: path('M${Math.round((12 - r * 0.45) * 100) / 100} ${mouthCenterY}q${Math.round(r * 0.45 * 100) / 100} ${Math.round(r * 0.5 * 100) / 100} ${Math.round(r * 0.9 * 100) / 100} 0')" stroke="#7f1d1d" stroke-width="${Math.round(r * 0.07 * 100) / 100}" stroke-linecap="round" fill="none"/>`;
             break;
         case 'grin':
-            mouthMarkup = `<path d="M${Math.round((12 - r * 0.3) * 100) / 100} ${mouthCenterY}h${Math.round(r * 0.6 * 100) / 100}a${Math.round(r * 0.3 * 100) / 100} ${Math.round(r * 0.26 * 100) / 100} 0 0 1 ${Math.round(-r * 0.6 * 100) / 100} 0z" fill="#fff" stroke="#7f1d1d" stroke-width="${Math.round(r * 0.05 * 100) / 100}" stroke-linejoin="round"/>`;
+            mouthMarkup = `<path class="avatar__mouth" d="M${Math.round((12 - r * 0.3) * 100) / 100} ${mouthCenterY}h${Math.round(r * 0.6 * 100) / 100}a${Math.round(r * 0.3 * 100) / 100} ${Math.round(r * 0.26 * 100) / 100} 0 0 1 ${Math.round(-r * 0.6 * 100) / 100} 0z" style="--smile: path('M${Math.round((12 - r * 0.45) * 100) / 100} ${mouthCenterY}h${Math.round(r * 0.9 * 100) / 100}a${Math.round(r * 0.45 * 100) / 100} ${Math.round(r * 0.4 * 100) / 100} 0 0 1 ${Math.round(-r * 0.9 * 100) / 100} 0z')" fill="#fff" stroke="#7f1d1d" stroke-width="${Math.round(r * 0.05 * 100) / 100}" stroke-linejoin="round"/>`;
             break;
         case 'neutral':
-            mouthMarkup = `<path d="M${Math.round((12 - r * 0.2) * 100) / 100} ${mouthCenterY}h${Math.round(r * 0.4 * 100) / 100}" stroke="#7f1d1d" stroke-width="${Math.round(r * 0.07 * 100) / 100}" stroke-linecap="round"/>`;
+            mouthMarkup = `<path class="avatar__mouth" d="M${Math.round((12 - r * 0.2) * 100) / 100} ${mouthCenterY}q${Math.round(r * 0.2 * 100) / 100} 0 ${Math.round(r * 0.4 * 100) / 100} 0" style="--smile: path('M${Math.round((12 - r * 0.45) * 100) / 100} ${mouthCenterY}q${Math.round(r * 0.45 * 100) / 100} ${Math.round(r * 0.5 * 100) / 100} ${Math.round(r * 0.9 * 100) / 100} 0')" stroke="#7f1d1d" stroke-width="${Math.round(r * 0.07 * 100) / 100}" stroke-linecap="round" fill="none"/>`;
             break;
         case 'open':
             mouthMarkup = `<ellipse cx="12" cy="${mouthCenterY}" rx="${Math.round(r * 0.26 * 100) / 100}" ry="${Math.round(r * 0.22 * 100) / 100}" fill="#7f1d1d"/><ellipse cx="12" cy="${Math.round((cy + r * 0.62 + r * 0.1) * 100) / 100}" rx="${Math.round(r * 0.14 * 100) / 100}" ry="${Math.round(r * 0.08 * 100) / 100}" fill="#f87171"/>`;
@@ -118,13 +111,7 @@ export function generateAvatar({
 
     const hairOutline = `stroke="color-mix(in srgb, ${hairColor} 72%, #000)" stroke-width="0.4" stroke-linejoin="round"`;
 
-    const hairBack = gender === 'female'
-        ? `<path d="M${Math.round((left - r * 0.1) * 100) / 100} ${cy}a${Math.round(r * 1.1 * 100) / 100} ${Math.round(r * 1.1 * 100) / 100} 0 0 1 ${Math.round(2.2 * r * 100) / 100} 0v${Math.round(r * 1.7 * 100) / 100}h${Math.round(-2.2 * r * 100) / 100}z" fill="${hairColor}" ${hairOutline}/>`
-        : '';
-
     const hairlineY = Math.round((cy - r * 0.2) * 100) / 100;
-
-    const hairFront = `<path d="M${faceLeft} ${hairlineY}A${faceRadius} ${Math.round(r * 1.05 * 100) / 100} 0 0 1 ${Math.round((12 + r) * 100) / 100} ${hairlineY}Q12 ${Math.round((cy - r * 0.95) * 100) / 100} ${faceLeft} ${hairlineY}z" fill="${hairColor}" ${hairOutline}/>`;
 
     let accessoryMarkup = '';
 
@@ -155,7 +142,6 @@ export function generateAvatar({
     const bodyShape = `M${bodyLeft} 24V21.2C${bodyLeft} 18.8 8.4 17.8 12 17.8S${bodyRight} 18.8 ${bodyRight} 21.2V24z`;
     const outlineStyle = `fill="color-mix(in srgb, ${skin} 72%, #000)" stroke="color-mix(in srgb, ${skin} 72%, #000)" stroke-width="0.8" stroke-linejoin="round"`;
     const hoodBody = 'M 0 274 L 0 250 Q 10 230 20 210 Q 35 180 50 150 Q 68 132 85 118 Q 95 111 105 106 Q 115 112 125 119 Q 137 126 150 133 Q 162 141 175 148 Q 184 153 194 157 Q 200 160 207 163 Q 232 172 256 172 Q 281 172 305 163 Q 312 160 318 157 Q 327 153 337 148 Q 349 141 362 133 Q 374 126 387 119 Q 397 112 407 106 Q 417 111 427 118 Q 445 132 462 150 Q 477 180 492 210 Q 502 230 512 250 L 512 274 Z';
-    const body = clothing === 'hoodie' ? '' : `<path d="${bodyShape}" fill="${foreground}"/>`;
 
     let clothingMarkup = '';
 
@@ -178,5 +164,5 @@ export function generateAvatar({
             break;
     }
 
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><clipPath id="avatar-clip"><circle cx="12" cy="12" r="12"/></clipPath><clipPath id="avatar-inner"><circle cx="12" cy="12" r="11.6"/></clipPath></defs><g clip-path="url(#avatar-clip)"><rect width="24" height="24" fill="${background}"/>${hairBack}${face.replace(`fill="${skin}"`, outlineStyle)}<rect x="9.5" y="14" width="5" height="6.5" ${outlineStyle}/>${clothing === 'hoodie' ? `<g transform="translate(0 13.19) scale(0.046875)"><path d="${hoodBody}" fill="${outline}" stroke="${outline}" stroke-width="17" stroke-linejoin="round"/></g>` : `<path d="${bodyShape}" fill="${outline}" stroke="${outline}" stroke-width="0.8" stroke-linejoin="round"/>`}<rect x="9.5" y="14" width="5" height="6.5" fill="${skin}"/><g clip-path="url(#avatar-inner)">${body}${clothingMarkup}</g>${face}${noseMarkup}${eyeMarkup}${mouthMarkup}${hairFront}${accessoryMarkup}</g></svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><defs><clipPath id="avatar-clip"><circle cx="12" cy="12" r="12"/></clipPath><clipPath id="avatar-inner"><circle cx="12" cy="12" r="11.6"/></clipPath></defs><g clip-path="url(#avatar-clip)"><rect width="24" height="24" fill="${background}"/>${gender === 'female' ? `<path d="M${Math.round((left - r * 0.1) * 100) / 100} ${cy}a${Math.round(r * 1.1 * 100) / 100} ${Math.round(r * 1.1 * 100) / 100} 0 0 1 ${Math.round(2.2 * r * 100) / 100} 0v${Math.round(r * 1.7 * 100) / 100}h${Math.round(-2.2 * r * 100) / 100}z" fill="${hairColor}" ${hairOutline}/>` : ''}${face.replace(`fill="${skin}"`, outlineStyle)}<rect x="9.5" y="14" width="5" height="6.5" ${outlineStyle}/>${clothing === 'hoodie' ? `<g transform="translate(0 13.19) scale(0.046875)"><path d="${hoodBody}" fill="${outline}" stroke="${outline}" stroke-width="17" stroke-linejoin="round"/></g>` : `<path d="${bodyShape}" fill="${outline}" stroke="${outline}" stroke-width="0.8" stroke-linejoin="round"/>`}<rect x="9.5" y="14" width="5" height="6.5" fill="${skin}"/><g clip-path="url(#avatar-inner)">${clothing === 'hoodie' ? '' : `<path d="${bodyShape}" fill="${foreground}"/>`}${clothingMarkup}</g>${face}${noseMarkup}${[-1, 1].map(side => `<circle cx="${Math.round((12 + side * eyeOffset) * 100) / 100}" cy="${eyeCenterY}" r="${Math.round(r * 0.15 * 100) / 100}" fill="#fff"/><circle cx="${Math.round((12 + side * eyeOffset) * 100) / 100}" cy="${eyeCenterY}" r="${Math.round(r * 0.095 * 100) / 100}" fill="${eyes}"/><circle cx="${Math.round((12 + side * eyeOffset) * 100) / 100}" cy="${eyeCenterY}" r="${Math.round(r * 0.045 * 100) / 100}" fill="#111827"/><path d="M${Math.round((12 + side * eyeOffset - r * 0.2) * 100) / 100} ${Math.round((eyeY - r * 0.28) * 100) / 100}q${Math.round(r * 0.2 * 100) / 100} ${Math.round(-r * 0.1 * 100) / 100} ${Math.round(r * 0.4 * 100) / 100} 0" stroke="${hairColor ?? eyes}" stroke-width="${Math.round(r * 0.07 * 100) / 100}" stroke-linecap="round" fill="none"/>`).join('')}${mouthMarkup}<path d="M${faceLeft} ${hairlineY}A${faceRadius} ${Math.round(r * 1.05 * 100) / 100} 0 0 1 ${Math.round((12 + r) * 100) / 100} ${hairlineY}Q12 ${Math.round((cy - r * 0.95) * 100) / 100} ${faceLeft} ${hairlineY}z" fill="${hairColor}" ${hairOutline}/>${accessoryMarkup}</g></svg>`;
 }

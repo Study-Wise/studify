@@ -30,4 +30,12 @@
         translate: 0 #{math.div($head-scale - 1, 8) * 3 * 100%};
         scale: #{$head-scale * 100%};
     }
+
+    .avatar__mouth {
+        transition: d $transition-base $ease-out;
+    }
+
+    &:hover .avatar__mouth {
+        d: var(--smile);
+    }
 }
