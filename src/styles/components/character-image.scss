@@ -44,6 +44,16 @@
         }
     }
 
+    @keyframes --avatar-blink {
+        0%, 90%, 100% {
+            transform: scaleY(1);
+        }
+
+        95% {
+            transform: scaleY(0.1);
+        }
+    }
+
     @media (prefers-reduced-motion: no-preference) {
         .avatar__mouth {
             animation: --avatar-mouth 5s ease-in-out infinite;
@@ -53,7 +63,13 @@
             }
         }
 
-        &:hover .avatar__mouth {
+        .avatar__eye {
+            animation: --avatar-blink 4s infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        &:hover :is(.avatar__mouth, .avatar__eye) {
             animation-play-state: paused;
         }
     }
