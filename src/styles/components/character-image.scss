@@ -32,10 +32,14 @@
     }
 
     .avatar__mouth {
-        transition: d $transition-base $ease-out;
+        transition: d $transition-base $ease-out, fill $transition-base $ease-out;
     }
 
     &:hover .avatar__mouth {
         d: var(--smile);
+
+        &[fill="none"] {
+            fill: white;
+        }
     }
 }
