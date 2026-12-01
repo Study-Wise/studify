@@ -72,6 +72,7 @@
         "slideshow-generator": "^1.2.9",
         "stylelint-order": "^8.1.2",
         "typescript": "^5.9.3",
+        "unpdf": "^2.2.3",
         "uploadthing": "^7.7.4",
         "zod": "^3.25.76"
     },
