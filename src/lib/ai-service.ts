@@ -34,22 +34,22 @@ export interface TitleGenerationOptions {
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
 
 async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
-    return [
-        ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
-            role: 'user',
-            content: [
-                ...(file.type.startsWith('image/')
-                    ? Array.of<ImagePart>({
-                        type: 'image',
-                        image: imageTypesToConvert.includes(file.type) ? await sharp(await (await fetch(file.url)).arrayBuffer()).png().toBuffer() : new URL(file.url),
-                        mediaType: imageTypesToConvert.includes(file.type) ? 'image/png' : file.type,
-                    })
-                    : []),
-                ...(!file.type.startsWith('image/') || file.type === 'image/svg+xml' ? Array.of<FilePart>({ type: 'file', data: new URL(file.url), mediaType: file.type }) : []),
-            ],
-        }))),
-        ...convoHistory,
-    ];
+    convoHistory.splice(convoHistory.length - 1, 0, ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
+        role: 'user',
+        content: [
+            { type: 'text', text: `Uploaded file: ${file.name} (uploaded ${file.uploadedAt ?? 'at an unknown time'})` },
+            ...(file.type.startsWith('image/')
+                ? Array.of<ImagePart>({
+                    type: 'image',
+                    image: imageTypesToConvert.includes(file.type) ? await sharp(await (await fetch(file.url)).arrayBuffer()).png().toBuffer() : new URL(file.url),
+                    mediaType: imageTypesToConvert.includes(file.type) ? 'image/png' : file.type,
+                })
+                : []),
+            ...(!file.type.startsWith('image/') || file.type === 'image/svg+xml' ? Array.of<FilePart>({ type: 'file', data: new URL(file.url), mediaType: file.type }) : []),
+        ],
+    }))));
+
+    return convoHistory;
 }
 
 export async function generateText(

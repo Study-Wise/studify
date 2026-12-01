@@ -180,11 +180,11 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
             if (uploadedFiles.length > 0) {
                 const fileList = uploadedFiles
                     .map(f => {
-                        const header = `--- File: ${f.name} (${f.type}, ${f.size} bytes) ---`;
+                        const header = `--- File: ${f.name} (${f.type}, ${f.size} bytes, uploaded ${f.uploadedAt ?? 'at an unknown time'}) ---`;
                         return f.extractedText ? `${header}\n${f.extractedText}` : header;
                     })
                     .join('\n\n');
-                systemPrompt += `\n\n### Uploaded Files\nThe user has uploaded the following files to this conversation. Use this content to inform your responses:\n\n${fileList}`;
+                systemPrompt += `\n\n### Uploaded Files\nThe user has uploaded the following files to this conversation. Use this content to inform your responses. If several files share a name, the one with the latest upload time is the newest version:\n\n${fileList}`;
 
                 convoHistory[0] = { role: 'system', content: systemPrompt };
             }
