@@ -45,7 +45,7 @@ async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): P
                     mediaType: imageTypesToConvert.includes(file.type) ? 'image/png' : file.type,
                 })
                 : []),
-            ...(!file.type.startsWith('image/') || file.type === 'image/svg+xml' ? Array.of<FilePart>({ type: 'file', data: new URL(file.url), mediaType: file.type }) : []),
+            ...(!file.type.startsWith('image/') ? Array.of<FilePart>({ type: 'file', data: new URL(file.url), mediaType: file.type }) : []),
         ],
     }))));
 
@@ -400,15 +400,15 @@ export async function generateObject<T>(
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
-        const result = await ai.generateObject({
+        const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
-            schema,
+            output: ai.Output.object({ schema }),
         });
 
         console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
-        return result.object;
+        return result.output;
     } catch (error) {
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
         throw error;
@@ -423,7 +423,7 @@ export async function generateImage(prompt: string, threadId: string) {
     let image;
 
     try {
-        image = (await ai.experimental_generateImage({ model: config.imageModel, prompt, size: config.imageSize })).image;
+        image = (await ai.generateImage({ model: config.imageModel, prompt, size: config.imageSize })).image;
     } catch (error) {
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
