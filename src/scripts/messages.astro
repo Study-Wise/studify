@@ -89,7 +89,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
         if (sendButton) sendButton.disabled = true;
 
         if (page === 'chat') {
-            document.querySelector('.empty-state')?.remove();
+            document.querySelector('.empty-state:only-child')?.remove();
             await addMessage('user', userMessage);
         }
 
