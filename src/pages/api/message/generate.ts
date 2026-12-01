@@ -1,3 +1,4 @@
+import { marked } from 'marked';
 import { nanoid } from 'nanoid';
 
 import { and, eq, type InferSelectModel } from 'drizzle-orm';
@@ -20,6 +21,21 @@ import isValidEmail from '@/lib/validation';
 import { getUserRole } from '@/lib/auth/admin';
 
 const MATH_CLOSERS: Record<string, string> = { '$$': '$$', '$': '$', '\\(': '\\)', '\\[': '\\]' };
+
+marked.setOptions({ breaks: true, gfm: true });
+marked.use({
+    renderer: { html: ({ text }) => text.replace(/</g, '&lt;') },
+    extensions: [{
+        name: 'math',
+        level: 'inline',
+        start: src => src.indexOf('$'),
+        tokenizer: src => {
+            const match = /^\$\$[\s\S]+?\$\$|^\$[^$\n]+?\$/.exec(src);
+            return match ? { type: 'math', raw: match[0] } : undefined;
+        },
+        renderer: token => token.raw.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+    }],
+});
 
 export const POST: APIRoute = async ({ request, locals }) => {
     const requestId = nanoid();
@@ -283,9 +299,6 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                     })
                     .where(eq(threadsTable.id, current_thread_id!));
 
-                const { marked } = await import('marked');
-                marked.setOptions({ breaks: true, gfm: true });
-
                 return new Response(
                     JSON.stringify({
                         generatedText: await marked.parse(welcomeMessage),
@@ -349,9 +362,6 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                 try {
                     let streamedText = '';
                     const htmlThrottle: { lastAt: number; html: string | undefined } = { lastAt: 0, html: undefined };
-                    const { marked } = await import('marked');
-                    marked.setOptions({ breaks: true, gfm: true });
-
                     for await (const part of streamResult.fullStream) {
                         const streamPart = part;
                         if (streamPart.type === 'text-delta') {
