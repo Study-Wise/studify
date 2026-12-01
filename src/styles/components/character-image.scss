@@ -32,25 +32,43 @@
     }
 
     @keyframes --avatar-mouth {
-        40%, 60% {
+        0%, 40% {
+            d: var(--rest);
+        }
+
+        50%, 90% {
             d: var(--smile);
+        }
+
+        100% {
+            d: var(--rest);
         }
     }
 
     @keyframes --avatar-smile {
-        40%, 60% {
+        0%, 40% {
+            d: var(--rest);
+            fill: none;
+        }
+
+        50%, 90% {
             d: var(--smile);
             fill: white;
+        }
+
+        100% {
+            d: var(--rest);
+            fill: none;
         }
     }
 
     @keyframes --avatar-blink {
-        0%, 90%, 100% {
+        0%, 95%, 100% {
             transform: scaleY(1);
         }
 
-        95% {
-            transform: scaleY(0.1);
+        97% {
+            transform: scaleY(0);
         }
     }
 
@@ -64,7 +82,7 @@
         }
 
         .avatar__eye {
-            animation: --avatar-blink 4s infinite;
+            animation: --avatar-blink 6s infinite;
             transform-box: fill-box;
             transform-origin: center;
         }
