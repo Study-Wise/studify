@@ -32,49 +32,49 @@
     }
 
     @keyframes --avatar-mouth {
-        0%, 40% {
+        0%, 44% {
             d: var(--rest);
         }
 
-        50%, 90% {
+        47%, 91% {
             d: var(--smile);
         }
 
-        100% {
+        94%, 100% {
             d: var(--rest);
         }
     }
 
     @keyframes --avatar-smile {
-        0%, 40% {
+        0%, 44% {
             d: var(--rest);
             fill: none;
         }
 
-        50%, 90% {
+        47%, 91% {
             d: var(--smile);
             fill: white;
         }
 
-        100% {
+        94%, 100% {
             d: var(--rest);
             fill: none;
         }
     }
 
     @keyframes --avatar-blink {
-        0%, 95%, 100% {
+        0%, 97%, 100% {
             transform: scaleY(1);
         }
 
-        97% {
+        98.5% {
             transform: scaleY(0);
         }
     }
 
     @media (prefers-reduced-motion: no-preference) {
         .avatar__mouth {
-            animation: --avatar-mouth 5s ease-in-out infinite;
+            animation: --avatar-mouth 16s ease-in-out infinite;
 
             &[fill="none"] {
                 animation-name: --avatar-smile;
@@ -82,7 +82,7 @@
         }
 
         .avatar__eye {
-            animation: --avatar-blink 6s infinite;
+            animation: --avatar-blink 12s infinite;
             transform-box: fill-box;
             transform-origin: center;
         }
