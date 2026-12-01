@@ -17,13 +17,9 @@
     }
 }
 
-button,
-a:not(.skip-link),
-input[type="button"],
-input[type="submit"],
-input[type="reset"],
-.clickable,
-.interactive {
+a:not(.skip-link), button,
+input[type="button"], input[type="submit"], input[type="reset"],
+.clickable, .interactive {
     min-width: $sizing-medium;
     min-height: $sizing-medium;
 

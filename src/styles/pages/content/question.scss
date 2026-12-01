@@ -18,8 +18,7 @@
         overflow: hidden;
     }
 
-    &__content,
-    &__empty {
+    &__content, &__empty {
         header {
             padding: $spacing-1xl $spacing-1xl $spacing-medium;
             border-bottom: 1px solid var(--border-color);
@@ -91,8 +90,7 @@
         display: flex;
     }
 
-    &__category,
-    &__mode {
+    &__category, &__mode {
         color: var(--body-text);
         font-weight: 500;
     }
@@ -281,8 +279,7 @@
     }
 }
 
-.btn[data-variant="primary"],
-.btn[data-variant="secondary"] {
+.btn:is([data-variant="primary"], [data-variant="secondary"]) {
     display: inline-block;
     padding: $spacing-small $spacing-large;
     border-radius: 8px;

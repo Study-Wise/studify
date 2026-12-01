@@ -5,8 +5,7 @@
 
 $border-size: 2px;
 
-select.fancy-select,
-::picker(select) {
+select.fancy-select, ::picker(select) {
     box-sizing: border-box;
     padding: $spacing-1xs;
     width: clamp(250px, 18%, 500px);

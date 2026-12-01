@@ -260,8 +260,7 @@
 
         @include flex-center;
 
-        &:hover,
-        &[aria-expanded="true"] {
+        &:hover, &[aria-expanded="true"] {
             background-color: var(--message-bg);
             box-shadow: $box-shadow-medium;
         }

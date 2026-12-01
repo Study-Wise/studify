@@ -197,8 +197,7 @@ body {
     @include content-wrapper;
 }
 
-select.fancy-select,
-::picker(select) {
+select.fancy-select, ::picker(select) {
     box-sizing: border-box;
     padding: $spacing-tiny;
     width: clamp(250px, 18%, 500px);
@@ -218,8 +217,7 @@ select.fancy-select,
 select.fancy-select {
     padding: 0 $spacing-1xs;
 
-    selectedcontent,
-    option {
+    selectedcontent, option {
         box-sizing: border-box;
         margin-block: $spacing-tiny;
         padding: $spacing-tiny $spacing-1xs;

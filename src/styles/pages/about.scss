@@ -34,8 +34,7 @@
         }
     }
 
-    &__profile-picture,
-    &__image-intro::before {
+    &__profile-picture, &__image-intro::before {
         max-width: 125px;
         aspect-ratio: 1;
         object-fit: cover;

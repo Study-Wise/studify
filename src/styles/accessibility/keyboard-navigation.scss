@@ -6,8 +6,7 @@
     outline-offset: 2px;
 }
 
-.nav__button:focus-visible,
-.fancy-button:focus-visible {
+:is(.nav__button, .fancy-button):focus-visible {
     box-shadow: 0 0 0 2px $color-focus, 0 0 0 4px rgb(from $color-focus r g b / 20%);
 }
 

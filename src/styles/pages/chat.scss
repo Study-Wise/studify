@@ -59,8 +59,7 @@
                     color $transition-base $ease-out;
         cursor: pointer;
 
-        &:hover,
-        &:focus-visible {
+        &:hover, &:focus-visible {
             color: list.nth(map.get($accent-colors, primary), 1);
             border-color: list.nth(map.get($accent-colors, primary), 1);
         }
@@ -204,8 +203,7 @@ footer, .chat-toolbar {
             width: fit-content;
         }
 
-        pre,
-        code {
+        pre, code {
             padding: $spacing-tiny $spacing-1xs;
             background-color: rgb(from var(--card-text) r g b / 8%);
             border-radius: $border-radius-1xs;

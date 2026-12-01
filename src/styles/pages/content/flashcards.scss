@@ -70,8 +70,7 @@
             transform: rotateY(180deg);
         }
 
-        &__card-front,
-        &__card-back {
+        &__card-front, &__card-back {
             position: absolute;
             padding: $spacing-1xl;
             width: 100%;

@@ -159,8 +159,7 @@
         text-align: center;
         display: flex;
 
-        &::before,
-        &::after {
+        &::before, &::after {
             content: '';
             flex: 1;
             border-bottom: 1px solid var(--card-border);
