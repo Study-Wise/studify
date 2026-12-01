@@ -43,8 +43,8 @@ input[type="reset"],
     }
 }
 
-[aria-live="polite"],
-[aria-live="assertive"] {
+[aria-live="polite"]:not(.toast),
+[aria-live="assertive"]:not(.toast) {
     position: absolute;
     left: -10000px;
     width: 1px;
