@@ -12,9 +12,9 @@ interface GatewayModel {
 let latestModels: { fetchedAt: number; ids: Map<string, string> } | undefined;
 
 export async function resolveModel(provider: string, stored: string): Promise<string> {
-    if (!latestModels || Date.now() - latestModels.fetchedAt > config.latestModelsTtl) {
+    if (!latestModels || Date.now() - latestModels.fetchedAt > config.modelList.ttl) {
         try {
-            const response = await fetch(config.gatewayModelsUrl, { signal: globalThis.AbortSignal.timeout(3000) });
+            const response = await fetch(config.modelList.url, { signal: globalThis.AbortSignal.timeout(3000) });
             if (!response.ok) throw new Error(`Gateway model list returned ${response.status}`);
 
             const newest = new Map<string, GatewayModel>();

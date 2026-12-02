@@ -423,7 +423,7 @@ export async function generateImage(prompt: string, threadId: string) {
     let image;
 
     try {
-        image = (await ai.generateImage({ model: config.imageModel, prompt, size: config.imageSize })).image;
+        image = (await ai.generateImage({ model: config.image.model, prompt, size: config.image.size })).image;
     } catch (error) {
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }

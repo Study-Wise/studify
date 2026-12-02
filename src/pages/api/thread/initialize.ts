@@ -28,12 +28,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if ((await getUserRole(locals.user.email)) !== appConfig.adminRole) {
             if (
                 (await db.select().from(threadsTable).where(eq(threadsTable.email, locals.user.email))).length
-                >= config.maxThreadsPerUser
+                >= config.freeLimits.threadsPerUser
             ) {
                 return new Response(
                     JSON.stringify({
                         status: 'error',
-                        error: `You have reached the maximum limit of ${config.maxThreadsPerUser} threads. Please delete some threads before creating new ones.`
+                        error: `You have reached the maximum limit of ${config.freeLimits.threadsPerUser} threads. Please delete some threads before creating new ones.`
                     }),
                     {
                         status: 400,
@@ -52,8 +52,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
             title: '',
             thread: { messages: [] },
             email: locals.user.email,
-            category: category || config.defaultCategory,
-            mode: mode || config.defaultMode,
+            category: category || config.defaults.category,
+            mode: mode || config.defaults.mode,
             model: resolved.model,
             provider: resolved.provider,
             isPublic: isPublic === true,

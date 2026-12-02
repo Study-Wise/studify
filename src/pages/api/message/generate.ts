@@ -44,7 +44,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     try {
         const { text: userPrompt, id: thread_id, provider, tier, isPublic = false, category, mode } = await request.json();
 
-        const modeObj = categories[category || config.defaultCategory]?.modes?.[mode || config.defaultMode];
+        const modeObj = categories[category || config.defaults.category]?.modes?.[mode || config.defaults.mode];
 
         let current_thread_id: string | undefined = thread_id;
 
@@ -75,13 +75,13 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (
             role !== appConfig.adminRole &&
             (!current_thread_id || (await db.select().from(threadsTable).where(eq(threadsTable.id, current_thread_id))).length === 0) &&
-            (await db.select().from(threadsTable).where(eq(threadsTable.email, locals.user.email))).length >= config.maxThreadsPerUser
+            (await db.select().from(threadsTable).where(eq(threadsTable.email, locals.user.email))).length >= config.freeLimits.threadsPerUser
         ) {
             console.error(`❌ [${requestId}] Thread limit exceeded for user:`, locals.user.email);
             return new Response(
                 JSON.stringify({
                     status: 'error',
-                    error: `You have reached the maximum limit of ${config.maxThreadsPerUser} threads. Please delete some threads before creating new ones.`
+                    error: `You have reached the maximum limit of ${config.freeLimits.threadsPerUser} threads. Please delete some threads before creating new ones.`
                 }),
                 {
                     status: 400,
@@ -105,8 +105,8 @@ export const POST: APIRoute = async ({ request, locals }) => {
                     title: '',
                     thread: { messages: [] },
                     email: locals.user.email,
-                    category: category || config.defaultCategory,
-                    mode: mode || config.defaultMode,
+                    category: category || config.defaults.category,
+                    mode: mode || config.defaults.mode,
                     model: resolved.model,
                     provider: resolved.provider,
                     isPublic: isPublic,
@@ -125,11 +125,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
             }
         }
 
-        let systemPrompt = await (modeObj.prompt || generateModePrompt(categories[config.defaultCategory].modes[config.defaultMode], config.defaultCategory)) + `
+        let systemPrompt = await (modeObj.prompt || generateModePrompt(categories[config.defaults.category].modes[config.defaults.mode], config.defaults.category)) + `
 <thread-context>
 threadId: ${current_thread_id}
-category: ${category || config.defaultCategory}
-mode: ${mode || config.defaultMode}
+category: ${category || config.defaults.category}
+mode: ${mode || config.defaults.mode}
 </thread-context>
 
 Use the above thread context when calling tools that require category or mode parameters. Content tools always operate on this thread automatically.
@@ -207,12 +207,12 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
         }
 
         if (role !== appConfig.adminRole) {
-            if (convoHistory.filter(msg => msg.role === 'user').length + 1 > config.maxMessagesPerThread) {
+            if (convoHistory.filter(msg => msg.role === 'user').length + 1 > config.freeLimits.messagesPerThread) {
                 console.error(`❌ [${requestId}] User message limit exceeded for thread:`, current_thread_id);
                 return new Response(
                     JSON.stringify({
                         status: 'error',
-                        error: `This thread has reached the maximum limit of ${config.maxMessagesPerThread} user messages. Please start a new conversation.`
+                        error: `This thread has reached the maximum limit of ${config.freeLimits.messagesPerThread} user messages. Please start a new conversation.`
                     }),
                     {
                         status: 400,
@@ -244,7 +244,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                 convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
 
                 const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
-                const welcomeMessage = (await generateText(systemPrompt, config.welcomeMessagePrompt, convoHistory, userModel, selectedProvider, tools, undefined, 25, requestId, toolContext, visualFiles)).text;
+                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, userModel, selectedProvider, tools, undefined, 25, requestId, toolContext, visualFiles)).text;
 
                 convoHistory.push({ id: nanoid(), role: 'assistant', content: welcomeMessage });
 
@@ -254,8 +254,8 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                     await db.update(threadsTable)
                         .set({
                             thread: { messages: convoHistoryWithoutSystem },
-                            category: category || config.defaultCategory,
-                            mode: mode || config.defaultMode,
+                            category: category || config.defaults.category,
+                            mode: mode || config.defaults.mode,
                             model: userModel,
                             provider: selectedProvider,
                             updatedAt: new Date()
@@ -268,8 +268,8 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                         title: '',
                         thread: { messages: convoHistoryWithoutSystem },
                         email: locals.user.email,
-                        category: category || config.defaultCategory,
-                        mode: mode || config.defaultMode,
+                        category: category || config.defaults.category,
+                        mode: mode || config.defaults.mode,
                         model: userModel,
                         provider: provider,
                         isPublic: isPublic,
@@ -278,8 +278,8 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                         target: threadsTable.id,
                         set: {
                             thread: { messages: convoHistoryWithoutSystem },
-                            category: category || config.defaultCategory,
-                            mode: mode || config.defaultMode,
+                            category: category || config.defaults.category,
+                            mode: mode || config.defaults.mode,
                             model: userModel,
                             provider: provider,
                             updatedAt: new Date()
@@ -413,8 +413,8 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                             title: userData?.title ?? 'Untitled Conversation',
                             thread: { messages: convoHistoryWithoutSystem },
                             email: locals.user.email,
-                            category: category || config.defaultCategory,
-                            mode: mode || config.defaultMode,
+                            category: category || config.defaults.category,
+                            mode: mode || config.defaults.mode,
                             model: userModel,
                             provider: selectedProvider,
                             isPublic: isPublic,

@@ -60,6 +60,6 @@ ${pages}
 
 ### Limits
 
-Each person can have up to ${aiConfig.maxThreadsPerUser} chats at a time, and each chat allows ${aiConfig.maxMessagesPerThread} messages from them. After that, they need to delete a chat or start a new conversation.`;
+Each person can have up to ${aiConfig.freeLimits.threadsPerUser} chats at a time, and each chat allows ${aiConfig.freeLimits.messagesPerThread} messages from them. After that, they need to delete a chat or start a new conversation.`;
 
 export default prompt;
