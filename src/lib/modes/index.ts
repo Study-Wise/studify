@@ -5,7 +5,7 @@ import modeDefinitions from '@/lib/modes/definitions';
 export interface Mode {
     name: string;
     description: string;
-    character?: {
+    character: {
         name: string;
         personality: string;
         interests: string[];
@@ -36,7 +36,6 @@ export interface Category {
     modes: Record<string, Mode>;
 }
 
-// Generate prompts programmatically for each mode
 for (const topicKey of Object.keys(modeDefinitions)) {
     for (const modeKey of Object.keys(modeDefinitions[topicKey].modes)) {
         if (!modeDefinitions[topicKey].modes[modeKey].prompt) modeDefinitions[topicKey].modes[modeKey].prompt = Promise.resolve(generateModePrompt(modeDefinitions[topicKey].modes[modeKey], topicKey));
