@@ -69,8 +69,7 @@ REMEMBER: Output ONLY the markdown content. No quizzes, no practice questions, n
         slideshowPrompt,
         'Now generate the markdown slideshow based on the above conversation. Output ONLY the raw markdown. Do not include any explanations, commentary, or conversation - just the slideshow markdown content.',
         messages,
-        config.model,
-        config.provider,
+        config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
     );

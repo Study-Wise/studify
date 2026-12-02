@@ -41,8 +41,7 @@ Math formatting: use \`$…$\` for displaying math formulas/equations inline and
         referenceSheetPrompt,
         'Now generate the reference sheet based on the above conversation. Output ONLY the reference sheet content in markdown format. Do not include any explanations, commentary, or conversation - just the reference sheet.',
         messages,
-        config.model,
-        config.provider,
+        config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
     );

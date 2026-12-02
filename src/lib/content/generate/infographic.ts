@@ -12,11 +12,9 @@ import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context'
 export async function generateInfographic(
     threadId: string,
     userPrompt?: string,
-    userModel?: string,
-    provider?: string,
+    model?: string,
 ) {
-    userModel ??= config.model;
-    provider ??= config.provider;
+    model ??= config.tiers[config.tier];
 
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
@@ -43,8 +41,7 @@ You may remove or modify elements as you see fit based on relevance to the topic
         systemPrompt,
         'Now generate the infographic description based on the above conversation. Output ONLY the visual description for the infographic. Do not include any explanations, commentary, or conversation - just the infographic description.',
         messages,
-        userModel,
-        provider,
+        model,
         {},
         config.contentGenerationExcludeTools,
     );

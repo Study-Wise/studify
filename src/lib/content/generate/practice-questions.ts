@@ -37,8 +37,7 @@ ${JSON.stringify(zodSchema(practiceQuestionSchema).jsonSchema)}${userPrompt ? `\
         practiceQuestionsPrompt,
         'Now generate the practice questions based on the above conversation. Return ONLY the structured practice question data. Do not include any explanations or commentary.',
         messages,
-        config.model,
-        config.provider,
+        config.tiers[config.tier],
         practiceQuestionSchema,
     );
 

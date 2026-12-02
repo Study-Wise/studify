@@ -13,8 +13,6 @@ const threadsTable = pgTable('threads', {
     email: text('email'),
     category: text('category').notNull().default(config.defaults.category),
     mode: text('mode').notNull().default(config.defaults.mode),
-    model: text('model').notNull().default(config.model),
-    provider: text('provider').notNull().default(config.provider),
     isPublic: boolean('isPublic').notNull().default(false),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),

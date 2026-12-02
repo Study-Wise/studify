@@ -136,7 +136,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 },
                 body: JSON.stringify({
                     text: userMessage,
-                    provider: provider,
+                    provider,
                     tier: tier,
                     id: threadId || null,
                     settings: userSettings || {},

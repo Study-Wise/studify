@@ -13,7 +13,7 @@ const gradeExplanationTool = tool({
     execute: async ({ concept, explanation }) => {
         try {
             const { text } = await generateText({
-                model: await resolveModel(config.provider, config.model),
+                model: await resolveModel(config.tiers[config.tier]),
                 messages: [
                     {
                         role: 'system',

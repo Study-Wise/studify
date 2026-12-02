@@ -21,9 +21,9 @@
 .character-image-wrapper {
     @supports (animation-timeline: scroll()) {
         animation-name: --avatar-motion-gate;
+        animation-fill-mode: both;
         animation-timeline: scroll(nearest);
         animation-range: 0 240px;
-        animation-fill-mode: both;
     }
 
     aspect-ratio: 1;

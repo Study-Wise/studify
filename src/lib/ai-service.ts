@@ -25,12 +25,6 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
     toolCallLog: ToolCallLogEntry[];
 }
 
-export interface TitleGenerationOptions {
-    convoHistory: ModelMessage[];
-    userModel: string;
-    provider: string;
-}
-
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
 
 async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
@@ -56,8 +50,7 @@ export async function generateText(
     systemPrompt: string,
     userPrompt: string,
     convoHistory: ModelMessage[],
-    userModel: string,
-    provider: string,
+    model: string,
     tools: ToolSet = {},
     excludeTools?: string[],
     maxSteps: number = 25,
@@ -81,7 +74,7 @@ export async function generateText(
         });
     }
 
-    const aiModel = await resolveModel(provider, userModel);
+    const aiModel = await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
@@ -207,7 +200,7 @@ export async function generateText(
             errorMessage: error instanceof Error ? error.message : error,
             errorStack: error instanceof Error ? error.stack : 'No stack trace'
         });
-        throw new VendorError(provider, 'AI generation failed', { cause: error });
+        throw new VendorError(model.split('/')[0], 'AI generation failed', { cause: error });
     }
 }
 
@@ -215,8 +208,7 @@ export async function streamText(
     systemPrompt: string,
     userPrompt: string,
     convoHistory: ModelMessage[],
-    userModel: string,
-    provider: string,
+    model: string,
     tools: ToolSet = {},
     excludeTools?: string[],
     maxSteps: number = 25,
@@ -235,7 +227,7 @@ export async function streamText(
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) convoHistory.push({ role: 'user', content: userPrompt });
 
-    const aiModel = await resolveModel(provider, userModel);
+    const aiModel = await resolveModel(model);
     console.log(`[${requestId}] AI stream request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
     return ai.streamText({
@@ -309,14 +301,13 @@ export function extractToolData(steps: StepResult<ToolSet>[]): {
     return { clientToolCalls, toolCallLog };
 }
 
-export async function generateTitle(options: TitleGenerationOptions): Promise<string> {
-    const { convoHistory, userModel, provider } = options;
+export async function generateTitle(convoHistory: ModelMessage[], model: string): Promise<string> {
     const titleRequestId = nanoid();
 
     try {
         const titleStartTime = Date.now();
         const { text: generatedText } = await ai.generateText({
-            model: await resolveModel(provider, userModel),
+            model: await resolveModel(model),
             system: 'You are a helpful assistant that generates concise, descriptive titles for conversations.',
             messages: [
                 ...convoHistory.filter(msg => msg.role !== 'system'),
@@ -335,8 +326,7 @@ export async function generateTitle(options: TitleGenerationOptions): Promise<st
             errorName: error instanceof Error ? error.name : 'Unknown',
             errorMessage: error instanceof Error ? error.message : error,
             conversationLength: convoHistory.length,
-            model: userModel,
-            provider: provider
+            model
         });
         throw error;
     }
@@ -348,7 +338,7 @@ export async function paraphraseQuestion(question: string, category: string, mod
     try {
         const paraphraseStartTime = Date.now();
         const { text } = await ai.generateText({
-            model: await resolveModel(config.provider, config.model),
+            model: await resolveModel(config.tiers[config.tier]),
             system:
 `You are a helpful assistant that paraphrases student questions to make them clearer and more concise while preserving their original meaning. The question is in the context of ${category} - ${mode}.
 
@@ -381,8 +371,7 @@ export async function generateObject<T>(
     systemPrompt: string,
     userPrompt: string,
     convoHistory: ModelMessage[],
-    userModel: string,
-    provider: string,
+    model: string,
     schema: ZodSchema<T>,
     requestId: string = nanoid()
 ): Promise<T> {
@@ -395,7 +384,7 @@ export async function generateObject<T>(
         });
     }
 
-    const aiModel = await resolveModel(provider, userModel);
+    const aiModel = await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 

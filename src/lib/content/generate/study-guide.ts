@@ -71,8 +71,7 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
         studyGuidePrompt,
         'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
         messages,
-        config.model,
-        config.provider,
+        config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
     );

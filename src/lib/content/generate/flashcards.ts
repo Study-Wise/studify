@@ -34,8 +34,7 @@ ${JSON.stringify(zodSchema(flashcardSchema).jsonSchema)}${userPrompt ? `\n\nADDI
         flashcardPrompt,
         'Now generate the flashcards based on the above conversation. Return ONLY the structured flashcard data with the text summary and questions array. Do not include any explanations or commentary.',
         messages,
-        config.model,
-        config.provider,
+        config.tiers[config.tier],
         flashcardSchema,
     );
 

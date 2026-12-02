@@ -2,9 +2,7 @@ import type { ImageSize } from '@/lib/models';
 import type { CategoryName, ModeName } from '@/lib/modes';
 
 export interface Config {
-    provider: string;
     tier: string;
-    model: string;
     tiers: Record<string, string>;
     image: {
         model: string;
@@ -30,14 +28,12 @@ export interface Config {
     contentGenerationExcludeTools: string[];
 }
 
-export default {
-    provider: 'google',
+export default Object.freeze<Config>({
     tier: 'default',
-    model: 'gemini/flash',
     tiers: {
-        default: 'gemini/pro',
-        mini: 'gemini/flash',
-        nano: 'gemini/flash-lite',
+        default: 'google/gemini/pro',
+        mini: 'google/gemini/flash',
+        nano: 'google/gemini/flash-lite',
     },
     image: {
         model: 'openai/gpt-image-2',
@@ -61,4 +57,4 @@ export default {
         mode: 'general',
     },
     contentGenerationExcludeTools: ['generate-content', 'get-content-types', 'open-content', 'step-checker', 'hint-ladder', 'grade-explanation'],
-} satisfies Config;
+});

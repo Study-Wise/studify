@@ -39,7 +39,7 @@ export async function checkForOneMessage({
                     ...nonSystemMessages
                 ];
 
-                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, threads[0].model || config.model, threads[0].provider || 'openai', Object.fromEntries(Object.entries(modules).filter(([key]) => !categories[category || '']?.modes?.[mode || '']?.excludedTools?.includes(key))), undefined, 25, `page-load-${threadId}`)).text;
+                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[config.tier], Object.fromEntries(Object.entries(modules).filter(([key]) => !categories[category || '']?.modes?.[mode || '']?.excludedTools?.includes(key))), undefined, 25, `page-load-${threadId}`)).text;
 
                 const updatedMessages: Message[] = [
                     ...nonSystemMessages,

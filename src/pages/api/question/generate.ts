@@ -71,8 +71,7 @@ Your answer should be:
             systemPrompt,
             paraphrasedQuestion,
             convoHistory,
-            config.model,
-            config.provider,
+            config.tiers[config.tier],
             {},
             undefined,
             5,
@@ -81,8 +80,8 @@ Your answer should be:
 
         const metadata = {
             generatedAt: new Date().toISOString(),
-            modelUsed: config.model,
-            providerUsed: config.provider
+            modelUsed: config.tiers[config.tier].split('/').slice(1).join('/'),
+            providerUsed: config.tiers[config.tier].split('/')[0]
         };
 
         const result = {

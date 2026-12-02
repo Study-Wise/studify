@@ -10,7 +10,6 @@ import type { APIRoute } from 'astro';
 import { generateText, streamText, extractToolData, generateTitle } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
-import { getValidModelAndProvider } from '@/lib/models';
 import categories from '@/lib/modes';
 import generateModePrompt from '@/lib/prompt-generator';
 import { parseThreadData, type Message } from '@/lib/threads';
@@ -42,7 +41,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     const startTime = Date.now();
 
     try {
-        const { text: userPrompt, id: thread_id, provider, tier, isPublic = false, category, mode } = await request.json();
+        const { text: userPrompt, id: thread_id, tier, isPublic = false, category, mode } = await request.json();
 
         const modeObj = categories[category || config.defaults.category]?.modes?.[mode || config.defaults.mode];
 
@@ -98,8 +97,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
                     throw new Error('Failed to generate thread ID');
                 }
 
-                const resolved = await getValidModelAndProvider(provider, tier);
-
                 await db.insert(threadsTable).values({
                     id: newThreadId,
                     title: '',
@@ -107,8 +104,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
                     email: locals.user.email,
                     category: category || config.defaults.category,
                     mode: mode || config.defaults.mode,
-                    model: resolved.model,
-                    provider: resolved.provider,
                     isPublic: isPublic,
                     isDev: (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development'
                 });
@@ -224,18 +219,6 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
 
         const visualFiles = (userData?.uploadedFiles ?? []).filter(file => file.type.startsWith('image/') || file.type === 'application/pdf');
 
-        let userModel: string;
-        let selectedProvider: string;
-
-        if (userData && userData.model && userData.provider) {
-            userModel = userData.model;
-            selectedProvider = userData.provider;
-        }
-        else {
-            userModel = (await getValidModelAndProvider(provider, tier)).model;
-            selectedProvider = (await getValidModelAndProvider(provider, tier)).provider;
-        }
-
         const toolContext: ToolContext = { threadId: current_thread_id!, email: locals.user.email };
 
         if (convoHistory.length === 1) {
@@ -244,7 +227,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                 convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
 
                 const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
-                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, userModel, selectedProvider, tools, undefined, 25, requestId, toolContext, visualFiles)).text;
+                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[tier || config.tier], tools, undefined, 25, requestId, toolContext, visualFiles)).text;
 
                 convoHistory.push({ id: nanoid(), role: 'assistant', content: welcomeMessage });
 
@@ -256,8 +239,6 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                             thread: { messages: convoHistoryWithoutSystem },
                             category: category || config.defaults.category,
                             mode: mode || config.defaults.mode,
-                            model: userModel,
-                            provider: selectedProvider,
                             updatedAt: new Date()
                         })
                         .where(eq(threadsTable.id, current_thread_id!));
@@ -270,8 +251,6 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                         email: locals.user.email,
                         category: category || config.defaults.category,
                         mode: mode || config.defaults.mode,
-                        model: userModel,
-                        provider: provider,
                         isPublic: isPublic,
                         isDev: (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development'
                     }).onConflictDoUpdate({
@@ -280,8 +259,6 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                             thread: { messages: convoHistoryWithoutSystem },
                             category: category || config.defaults.category,
                             mode: mode || config.defaults.mode,
-                            model: userModel,
-                            provider: provider,
                             updatedAt: new Date()
                         }
                     });
@@ -290,11 +267,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
 
                 await db.update(threadsTable)
                     .set({
-                        title: await generateTitle({
-                            convoHistory,
-                            userModel: config.model,
-                            provider: config.provider
-                        }),
+                        title: await generateTitle(convoHistory, config.tiers[config.tier]),
                         updatedAt: new Date()
                     })
                     .where(eq(threadsTable.id, current_thread_id!));
@@ -334,8 +307,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                 systemPrompt,
                 userPrompt,
                 convoHistory,
-                userModel,
-                selectedProvider,
+                config.tiers[tier || config.tier],
                 tools,
                 undefined,
                 25,
@@ -346,7 +318,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
         } catch (error) {
             console.error(`❌ [${requestId}] Failed to start AI stream:`, error);
             return new Response(
-                JSON.stringify({ error: getUserErrorMessage(new VendorError(selectedProvider, 'Failed to start AI stream', { cause: error }), 'get a response', requestId) }),
+                JSON.stringify({ error: getUserErrorMessage(new VendorError(config.tiers[tier || config.tier].split('/')[0], 'Failed to start AI stream', { cause: error }), 'get a response', requestId) }),
                 { status: 500, headers: { 'Content-Type': 'application/json' } }
             );
         }
@@ -392,7 +364,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                                 controller.enqueue(sendEvent({ type: 'tool-result', toolCallId: streamPart.toolCallId || '', toolName: streamPart.toolName || '', status: 'success' }));
                             }
                         }
-                        else if (streamPart.type === 'error') throw new VendorError(selectedProvider,'AI stream failed', { cause: streamPart.error });
+                        else if (streamPart.type === 'error') throw new VendorError(config.tiers[tier || config.tier].split('/')[0], 'AI stream failed', { cause: streamPart.error });
                     }
 
                     const [fullText, steps] = await Promise.all([streamResult.text, streamResult.steps]);
@@ -415,8 +387,6 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                             email: locals.user.email,
                             category: category || config.defaults.category,
                             mode: mode || config.defaults.mode,
-                            model: userModel,
-                            provider: selectedProvider,
                             isPublic: isPublic,
                             isDev,
                         }).onConflictDoUpdate({
@@ -436,7 +406,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
 
                     if (!userData?.title) {
                         try {
-                            const title = await generateTitle({ convoHistory, userModel, provider: selectedProvider });
+                            const title = await generateTitle(convoHistory, config.tiers[tier || config.tier]);
                             await db.update(threadsTable)
                                 .set({ title, updatedAt: new Date() })
                                 .where(and(eq(threadsTable.id, current_thread_id!), eq(threadsTable.title, userData?.title ?? 'Untitled Conversation')));
