@@ -1,0 +1,51 @@
+import fm from 'front-matter';
+
+import supportAgentDefinition from '../../.claude/agents/support-agent.md?raw';
+import aiConfig from '@/lib/ai.config';
+import appConfig from '@/lib/app.config';
+import { contentTypes } from '@/lib/content';
+import modeDefinitions from '@/lib/modes/definitions';
+
+const CODING_SECTIONS_HEADING = '## Where the real repo is';
+
+const { body } = fm(supportAgentDefinition);
+const cutoff = body.indexOf(CODING_SECTIONS_HEADING);
+const basePrompt = (cutoff === -1 ? body : body.slice(0, cutoff)).trim();
+
+const subjects = Object.entries(modeDefinitions)
+    .map(([categoryKey, category]) => {
+        const shownModes = Object.entries(category.modes).filter(([, mode]) => mode.show !== false);
+        if (shownModes.length === 0) return null;
+
+        return `- ${category.name}: ${category.description}\n    Modes: ${shownModes.map(([modeKey, mode]) => `${mode.name} (/${categoryKey}/${modeKey})`).join(', ')}`;
+    })
+    .filter((section): section is string => section !== null)
+    .join('\n');
+
+const pages = Object.keys(import.meta.glob('../pages/*.astro'))
+    .map(path => path.replace('../pages/', '').replace('.astro', ''))
+    .filter(name => !name.startsWith('_') && !appConfig.hiddenPages.includes(name))
+    .sort((a, b) => a === 'index' ? -1 : b === 'index' ? 1 : 0)
+    .map(name => {
+        if (name === 'index') return '- Home (/)';
+        const title = name.replaceAll('-', ' ');
+        return `- ${title.charAt(0).toUpperCase()}${title.slice(1)} (/${name})`;
+    })
+    .concat('- Profile (/user/profile)')
+    .join('\n');
+
+export default function generateSupportAgentPrompt(name: string, role: string, additionalInformation?: string): string {
+    return Object.entries({
+        '{{name}}': name,
+        '{{role}}': role,
+        '{{additionalInformation}}\n\n': additionalInformation ? `${additionalInformation}\n\n` : '',
+        '{{appName}}': appConfig.name,
+        '{{formerAppName}}': appConfig.formerName,
+        '{{creators}}': appConfig.creators,
+        '{{subjects}}': subjects,
+        '{{contentTypes}}': contentTypes.map(type => `- ${type}`).join('\n'),
+        '{{pages}}': pages,
+        '{{threadsPerUser}}': String(aiConfig.freeLimits.threadsPerUser),
+        '{{messagesPerThread}}': String(aiConfig.freeLimits.messagesPerThread),
+    }).reduce((template, [placeholder, value]) => template.replaceAll(placeholder, value), basePrompt);
+}

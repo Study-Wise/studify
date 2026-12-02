@@ -7,6 +7,8 @@ export interface Mode {
     description: string;
     character: {
         name: string;
+        role?: string;
+        additionalInformation?: string;
         personality: string;
         interests: string[];
         colors: {
