@@ -39,23 +39,11 @@ input[type="button"], input[type="submit"], input[type="reset"],
     }
 }
 
-[aria-live="polite"]:not(.toast),
-[aria-live="assertive"]:not(.toast) {
+[aria-live="polite"]:not(.dialog),
+[aria-live="assertive"]:not(.dialog) {
     position: absolute;
     left: -10000px;
     width: 1px;
     height: 1px;
     overflow: hidden;
-
-    &:not(:empty) {
-        position: static;
-        margin-block: $spacing-medium;
-        padding: $spacing-medium;
-        width: auto;
-        height: auto;
-        background-color: var(--card-bg);
-        border: 1px solid var(--card-border);
-        border-radius: $border-radius-medium;
-        overflow: visible;
-    }
 }

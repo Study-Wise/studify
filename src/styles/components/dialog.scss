@@ -34,10 +34,11 @@
         width: 100%;
         max-width: none;
         box-shadow: $box-shadow-1xl;
+        overflow: visible;
         pointer-events: auto;
 
         .dialog__content {
-            padding: $spacing-1xs;
+            padding: $spacing-small $spacing-medium;
             gap: $spacing-tiny;
         }
 
