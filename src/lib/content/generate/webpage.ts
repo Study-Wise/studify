@@ -5,6 +5,7 @@ import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
+import { reportProviderCreditError } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import { parseThreadData } from '@/lib/threads';
@@ -78,6 +79,9 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
                 models: ['openai/gpt-5.3-codex'],
             } satisfies GatewayProviderOptions
         }
+    }).catch(error => {
+        reportProviderCreditError(error);
+        throw error;
     });
 
     if (!result.text || result.text.length === 0) throw new Error('Generated webpage is empty');

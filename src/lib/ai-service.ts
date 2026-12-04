@@ -30,6 +30,27 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
 
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
 
+export function reportProviderCreditError<T>(error: T): boolean {
+    const client = Sentry.getClient();
+    if (!client || !isProviderCreditError(error)) return false;
+
+    // Send only the billing signal; do not copy request or provider context.
+    const { environment, release } = client.getOptions();
+    client.sendEvent({
+        type: undefined,
+        event_id: randomUUID().replaceAll('-', ''),
+        timestamp: Date.now() / 1000,
+        platform: 'node',
+        environment: environment ?? 'production',
+        release,
+        message: CREDIT_ALERT_MESSAGE,
+        level: 'error',
+        tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
+        fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
+    });
+    return true;
+}
+
 async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
     convoHistory.splice(convoHistory.length - 1, 0, ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
         role: 'user',
@@ -197,23 +218,7 @@ export async function generateText(
             toolCallLog,
         };
     } catch (error) {
-        const client = Sentry.getClient();
-        if (client && isProviderCreditError(error)) {
-            // Send only the billing signal; do not copy request or provider context.
-            const { environment, release } = client.getOptions();
-            client.sendEvent({
-                type: undefined,
-                event_id: randomUUID().replaceAll('-', ''),
-                timestamp: Date.now() / 1000,
-                platform: 'node',
-                environment: environment ?? 'production',
-                release,
-                message: CREDIT_ALERT_MESSAGE,
-                level: 'error',
-                tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
-                fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
-            });
-        }
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generation failed after ${Date.now() - aiStartTime}ms:`, error);
         console.error(`❌ [${requestId}] AI error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
@@ -257,6 +262,9 @@ export async function streamText(
         tools: resolvedTools,
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolContext,
+        onError: ({ error }) => {
+            if (!reportProviderCreditError(error)) console.error(error);
+        },
     });
 }
 
@@ -341,6 +349,7 @@ export async function generateTitle(convoHistory: ModelMessage[], model: string)
         console.log(`[${titleRequestId}] Title generated in ${Date.now() - titleStartTime}ms`);
         return generatedText;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${titleRequestId}] Error in generateTitle:`, error);
         console.error(`❌ [${titleRequestId}] Title generation error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
@@ -374,6 +383,7 @@ IMPORTANT: Only output the paraphrased question, nothing else. Do not add any ex
         console.log(`[${requestId}] Question paraphrased in ${Date.now() - paraphraseStartTime}ms`);
         return text;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] Error in paraphraseQuestion:`, error);
         console.error(`❌ [${requestId}] Paraphrase error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
@@ -419,6 +429,7 @@ export async function generateObject<T>(
         console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
         return result.output;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
         throw error;
     }
@@ -434,23 +445,7 @@ export async function generateImage(prompt: string, threadId: string) {
     try {
         image = (await ai.generateImage({ model: config.image.model, prompt, size: config.image.size })).image;
     } catch (error) {
-        const client = Sentry.getClient();
-        if (client && isProviderCreditError(error)) {
-            // Use a prebuilt event so request scope, provider errors, traces and attachments are never copied.
-            const { environment, release } = client.getOptions();
-            client.sendEvent({
-                type: undefined,
-                event_id: randomUUID().replaceAll('-', ''),
-                timestamp: Date.now() / 1000,
-                platform: 'node',
-                environment: environment ?? 'production',
-                release,
-                message: CREDIT_ALERT_MESSAGE,
-                level: 'error',
-                tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
-                fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
-            });
-        }
+        reportProviderCreditError(error);
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
 

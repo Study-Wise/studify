@@ -111,7 +111,7 @@ No database migration is needed. Generated content is stored in the `content` JS
 
 ## Alerting on AI provider credits
 
-Studify already initializes Sentry on the client and server. Terminal billing failures in `generateText` and `generateImage` in `ai-service.ts` produce a separate server error event tagged `ai_provider_credits:exhausted`. The event includes no request, user, prompt, or provider response details. Routine rate limits, streaming failures, and other generation paths do not produce this alert.
+Studify already initializes Sentry on the client and server. Terminal AI provider billing failures produce a separate server error event tagged `ai_provider_credits:exhausted`. This covers text, image, and streaming generation, including conversation titles, question paraphrasing, structured study materials, mind maps, webpages, and the tutor's grading, hint, and step-checking tools. The event includes no request, user, prompt, or provider response details. Routine rate limits and other non-billing failures do not produce this alert.
 
 After deploying, configure an Issue Alert in the Studify Sentry project:
 

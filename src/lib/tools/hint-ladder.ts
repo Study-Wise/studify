@@ -1,6 +1,7 @@
 import { generateText, tool } from 'ai';
 import { z } from 'zod';
 
+import { reportProviderCreditError } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 
@@ -35,6 +36,7 @@ const hintLadderTool = tool({
 
             return JSON.stringify({ hint: text, count: `Hint ${level} of 3` }, null, 2);
         } catch (error) {
+            reportProviderCreditError(error);
             return JSON.stringify({ error: true, message: `Could not generate a hint: ${error instanceof Error ? error.message : error}` }, null, 2);
         }
     },
