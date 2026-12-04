@@ -121,8 +121,6 @@ export async function generateText(
     toolContext?: ToolContext,
     files: UploadedFile[] = [],
     temperature?: number,
-    providerOptions?: Parameters<typeof ai.generateText>[0]['providerOptions'],
-    useExactModel = false,
 ): Promise<AIGenerationResult> {
 
     const resolvedTools = excludeTools
@@ -140,7 +138,7 @@ export async function generateText(
         });
     }
 
-    const aiModel = useExactModel ? model : await resolveModel(model);
+    const aiModel = await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
@@ -153,7 +151,6 @@ export async function generateText(
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolContext,
             temperature,
-            providerOptions,
         });
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);

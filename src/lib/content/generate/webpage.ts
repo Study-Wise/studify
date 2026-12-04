@@ -1,4 +1,3 @@
-import type { GatewayProviderOptions } from '@ai-sdk/gateway';
 import type { ModelMessage } from 'ai';
 
 import { generateText } from '@/lib/ai-service';
@@ -47,7 +46,7 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
         webpagePrompt,
         'Now generate the webpage based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
         getContentHistory(thread, liveHistory),
-        'anthropic/claude-haiku-4.5',
+        config.tiers[config.tier],
         modules,
         config.contentGenerationExcludeTools,
         5,
@@ -55,8 +54,6 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
         thread.email ? { threadId: thread.id, email: thread.email } : undefined,
         [],
         0.7,
-        { gateway: { models: ['openai/gpt-5.3-codex'] } satisfies GatewayProviderOptions },
-        true,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated webpage is empty');

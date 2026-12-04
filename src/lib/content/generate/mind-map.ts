@@ -1,4 +1,3 @@
-import type { GatewayProviderOptions } from '@ai-sdk/gateway';
 import type { ModelMessage } from 'ai';
 
 import { generateText } from '@/lib/ai-service';
@@ -71,7 +70,7 @@ You may remove or modify sections as you see fit based on relevance to the topic
         mindMapPrompt,
         'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
         getContentHistory(thread, liveHistory),
-        'anthropic/claude-haiku-4.5',
+        config.tiers[config.tier],
         modules,
         config.contentGenerationExcludeTools,
         5,
@@ -79,8 +78,6 @@ You may remove or modify sections as you see fit based on relevance to the topic
         thread.email ? { threadId: thread.id, email: thread.email } : undefined,
         [],
         0.7,
-        { gateway: { models: ['openai/gpt-5.3-codex'] } satisfies GatewayProviderOptions },
-        true,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated mind map is empty');

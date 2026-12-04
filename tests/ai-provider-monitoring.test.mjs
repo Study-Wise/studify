@@ -35,6 +35,7 @@ const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts
 const { getContentHistory } = await import('../src/lib/threads.ts');
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
+const { default: config } = await import('@/lib/ai.config');
 const { queries } = await import('@/db');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -210,10 +211,10 @@ test('HTML generators pass the current tutor history without saving the request 
     try {
         for (const generate of [generateMindMap, generateWebpage]) {
             assert.equal(await generate(thread, 'Use simple examples', history), html);
-            assert.equal(selectedModel, 'anthropic/claude-haiku-4.5');
+            assert.equal(selectedModel, config.tiers[config.tier]);
             const call = model.doGenerateCalls.at(-1);
             assert.equal(call.temperature, 0.7);
-            assert.deepEqual(call.providerOptions?.gateway, { models: ['openai/gpt-5.3-codex'] });
+            assert.equal(call.providerOptions?.gateway, undefined);
             assert.match(call.prompt[0].content, /Use simple examples/);
             assert.deepEqual(call.prompt.slice(1, 4).map(message => [message.role, message.content[0].text]), history.map(message => [message.role, message.content]));
             assert.equal(call.prompt.at(-1).role, 'user');
@@ -225,7 +226,7 @@ test('HTML generators pass the current tutor history without saving the request 
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 
-    assert.deepEqual(resolvedModels.slice(resolvedCount), []);
+    assert.deepEqual(resolvedModels.slice(resolvedCount), Array(3).fill(config.tiers[config.tier]));
     assert.equal(history.length, 3);
     assert.deepEqual(savedContent, [
         ['example-thread', 'mind-map', html],
