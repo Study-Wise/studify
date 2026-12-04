@@ -47,18 +47,14 @@ const getContentTool = tool({
             const camel = type.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
             const pascalCase = camel.charAt(0).toUpperCase() + camel.slice(1);
 
-            const special = specialCases[type] || {};
-            const latestFnName = special.latestFn || `getLatest${pascalCase}`;
-            const generateFnName = special.generateFn || `generate${pascalCase}`;
-
             if (!regenerate) {
                 stage = `loading retrieval module for "${type}"`;
-                const getLatestFn = (await import(`../content/latest/${type}.ts`))[latestFnName];
+                const getLatestFn = (await import(`../content/latest/${type}.ts`))[specialCases[type]?.latestFn || 'getLatest' + pascalCase];
 
                 if (typeof getLatestFn !== 'function') {
                     return {
                         status: 'error',
-                        message: `Internal error: retrieval function "${latestFnName}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
+                        message: `Internal error: retrieval function "${specialCases[type]?.latestFn || 'getLatest' + pascalCase}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
                         content: null
                     };
                 }
@@ -84,12 +80,12 @@ const getContentTool = tool({
             }
 
             stage = `loading generation module for "${type}"`;
-            const generateFn = (await import(`../content/generate/${type}.ts`))[generateFnName];
+            const generateFn = (await import(`../content/generate/${type}.ts`))[specialCases[type]?.generateFn || 'generate' + pascalCase];
 
             if (typeof generateFn !== 'function') {
                 return {
                     status: 'error',
-                    message: `Internal error: generation function "${generateFnName}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
+                    message: `Internal error: generation function "${specialCases[type]?.generateFn || 'generate' + pascalCase}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
                     content: null
                 };
             }
