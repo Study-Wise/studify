@@ -41,11 +41,11 @@ const hooks = registerHooks({
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
-const { getContentHistory } = await import('../src/lib/threads.ts');
+const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/threads.ts');
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { queries, setThreadRows } = await import('@/db');
-const { getCurrentTutorTurn, getTutorToolHistory } = await import('@/lib/tools');
+const { getTutorToolHistory } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -262,7 +262,7 @@ test('only the current tutor turn is added to stored history', async function ()
             { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'check', toolName: 'example', output: { type: 'text', value: 'Raw tool output' } }] },
         ],
     };
-    assert.deepEqual(getCurrentTutorTurn(options, studentTurn), [
+    assert.deepEqual(getCurrentTutorTurn(options.messages, studentTurn), [
         { role: 'user', id: studentTurn.id, content: studentTurn.content },
         { role: 'assistant', content: 'Tutor text from this turn' },
     ]);
@@ -276,7 +276,7 @@ test('only the current tutor turn is added to stored history', async function ()
     assert.equal(queries.length, startsAt + 1);
     assert.deepEqual(new PgDialect().sqlToQuery(queries[startsAt].where).params, ['id', thread.id, 'email', thread.email]);
     const saved = { ...thread, thread: { messages: [{ role: 'user', ...studentTurn }] } };
-    assert.deepEqual(getContentHistory(saved, getCurrentTutorTurn(options, studentTurn)), history.slice(1));
+    assert.deepEqual(getContentHistory(saved, getCurrentTutorTurn(options.messages, studentTurn)), history.slice(1));
 });
 
 test('content generation still verifies thread ownership before generating', async function () {
