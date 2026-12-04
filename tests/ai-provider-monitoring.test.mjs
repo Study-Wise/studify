@@ -8,13 +8,17 @@ import { z } from 'zod';
 import { VendorError } from '../src/lib/user-errors.ts';
 
 const mocks = new Map([
-    ['@/db', 'export default { select() { return this; }, from() { return this; }, where() { return [{ category: "general", mode: "general", email: "owner@example.invalid" }]; } };'],
-    ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode" };'],
+    ['@/db', `export const queries = [];
+        export default { select() { return this; }, from() { return this; }, where(where) {
+            queries.push(where);
+            return [{ category: 'general', mode: 'general', email: 'owner@example.invalid', thread: { messages: [{ role: 'user', content: 'Example' }] } }];
+        } };`],
+    ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode", email: "email", thread: "thread" };'],
     ['@/lib/content', 'export function buildContentSystemPrompt() { return "Example system prompt"; }'],
     ['@/lib/content/latest', 'export const savedContent = []; export function saveContent(...args) { savedContent.push(args); }'],
     ['@/lib/content/uploaded-files-context', 'export function buildUploadedFilesContext() { return ""; }'],
     ['@/lib/models', 'export const resolvedModels = []; export function resolveModel(model) { resolvedModels.push(model); return model; }'],
-    ['@/lib/threads', 'export function parseThreadData() { return { messages: [{ role: "user", content: "Example" }] }; }'],
+    ['@/lib/threads', 'export function parseThreadData(value) { return value; }'],
     ['@/lib/tools', 'export const modules = {}; export function getToolContext(options) { return options.experimental_context ?? null; }'],
     ['@/lib/uploadthing', 'export function uploadFile() { throw new Error("Unexpected upload"); }'],
 ]);
@@ -31,6 +35,7 @@ const { generateMindMap } = await import('../src/lib/content/generate/mind-map.t
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
+const { queries } = await import('@/db');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
 const { default: stepChecker } = await import('../src/lib/tools/step-checker.ts');
@@ -219,4 +224,33 @@ test('HTML generators pass the current tutor history without saving the request 
         ['example-thread', 'webpage', html],
         ['example-thread', 'mind-map', html],
     ]);
+});
+
+test('the text helper prefers live history and reads stored history when no live snapshot exists', async function () {
+    const model = new MockLanguageModelV3({
+        async doGenerate() {
+            return {
+                content: [{ type: 'text', text: 'Checked' }],
+                finishReason: { unified: 'stop' },
+                usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+            };
+        },
+    });
+    globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
+    const context = { threadId: 'example-thread', email: 'owner@example.invalid' };
+    const startsAt = queries.length;
+    try {
+        await generateText('System', 'Check this', undefined, 'mock-provider/mock-text', {}, undefined, 1, undefined, {
+            ...context,
+            conversationHistory: [{ role: 'user', content: 'Live student turn' }],
+        });
+        assert.equal(queries.length, startsAt);
+        assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Live student turn');
+
+        await generateText('System', 'Check this', undefined, 'mock-provider/mock-text', {}, undefined, 1, undefined, context);
+        assert.equal(queries.length, startsAt + 1);
+        assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
+    } finally {
+        delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+    }
 });

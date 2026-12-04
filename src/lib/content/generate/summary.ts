@@ -7,7 +7,6 @@ import { threadsTable } from '@/db/schema';
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
@@ -15,10 +14,6 @@ export async function generateSummary(threadId: string, userPrompt?: string, con
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
 
     const summaryPrompt =
 `${buildContentSystemPrompt('Chat Summary', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
@@ -47,7 +42,7 @@ REMEMBER: Output ONLY the Chat Summary in markdown format. No other content type
     const result = await generateText(
         summaryPrompt,
         'Now generate a comprehensive summary based on the above conversation. Include only what was actually said in it; do not solve or add anything that was not. Output ONLY the summary content in markdown format. Do not include any explanations, commentary, or conversation - just the summary.',
-        messages,
+        { thread: threads[0].thread, conversationHistory },
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,

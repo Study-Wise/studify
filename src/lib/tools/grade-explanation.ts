@@ -17,8 +17,13 @@ const gradeExplanationTool = tool({
             const { text } = await generateText(
                 'You are a tutor grading a student\'s explanation of a concept. First say what they got right. Then point out any gaps and misconceptions. Do NOT simply re-explain the whole concept. If the explanation is fully correct, say so. Output only the grading.',
                 `Concept: ${concept}\n\nStudent's explanation: ${explanation}`,
-                [...(context?.conversationHistory ?? [])],
+                undefined,
                 config.tiers[config.tier],
+                {},
+                undefined,
+                1,
+                undefined,
+                context ?? undefined,
             );
 
             return JSON.stringify({ grading: text }, null, 2);

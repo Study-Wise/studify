@@ -7,7 +7,6 @@ import { threadsTable } from '@/db/schema';
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
@@ -15,10 +14,6 @@ export async function generateReferenceSheet(threadId: string, userPrompt?: stri
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
 
     const referenceSheetPrompt =
 `${buildContentSystemPrompt('Reference Sheet', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
@@ -42,7 +37,7 @@ Math formatting: use \`$…$\` for displaying math formulas/equations inline and
     const result = await generateText(
         referenceSheetPrompt,
         'Now generate the reference sheet based on the above conversation. Output ONLY the reference sheet content in markdown format. Do not include any explanations, commentary, or conversation - just the reference sheet.',
-        messages,
+        { thread: threads[0].thread, conversationHistory },
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,

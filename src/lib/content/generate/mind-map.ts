@@ -8,7 +8,6 @@ import { threadsTable } from '@/db/schema';
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
@@ -17,10 +16,6 @@ export async function generateMindMap(threadId: string, userPrompt?: string, con
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
 
     const mindMapPrompt =
 `${buildContentSystemPrompt('Mind Map', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
@@ -82,13 +77,13 @@ You may remove or modify sections as you see fit based on relevance to the topic
     const result = await generateText(
         mindMapPrompt,
         'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
-        messages,
+        { thread: threads[0].thread, conversationHistory },
         'anthropic/claude-haiku-4.5',
         modules,
         config.contentGenerationExcludeTools,
         5,
         undefined,
-        threads[0].email ? { threadId, email: threads[0].email, conversationHistory: messages } : undefined,
+        threads[0].email ? { threadId, email: threads[0].email } : undefined,
         undefined,
         {
             useExactModel: true,

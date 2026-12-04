@@ -7,14 +7,14 @@ import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import type { ZodSchema } from 'zod';
 
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import { CREDIT_ALERT_MESSAGE, CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE } from '@/lib/sentry';
-import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
+import { parseThreadData, type ThreadData, type ToolCallLogEntry, type UploadedFile } from '@/lib/threads';
 import type { ToolContext } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
 import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
@@ -26,6 +26,26 @@ export interface ClientToolCall extends Pick<ToolCallPart, 'toolName' | 'toolCal
 export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, never>, 'text'> {
     clientToolCalls: ClientToolCall[];
     toolCallLog: ToolCallLogEntry[];
+}
+
+type GenerationHistory = readonly ModelMessage[] | { thread: ThreadData | string; conversationHistory?: readonly ModelMessage[] };
+
+async function resolveGenerationHistory(source?: GenerationHistory, context?: ToolContext): Promise<readonly ModelMessage[]> {
+    if (source) {
+        if (!('thread' in source)) return source;
+        const messages = source.conversationHistory ?? parseThreadData(source.thread).messages;
+        if (!messages.length) throw new Error('No messages found in thread');
+        return messages;
+    }
+
+    if (context?.conversationHistory) return context.conversationHistory;
+    if (!context) return [];
+    const [thread] = await db.select({ thread: threadsTable.thread }).from(threadsTable).where(and(
+        eq(threadsTable.id, context.threadId),
+        eq(threadsTable.email, context.email),
+    ));
+    if (!thread) throw new Error('Thread not found');
+    return parseThreadData(thread.thread).messages;
 }
 
 interface TextGenerationOptions extends Pick<Parameters<typeof ai.generateText>[0], 'providerOptions' | 'temperature'> {
@@ -114,7 +134,7 @@ async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): P
 export async function generateText(
     systemPrompt: string,
     userPrompt: string,
-    convoHistory: ModelMessage[],
+    history: GenerationHistory | undefined,
     model: string,
     tools: ToolSet = {},
     excludeTools?: string[],
@@ -131,7 +151,8 @@ export async function generateText(
         )
         : tools;
 
-    convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
+    const chatHistory = await resolveGenerationHistory(history, toolContext);
+    const convoHistory = await withFiles(chatHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
         convoHistory.push({
@@ -151,7 +172,7 @@ export async function generateText(
             messages: convoHistory,
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
-            experimental_context: toolContext,
+            experimental_context: toolContext && { ...toolContext, conversationHistory: toolContext.conversationHistory ?? chatHistory },
             providerOptions: options?.providerOptions,
             temperature: options?.temperature,
         });
@@ -444,12 +465,12 @@ IMPORTANT: Only output the paraphrased question, nothing else. Do not add any ex
 export async function generateObject<T>(
     systemPrompt: string,
     userPrompt: string,
-    convoHistory: ModelMessage[],
+    history: GenerationHistory,
     model: string,
     schema: ZodSchema<T>,
     requestId: string = nanoid()
 ): Promise<T> {
-    convoHistory = convoHistory.filter(msg => msg.role !== 'system' && msg.content !== '');
+    const convoHistory = (await resolveGenerationHistory(history)).filter(msg => msg.role !== 'system' && msg.content !== '');
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
         convoHistory.push({

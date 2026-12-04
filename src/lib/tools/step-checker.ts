@@ -17,8 +17,13 @@ const stepCheckerTool = tool({
             const { text } = await generateText(
                 'You are a tutor checking a student\'s working line by line. Mark the first line with an error and explain what went wrong on that line. Do NOT solve or check the remaining steps. If every line is correct, say so. Output only the check.',
                 `Problem: ${problem}\n\nStudent's working:\n${studentWork}`,
-                [...(context?.conversationHistory ?? [])],
+                undefined,
                 config.tiers[config.tier],
+                {},
+                undefined,
+                1,
+                undefined,
+                context ?? undefined,
             );
 
             return JSON.stringify({ result: text }, null, 2);

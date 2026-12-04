@@ -8,7 +8,6 @@ import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import categories from '@/lib/modes';
-import { parseThreadData } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import desmosSection from '@/lib/prompt-templates/desmos';
@@ -17,10 +16,6 @@ export async function generateStudyGuide(threadId: string, userPrompt?: string, 
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
 
     const desmosContent = categories[threads[0].category]?.modes?.[threads[0].mode]?.desmos === true ? `\n${desmosSection}\n` : '';
 
@@ -72,7 +67,7 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
     const result = await generateText(
         studyGuidePrompt,
         'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
-        messages,
+        { thread: threads[0].thread, conversationHistory },
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,

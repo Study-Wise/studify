@@ -24,8 +24,13 @@ const hintLadderTool = tool({
             const { text } = await generateText(
                 `You are a tutor giving one hint to a student who is stuck. Give ${levels[level]}. Do NOT solve the problem or reveal the answer. Keep it to a few sentences and output only the hint.`,
                 `Problem: ${problem}${studentWork ? `\n\nWhat the student has tried: ${studentWork}` : ''}`,
-                [...(context?.conversationHistory ?? [])],
+                undefined,
                 config.tiers[config.tier],
+                {},
+                undefined,
+                1,
+                undefined,
+                context ?? undefined,
             );
 
             return JSON.stringify({ hint: text, count: `Hint ${level} of 3` }, null, 2);

@@ -13,7 +13,7 @@ import { threadsTable } from '@/db/schema';
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData, type JSONValue } from '@/lib/threads';
+import type { JSONValue } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
@@ -32,10 +32,6 @@ export async function generateSlideshow(threadId: string, userPrompt?: string, c
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
 
     const slideshowPrompt =
 `${buildContentSystemPrompt('Slideshow', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
@@ -69,7 +65,7 @@ REMEMBER: Output ONLY the markdown content. No quizzes, no practice questions, n
     const result = await generateText(
         slideshowPrompt,
         'Now generate the markdown slideshow based on the above conversation. Output ONLY the raw markdown. Do not include any explanations, commentary, or conversation - just the slideshow markdown content.',
-        messages,
+        { thread: threads[0].thread, conversationHistory },
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
