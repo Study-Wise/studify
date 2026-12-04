@@ -1,3 +1,13 @@
+export const PROVIDER_CREDIT_CODES: ReadonlySet<string> = new Set([
+    'insufficient_quota',
+    'insufficient_credits',
+    'credit_balance_too_low',
+    'billing_hard_limit_reached',
+    'quota_for_entity_exceeded',
+]);
+
+export const PROVIDER_CREDIT_MESSAGE = /\b(?:insufficient credits|(?:no|not (?:have )?enough) (?:remaining )?credits|credit balance (?:is )?too low|(?:out of|ran out of) credits|(?:zero|0) credits (?:remaining|left))\b/i;
+
 // A third-party failure. Users see the vendor name (for support requests), never the raw message
 export class VendorError extends Error {
     constructor(public vendor: string, message: string, options?: ErrorOptions, public reason?: string) {

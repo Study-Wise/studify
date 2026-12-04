@@ -36,8 +36,11 @@ hooks.deregister();
 
 test('only identifies billing-specific SDK errors as credit exhaustion', function () {
     assert.equal(isProviderCreditError({ statusCode: 402 }), true);
+    assert.equal(isProviderCreditError({ response: { status: 402 } }), true);
+    assert.equal(isProviderCreditError({ error: { type: 'BILLING_HARD_LIMIT_REACHED' } }), true);
     assert.equal(isProviderCreditError({ cause: new Error('There are no credits remaining') }), true);
     assert.equal(isProviderCreditError({ statusCode: 429, message: 'You exceeded your current quota for requests per minute' }), false);
+    assert.equal(isProviderCreditError({ statusCode: '402', code: 402, message: {} }), false);
     assert.equal(isProviderCreditError({ statusCode: 500, responseBody: 'not JSON' }), false);
 });
 
