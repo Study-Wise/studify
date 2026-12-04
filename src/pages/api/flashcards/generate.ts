@@ -76,7 +76,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(
             JSON.stringify({
                 status: 'success',
-                content: await generateFlashcards(threadId, userPrompt)
+                content: await generateFlashcards(threads[0], userPrompt)
             }),
             {
                 status: 200,

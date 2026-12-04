@@ -1,6 +1,10 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 
+import { and, eq } from 'drizzle-orm';
+import db from '@/db';
+import { threadsTable } from '@/db/schema';
+
 import { getToolContext } from '@/lib/tools';
 
 const validTypes: [string, ...string[]] = [
@@ -39,7 +43,7 @@ const getContentTool = tool({
                 content: null
             };
         }
-        const { threadId } = toolContext;
+        const { threadId, email } = toolContext;
 
         try {
             const camel = type.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -62,7 +66,7 @@ const getContentTool = tool({
                 }
 
                 stage = `retrieving existing "${type}" for thread "${threadId}"`;
-                const existingContent = await getLatestFn(threadId, { email: toolContext.email });
+                const existingContent = await getLatestFn(threadId, { email });
 
                 if (
                     typeof existingContent === 'object' &&
@@ -92,13 +96,11 @@ const getContentTool = tool({
                 };
             }
 
-            let generatedContent;
-
-            const promptToPass = regenerate ? userPrompt : undefined;
-
             stage = `generating "${type}" for thread "${threadId}"`;
 
-            generatedContent = await generateFn(threadId, promptToPass || null);
+            const [thread] = await db.select().from(threadsTable).where(and(eq(threadsTable.id, threadId), eq(threadsTable.email, email)));
+            if (!thread) throw new Error('Thread not found');
+            const generatedContent = await generateFn(thread, regenerate ? userPrompt : undefined);
 
             if (generatedContent === null || generatedContent === undefined) {
                 return {

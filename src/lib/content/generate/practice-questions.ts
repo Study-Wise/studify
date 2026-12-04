@@ -1,28 +1,16 @@
 import { zodSchema } from 'ai';
 
-import { eq } from 'drizzle-orm';
-import db from '@/db';
-import { threadsTable } from '@/db/schema';
-
 import { generateObject } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, type Thread } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import { practiceQuestionSchema, type PracticeQuestionData } from '@/lib/content/latest/practice-questions';
 
-export async function generatePracticeQuestions(threadId: string, userPrompt?: string): Promise<PracticeQuestionData> {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
+export async function generatePracticeQuestions(thread: Thread, userPrompt?: string): Promise<PracticeQuestionData> {
     const practiceQuestionsPrompt =
-`${buildContentSystemPrompt('Practice Questions', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
+`${buildContentSystemPrompt('Practice Questions', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 Generate a comprehensive set of practice questions to help reinforce the concepts discussed in this conversation. Include multiple question types to support different learning styles. Return them as structured data only; do not write any HTML or layout markup.
 
@@ -36,14 +24,14 @@ ${JSON.stringify(zodSchema(practiceQuestionSchema).jsonSchema)}${userPrompt ? `\
     const generated = await generateObject(
         practiceQuestionsPrompt,
         'Now generate the practice questions based on the above conversation. Return ONLY the structured practice question data. Do not include any explanations or commentary.',
-        messages,
+        getContentHistory(thread),
         config.tiers[config.tier],
         practiceQuestionSchema,
     );
 
     if (generated.quiz.length + generated.multipleChoice.length + generated.shortAnswer.length + generated.problems.length + generated.trueFalse.length + generated.challenges.length === 0) throw new Error('Generated practice questions are empty');
 
-    await saveContent(threadId, 'practice-questions', generated);
+    await saveContent(thread.id, 'practice-questions', generated);
 
     return generated;
 }

@@ -1,29 +1,17 @@
-import { eq } from 'drizzle-orm';
-import db from '@/db';
-import { threadsTable } from '@/db/schema';
-
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import categories from '@/lib/modes';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, type Thread } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import desmosSection from '@/lib/prompt-templates/desmos';
 
-export async function generateStudyGuide(threadId: string, userPrompt?: string) {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
-    const desmosContent = categories[threads[0].category]?.modes?.[threads[0].mode]?.desmos === true ? `\n${desmosSection}\n` : '';
+export async function generateStudyGuide(thread: Thread, userPrompt?: string) {
+    const desmosContent = categories[thread.category]?.modes?.[thread.mode]?.desmos === true ? `\n${desmosSection}\n` : '';
 
     const studyGuidePrompt =
-`${buildContentSystemPrompt('Study Guide', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
+`${buildContentSystemPrompt('Study Guide', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 You should also not generate any if these things as well:
     - Interactive Mock Quiz
    - Practice Problems
@@ -70,7 +58,7 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
     const result = await generateText(
         studyGuidePrompt,
         'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
-        messages,
+        getContentHistory(thread),
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
@@ -78,7 +66,7 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
 
     if (!result.text || result.text.length === 0) throw new Error('Generated study guide is empty');
 
-    await saveContent(threadId, 'study-guide', result.text);
+    await saveContent(thread.id, 'study-guide', result.text);
 
     return result.text;
 }
