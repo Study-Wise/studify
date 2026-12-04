@@ -54,6 +54,7 @@ export default function generateSupportAgentPrompt(name: string, role = 'a Suppo
             ].map(path => `- ${new URL(`/assets/people/${name.split(' ')[0].toLowerCase()}/${path}`, appConfig.siteUrl)}`).join('\n')}`
             : '',
         '{{appName}}': appConfig.name,
+        '{{siteUrl}}': appConfig.siteUrl,
         '{{formerAppName}}': appConfig.formerName,
         '{{creators}}': appConfig.creators,
         '{{subjects}}': subjects,

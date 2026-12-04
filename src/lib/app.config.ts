@@ -2,6 +2,7 @@ const name = 'Studify';
 
 export default {
     name,
+    siteUrl: 'https://studywise.adarshrkumar.app',
     subtitle: 'AI Study Partner',
     formerName: 'StudyWise',
     fullTitle: `${name} - AI Study Partner`,

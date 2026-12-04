@@ -40,14 +40,14 @@ fs.writeJSONSync('public/manifest.webmanifest', manifest, { spaces: 4 });
 
 // https://astro.build/config
 export default defineConfig({
-    site: 'https://studywise.adarshrkumar.app',
+    site: appConfig.siteUrl,
     output: 'server',
     adapter: vercel({ maxDuration: 300 }),
     security: {
         checkOrigin: false,
         allowedDomains: [
             {
-                hostname: 'studywise.adarshrkumar.app',
+                hostname: new URL(appConfig.siteUrl).hostname,
                 protocol: 'https',
             },
         ],
