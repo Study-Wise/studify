@@ -51,8 +51,8 @@ const studentInputSchema: Schema = {
 };
 
 const studentRenderer = new marked.Renderer();
-studentRenderer.html = function ({ text }) {
-    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+studentRenderer.html = function (token) {
+    return token.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 };
 
 const turndown = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' });
