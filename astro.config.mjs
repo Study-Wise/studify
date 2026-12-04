@@ -74,12 +74,15 @@ export default defineConfig({
                 enabled: true
             }
         }),
-        sentryAstro(),
+        sentryAstro({
+            sourcemaps: {
+                filesToDeleteAfterUpload: ['./dist/**/client/**/*.map']
+            }
+        }),
         sitemap({
             filter: page =>
                 !page.includes('/api/') &&
-                !page.includes('/chat/') &&
-                !contentTypes.some(type => page.includes(`/${type}/`)) &&
+                !['chat', ...contentTypes].some(type => page.includes(`/${type}/`)) &&
                 !page.includes('/user/sso-callback'),
             changefreq: 'weekly',
             priority: 0.7,
