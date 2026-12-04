@@ -1,4 +1,6 @@
 ---
+import { GENERATION_RATE_LIMIT_MESSAGE } from '@/lib/user-errors';
+
 const {
     title,
     icon,
@@ -55,7 +57,7 @@ const regenerateButtonId = `regenerate-${id}-btn`;
     </div>
 </div>
 
-<script is:inline define:vars={{ generateButtonId, regenerateButtonId, title, id, generateVerb, regenerateVerb, viewUrl, viewButtonText, threadId, canRegenerate }}>
+<script is:inline define:vars={{ generateButtonId, regenerateButtonId, title, id, generateVerb, regenerateVerb, viewUrl, viewButtonText, threadId, canRegenerate, GENERATION_RATE_LIMIT_MESSAGE }}>
     // Extract the feature type from the button ID (e.g., "generate-study-guide-btn" -> "study-guide")
     const apiEndpoint = `/api/${id}/generate`;
     const existingNoun = title.endsWith('s') ? 'ones' : 'one';
@@ -94,6 +96,8 @@ const regenerateButtonId = `regenerate-${id}-btn`;
                 },
                 body: JSON.stringify({ threadId: tid, userPrompt }),
             });
+
+            if (response.status === 429) throw new Error(GENERATION_RATE_LIMIT_MESSAGE);
 
             const data = await response.json();
 

@@ -1,11 +1,12 @@
 ---
 import categories from '@/lib/modes';
 import { labels } from '@/lib/tools';
+import { GENERATION_RATE_LIMIT_MESSAGE } from '@/lib/user-errors';
 
 const { page, category, mode, id } = Astro.props;
 const characterName = categories[category]?.modes?.[mode]?.character?.name.split(' ')[0] ?? 'Studify';
 ---
-<script is:inline define:vars={{ page, category, mode, id, labels, characterName }}>
+<script is:inline define:vars={{ page, category, mode, id, labels, characterName, GENERATION_RATE_LIMIT_MESSAGE }}>
     let threadId = 0;
     let userSettings = {};
 
@@ -145,6 +146,8 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                     mode: mode
                 }),
             });
+
+            if (response.status === 429) throw new Error(GENERATION_RATE_LIMIT_MESSAGE);
 
             if (!response.ok) {
                 let errorMsg = `API Error (${response.status} ${response.statusText})`;
