@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
-import { user as userTable } from '@/db/auth-schema';
 import db from '@/db';
+import { user as userTable } from '@/db/auth-schema';
 
 import type { UserRole } from '@/lib/auth/types';
 

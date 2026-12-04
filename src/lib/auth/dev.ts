@@ -1,8 +1,8 @@
 // Uses USER_ACCESS_TOKEN env variable to authenticate in development
 
 import { eq } from 'drizzle-orm';
-import { account, user as userTable } from '@/db/auth-schema';
 import db from '@/db';
+import { account, user as userTable } from '@/db/auth-schema';
 import { threadsTable } from '@/db/schema';
 
 import appConfig from '@/lib/app.config';

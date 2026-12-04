@@ -2,8 +2,8 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { magicLink } from 'better-auth/plugins';
 
-import { user, session, account, verification } from '@/db/auth-schema';
 import db from '@/db';
+import { user, session, account, verification } from '@/db/auth-schema';
 
 import appConfig from '@/lib/app.config';
 import type { SocialProviderConfig } from '@/lib/auth/types';
