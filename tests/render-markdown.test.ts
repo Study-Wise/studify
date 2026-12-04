@@ -3,13 +3,14 @@ import { fromHtml } from 'hast-util-from-html';
 
 import { renderMarkdown } from '../src/lib/render-markdown';
 
-test('chat keeps formatting and math while treating literal tags as text', () => {
-    const html = renderMarkdown('**Example**\n\n<span>literal</span>\n\n$1 < 2$ and \\(x\\,y\\)', 'chat');
+test('tutor replies keep Markdown, approved HTML and math', () => {
+    const html = renderMarkdown('**Example**\n\n<strong data-extra="ignore">Tutor note</strong>\n\n$1 < 2$ and \\(x\\,y\\)');
     const paragraphs = fromHtml(html, { fragment: true }).children
         .filter(node => node.type === 'element' && node.tagName === 'p');
 
     expect(html).toContain('<strong>Example</strong>');
-    expect(paragraphs[1]).toMatchObject({ children: [{ type: 'text', value: '<span>literal</span>' }] });
+    expect(html).toContain('<strong>Tutor note</strong>');
+    expect(html).not.toContain('data-extra');
     expect(paragraphs[2]).toMatchObject({ children: [{ type: 'text', value: '$1 < 2$ and \\(x\\,y\\)' }] });
 });
 

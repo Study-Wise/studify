@@ -20,10 +20,6 @@ const math: TokenizerAndRendererExtension = {
 };
 
 const markdown = new Marked({ breaks: true, gfm: true, extensions: [math] });
-// Chat displays raw HTML as text; study material HTML is allowlisted after parsing.
-const chatMarkdown = new Marked({ breaks: true, gfm: true, extensions: [math], renderer: {
-    html: ({ text }) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
-} });
 
 const materialSchema: Schema = {
     ...defaultSchema,
@@ -45,11 +41,10 @@ const inlineSchema: Schema = {
     tagNames: ['a', 'b', 'br', 'code', 'del', 'em', 'i', 'img', 'kbd', 'mark', 's', 'span', 'strong', 'sub', 'sup'],
 };
 
-export function renderMarkdown(value: string, mode: 'material' | 'inline' | 'chat' = 'material'): string {
-    const parser = mode === 'chat' ? chatMarkdown : markdown;
+export function renderMarkdown(value: string, mode: 'material' | 'inline' = 'material'): string {
     return toHtml(sanitize(
         fromHtml(
-            mode === 'inline' ? parser.parseInline(value, { async: false }) : parser.parse(value, { async: false }),
+            mode === 'inline' ? markdown.parseInline(value, { async: false }) : markdown.parse(value, { async: false }),
             { fragment: true },
         ),
         mode === 'inline' ? inlineSchema : materialSchema,
