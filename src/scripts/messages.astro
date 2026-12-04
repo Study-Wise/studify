@@ -89,9 +89,10 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
         }
         if (sendButton) sendButton.disabled = true;
 
+        let studentMessageContent;
         if (page === 'chat') {
             document.querySelector('.empty-state:only-child')?.remove();
-            await addMessage('user', userMessage);
+            studentMessageContent = await addMessage('user', userMessage);
         }
 
         setLoadingState(true);
@@ -224,6 +225,14 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                             try {
                                 const data = JSON.parse(e.slice(6));
 
+                                if (data.type === 'student-message') {
+                                    if (studentMessageContent && typeof data.html === 'string') {
+                                        studentMessageContent.replaceChildren(...new window.DOMParser().parseFromString(data.html, 'text/html').body.childNodes);
+                                        void typesetMathJax([studentMessageContent]);
+                                    }
+                                    continue;
+                                }
+
                                 if (!messageDiv && (data.type === 'text' || (data.type === 'done' && data.generatedText))) {
                                     removeTypingIndicator();
                                     messageDiv = document.createElement('div');
@@ -354,6 +363,10 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
 
                     if (page === 'home' && data.id && category && mode) redirectToChat(data.id);
                     else if (page === 'chat') {
+                        if (studentMessageContent && typeof data.studentHtml === 'string') {
+                            studentMessageContent.replaceChildren(...new window.DOMParser().parseFromString(data.studentHtml, 'text/html').body.childNodes);
+                            void typesetMathJax([studentMessageContent]);
+                        }
                         const isNewChat = (id === 'new');
 
                         if (isNewChat && data.id && category && mode) window.location.href = `/${category}/${mode}/chat/${data.id}`;
@@ -487,34 +500,47 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
 
         for (const toolCall of toolCalls) {
             if (toolCall.toolName === 'open-content') {
-                const { type, threadId: tid, category: cat, mode: m, url: providedUrl } = toolCall.args;
-                const url = providedUrl || (type && tid && cat && m ? `/${cat}/${m}/${type}/${tid}` : null);
+                const { type, threadId: tid, category: cat, mode: m, url: providedUrl } = toolCall.args ?? {};
+                const viewButtonTexts = {
+                    'study-guide': 'View Full Study Guide',
+                    'reference-sheet': 'View Full Reference Sheet',
+                    'infographic': 'View Infographic',
+                    'flashcards': 'View Flashcards',
+                    'practice-questions': 'View Practice Questions',
+                    'webpage': 'View Webpage',
+                    'mind-map': 'View Mind Map',
+                    'additional-resources': 'View Resources',
+                    'slideshow': 'View Slideshow',
+                    'summary': 'View Summary',
+                };
+                if (typeof type !== 'string' || !Object.hasOwn(viewButtonTexts, type) || typeof tid !== 'string' || !/^[a-z0-9_-]+$/i.test(tid)) continue;
+                const routeSegment = /^[a-z0-9_-]+$/i;
+                const url = typeof providedUrl === 'string' &&
+                    /^\/(?:[a-z0-9_-]+\/){3}[a-z0-9_-]+$/i.test(providedUrl) &&
+                    providedUrl.endsWith(`/${type}/${tid}`)
+                    ? providedUrl
+                    : typeof cat === 'string' && typeof m === 'string' && routeSegment.test(cat) && routeSegment.test(m)
+                        ? `/${cat}/${m}/${type}/${tid}`
+                        : null;
 
                 if (url && type) {
                     const section = document.querySelector(`#generate-${type}-btn`)?.closest('.sidebar-section');
                     const sectionBody = section?.querySelector('.sidebar-section__body');
 
                     if (sectionBody) {
-                        const viewButtonTexts = {
-                            'study-guide': 'View Full Study Guide',
-                            'reference-sheet': 'View Full Reference Sheet',
-                            'infographic': 'View Infographic',
-                            'flashcards': 'View Flashcards',
-                            'practice-questions': 'View Practice Questions',
-                            'webpage': 'View Webpage',
-                            'mind-map': 'View Mind Map',
-                            'additional-resources': 'View Resources',
-                            'summary': 'View Summary',
-                        };
-
-                        const buttonText = viewButtonTexts[type] || `View ${type}`;
-
-                        sectionBody.innerHTML = `
-                            <a href="${url}" class="sidebar-section__view" target="_blank">
-                                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
-                                <span>${buttonText}</span>
-                            </a>
-                        `;
+                        const link = document.createElement('a');
+                        link.className = 'sidebar-section__view';
+                        link.href = url;
+                        link.target = '_blank';
+                        link.rel = 'noopener';
+                        const icon = document.createElement('span');
+                        icon.className = 'material-symbols-outlined';
+                        icon.setAttribute('aria-hidden', 'true');
+                        icon.textContent = 'open_in_new';
+                        const label = document.createElement('span');
+                        label.textContent = viewButtonTexts[type];
+                        link.append(icon, label);
+                        sectionBody.replaceChildren(link);
 
                         const sectionHeader = section.querySelector('.sidebar-section__header');
                         if (sectionHeader && !section.querySelector('.sidebar-section__regenerate')) {
@@ -526,12 +552,16 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                             regenerateBtn.title = `Regenerate`;
                             regenerateBtn.setAttribute('aria-label', `Regenerate`);
                             regenerateBtn.dataset.threadId = threadIdAttr;
-                            regenerateBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">refresh</span>';
+                            const refreshIcon = document.createElement('span');
+                            refreshIcon.className = 'material-symbols-outlined';
+                            refreshIcon.setAttribute('aria-hidden', 'true');
+                            refreshIcon.textContent = 'refresh';
+                            regenerateBtn.append(refreshIcon);
                             sectionHeader.appendChild(regenerateBtn);
                         }
                     }
 
-                    window.open(url, '_blank');
+                    window.open(url, '_blank', 'noopener');
                 }
             }
         }
@@ -638,34 +668,16 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 messageContent.className = 'message__content';
                 if (role === 'user') messageContent.dataset.bg = 'primary';
 
-                messageContent.innerHTML = new window.marked.Marked({ breaks: true, gfm: true, renderer: { html: ({ text }) => text.replace(/</g, '&lt;') } }).parse(data);
+                data.split(/\r?\n/).forEach((line, index) => {
+                    if (index > 0) messageContent.append(document.createElement('br'));
+                    messageContent.append(line);
+                });
 
                 messageDiv.appendChild(messageContent);
                 chatMessages.appendChild(messageDiv);
                 chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
 
-                await typesetMathJax([messageContent]);
-
-                if (typeof window.activateDesmos === 'function') {
-                    try {
-                        window.activateDesmos();
-                    } catch (error) {
-                        console.warn('Error activating Desmos:', error);
-                    }
-                }
-
-                if (typeof window.initializeSelectableQuestions === 'function') {
-                    try {
-                        window.initializeSelectableQuestions();
-                    } catch (error) {
-                        console.warn('Error initializing selectable questions:', error);
-                    }
-                }
-
-                chatMessages.scrollTo({
-                    top: chatMessages.scrollHeight,
-                    behavior: 'smooth'
-                });
+                return messageContent;
 
             } catch (error) {
                 console.error('ERROR in createPlainMessage:', error);

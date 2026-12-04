@@ -1,10 +1,7 @@
 import { fromHtml } from 'hast-util-from-html';
 import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
-import { Marked, type TokenizerAndRendererExtension } from 'marked';
-
-const mathPattern = /\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/;
-const startingMath = new RegExp('^(?:' + mathPattern.source + ')');
+import { marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 
 const math: TokenizerAndRendererExtension = {
     name: 'math',
@@ -14,7 +11,7 @@ const math: TokenizerAndRendererExtension = {
         return index === -1 ? undefined : index;
     },
     tokenizer(src) {
-        const match = startingMath.exec(src);
+        const match = /^(?:\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/.exec(src);
         return match ? { type: 'math', raw: match[0] } : undefined;
     },
     renderer(token) {
@@ -42,12 +39,20 @@ const inlineSchema: Schema = {
     tagNames: ['a', 'b', 'br', 'code', 'del', 'em', 'i', 'img', 'kbd', 'mark', 's', 'span', 'strong', 'sub', 'sup'],
 };
 
-const marked = new Marked({ breaks: true, gfm: true, extensions: [math] });
+const studentRenderer = Object.assign(new marked.Renderer(), {
+    html: (token: Tokens.HTML | Tokens.Tag) => token.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+});
 
-export default function renderMarkdown(value: string, mode: 'material' | 'inline' = 'material'): string {
+marked.setOptions({ breaks: true, gfm: true });
+marked.use({ extensions: [math] });
+
+export default function renderMarkdown(value: string, mode: 'material' | 'inline' | 'student' = 'material'): string {
     return toHtml(sanitize(
         fromHtml(
-            marked[`parse${mode === 'inline' ? 'Inline' : ''}`](value, { async: false }),
+            marked[`parse${mode === 'inline' ? 'Inline' : ''}`](value, {
+                async: false,
+                ...(mode === 'student' ? { renderer: studentRenderer } : {}),
+            }),
             { fragment: true },
         ),
         mode === 'inline' ? inlineSchema : materialSchema,
