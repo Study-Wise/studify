@@ -2,6 +2,10 @@
 
 declare var document: typeof document;
 
+declare module 'turndown-plugin-gfm' {
+    export function gfm(service: import('turndown')): void;
+}
+
 interface BeforeInstallPromptEvent extends Event {
     prompt(): Promise<void>;
     readonly userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;

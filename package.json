@@ -32,6 +32,7 @@
         "@types/highlight.js": "^9.12.4",
         "@types/jsonwebtoken": "^9.0.10",
         "@types/lodash": "^4.17.23",
+        "@types/turndown": "^5.0.6",
         "@typescript-eslint/eslint-plugin": "^8.57.1",
         "@typescript-eslint/parser": "^8.57.1",
         "@vite-pwa/astro": "^1.1.0",
@@ -74,6 +75,8 @@
         "sharp": "^0.35.5",
         "slideshow-generator": "^1.2.9",
         "stylelint-order": "^8.1.2",
+        "turndown": "^7.2.5",
+        "turndown-plugin-gfm": "^1.0.2",
         "typescript": "^5.9.3",
         "uploadthing": "^7.7.4",
         "zod": "^3.25.76"
