@@ -34,7 +34,7 @@ const pages = Object.keys(import.meta.glob('../pages/*.astro'))
     .concat('- Profile (/user/profile)')
     .join('\n');
 
-export default function generateSupportAgentPrompt(name: string, role: string, additionalInformation?: string): string {
+export default function generateSupportAgentPrompt(name: string, role = 'a Support Agent', additionalInformation?: string): string {
     return Object.entries({
         '{{name}}': name,
         '{{role}}': role,

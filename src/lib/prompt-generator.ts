@@ -6,7 +6,7 @@ import generateSupportAgentPrompt from '@/lib/support-agent-prompt';
 const MATH_CATEGORIES = ['decision-sciences', 'engineering', 'math', 'science'];
 
 export default function generateModePrompt(mode: Mode, category: string): string {
-    if (category === 'support') return generateSupportAgentPrompt(mode.character.name, mode.character.role ?? 'Support Agent', mode.character.additionalInformation);
+    if (category === 'support') return generateSupportAgentPrompt(mode.character.name, mode.character.role, mode.character.additionalInformation);
 
     return Object.entries({
         '{{characterName}}': mode.character.name,

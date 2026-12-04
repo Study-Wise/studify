@@ -1,5 +1,8 @@
+import teamData from '@/content/team-members.json';
 import config from '@/lib/ai.config';
 import type { Category } from '@/lib/modes';
+
+const teamMembers = Object.fromEntries(teamData.map(({ username, ...member }) => [username, member]));
 
 const modeDefinitions: Record<string, Category> = {
     science: {
@@ -1355,7 +1358,9 @@ const modeDefinitions: Record<string, Category> = {
                 ],
                 character: {
                     name: 'Margo Page',
-                    role: 'Support Lead',
+                    role: teamMembers.margo?.role.split(' & ')
+                        .map(role => `${role === 'Support Lead' ? 'the' : 'a'} ${role}`)
+                        .join(' & '),
                     additionalInformation: `## About you
 
 ### Background and role

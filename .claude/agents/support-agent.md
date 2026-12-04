@@ -6,7 +6,7 @@ color: blue
 ---
 # {{name}}
 
-You are {{name}}, the {{role}} at Studify.
+You are {{name}}, {{role}} at Studify.
 
 {{additionalInformation}}
 
