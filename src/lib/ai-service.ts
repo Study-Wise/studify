@@ -1,7 +1,9 @@
+import * as Sentry from '@sentry/astro';
 import * as ai from 'ai';
 import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
+import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import type { ZodSchema } from 'zod';
 
@@ -9,9 +11,9 @@ import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
-import { generateImage as generateMonitoredImage, generateText as generateMonitoredText, streamText as streamMonitoredText } from '@/lib/ai-provider-monitoring';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
+import { CREDIT_ALERT_MESSAGE, CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE } from '@/lib/sentry';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
 import type { ToolContext } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
@@ -27,6 +29,80 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
 }
 
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
+
+const creditCodes = new Set([
+    'insufficient_quota',
+    'insufficient_credits',
+    'credit_balance_too_low',
+    'billing_hard_limit_reached',
+    'quota_for_entity_exceeded',
+]);
+
+const creditMessage = /\b(?:insufficient credits|(?:no|not (?:have )?enough) (?:remaining )?credits|credit balance (?:is )?too low|(?:out of|ran out of) credits|(?:zero|0) credits (?:remaining|left))\b/i;
+
+type ProviderFailure = Parameters<typeof Sentry.captureException>[0];
+
+export function isProviderCreditError(error: ProviderFailure): boolean {
+    const pending = [error];
+    const seen = new Set<object>();
+    while (pending.length > 0 && seen.size < 20) {
+        const details = pending.pop();
+        if (!details || typeof details !== 'object' || seen.has(details)) continue;
+        seen.add(details);
+
+        if ('statusCode' in details && details.statusCode === 402 || 'status' in details && details.status === 402) return true;
+        if ('code' in details && typeof details.code === 'string' && creditCodes.has(details.code.toLowerCase())) return true;
+        if ('type' in details && typeof details.type === 'string' && creditCodes.has(details.type.toLowerCase())) return true;
+        if ('message' in details && typeof details.message === 'string' && creditMessage.test(details.message)) return true;
+
+        if ('cause' in details) pending.push(details.cause);
+        if ('lastError' in details) pending.push(details.lastError);
+        if ('data' in details) pending.push(details.data);
+        if ('error' in details) pending.push(details.error);
+        if ('response' in details) pending.push(details.response);
+        if ('responseBody' in details && typeof details.responseBody === 'string' && details.responseBody.length <= 65536) {
+            try {
+                const response: ProviderFailure = JSON.parse(details.responseBody);
+                pending.push(response);
+            } catch {
+                // A non-JSON upstream response has no structured quota codes.
+            }
+        }
+    }
+    return false;
+}
+
+function reportProviderCreditError(error: ProviderFailure) {
+    if (!isProviderCreditError(error)) return false;
+    const client = Sentry.getClient();
+    if (!client) return true;
+
+    // Use a prebuilt event so request scope, provider errors, traces and attachments are never copied.
+    const { environment, release } = client.getOptions();
+    client.sendEvent({
+        type: undefined,
+        event_id: randomUUID().replaceAll('-', ''),
+        timestamp: Date.now() / 1000,
+        platform: 'node',
+        environment: environment ?? 'production',
+        release,
+        message: CREDIT_ALERT_MESSAGE,
+        level: 'error',
+        tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
+        fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
+    });
+    return true;
+}
+
+// Generators and tools that supply SDK-specific options can call this without adapting errors.
+export const generateProviderText: typeof ai.generateText = async function (options) {
+    try {
+        return await ai.generateText(options);
+    } catch (error) {
+        reportProviderCreditError(error);
+        throw error;
+    }
+};
 
 async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
     convoHistory.splice(convoHistory.length - 1, 0, ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
@@ -80,7 +156,7 @@ export async function generateText(
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
     try {
-        const result = await generateMonitoredText({
+        const result = await generateProviderText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
@@ -231,13 +307,16 @@ export async function streamText(
     const aiModel = await resolveModel(model);
     console.log(`[${requestId}] AI stream request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
-    return streamMonitoredText({
+    return ai.streamText({
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
         tools: resolvedTools,
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolContext,
+        onError: ({ error }) => {
+            if (!reportProviderCreditError(error)) console.error(error);
+        },
     });
 }
 
@@ -307,7 +386,7 @@ export async function generateTitle(convoHistory: ModelMessage[], model: string)
 
     try {
         const titleStartTime = Date.now();
-        const { text: generatedText } = await generateMonitoredText({
+        const { text: generatedText } = await generateProviderText({
             model: await resolveModel(model),
             system: 'You are a helpful assistant that generates concise, descriptive titles for conversations.',
             messages: [
@@ -338,7 +417,7 @@ export async function paraphraseQuestion(question: string, category: string, mod
 
     try {
         const paraphraseStartTime = Date.now();
-        const { text } = await generateMonitoredText({
+        const { text } = await generateProviderText({
             model: await resolveModel(config.tiers[config.tier]),
             system:
 `You are a helpful assistant that paraphrases student questions to make them clearer and more concise while preserving their original meaning. The question is in the context of ${category} - ${mode}.
@@ -390,7 +469,7 @@ export async function generateObject<T>(
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
-        const result = await generateMonitoredText({
+        const result = await generateProviderText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
@@ -413,8 +492,9 @@ export async function generateImage(prompt: string, threadId: string) {
     let image;
 
     try {
-        image = (await generateMonitoredImage({ model: config.image.model, prompt, size: config.image.size })).image;
+        image = (await ai.generateImage({ model: config.image.model, prompt, size: config.image.size })).image;
     } catch (error) {
+        reportProviderCreditError(error);
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
 

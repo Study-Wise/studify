@@ -1,7 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 
-import { generateText } from '@/lib/ai-provider-monitoring';
+import { generateProviderText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 
@@ -13,7 +13,7 @@ const stepCheckerTool = tool({
     }),
     execute: async ({ problem, studentWork }) => {
         try {
-            const { text } = await generateText({
+            const { text } = await generateProviderText({
                 model: await resolveModel(config.tiers[config.tier]),
                 messages: [
                     {
