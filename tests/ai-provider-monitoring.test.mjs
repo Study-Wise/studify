@@ -133,8 +133,8 @@ test('reports generation billing failures without sending sensitive context or c
             await assert.rejects(generateTitle([], 'mock-provider/mock-text'), observed => observed === error);
             await assert.rejects(generateObject('Example system prompt', 'Example', [], 'mock-provider/mock-text', z.object({ title: z.string() })), observed => observed === error);
             assert.equal(await paraphraseQuestion('Example question', 'general', 'general'), 'Example question');
-            await assert.rejects(generateMindMap('example-thread'), observed => observed === error);
-            await assert.rejects(generateWebpage('example-thread'), observed => observed === error);
+            await assert.rejects(generateMindMap('example-thread'), observed => observed instanceof VendorError && observed.cause === error);
+            await assert.rejects(generateWebpage('example-thread'), observed => observed instanceof VendorError && observed.cause === error);
             const grading = await gradeExplanation.execute({ concept: 'Example', explanation: 'Example explanation' }, {});
             const hint = await hintLadder.execute({ problem: 'Example', level: 1 }, {});
             const step = await stepChecker.execute({ problem: 'Example', studentWork: 'Example work' }, {});
