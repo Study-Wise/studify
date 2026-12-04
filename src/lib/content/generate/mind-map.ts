@@ -1,10 +1,11 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-import { generateText, stepCountIs } from 'ai';
+import { stepCountIs } from 'ai';
 
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
+import { generateText } from '@/lib/ai-provider-monitoring';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import { parseThreadData } from '@/lib/threads';

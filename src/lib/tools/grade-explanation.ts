@@ -1,6 +1,7 @@
-import { generateText, tool } from 'ai';
+import { tool } from 'ai';
 import { z } from 'zod';
 
+import { generateText } from '@/lib/ai-provider-monitoring';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 

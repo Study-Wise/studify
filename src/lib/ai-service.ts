@@ -9,6 +9,7 @@ import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
+import { generateImage as generateMonitoredImage, generateText as generateMonitoredText, streamText as streamMonitoredText } from '@/lib/ai-provider-monitoring';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
@@ -79,7 +80,7 @@ export async function generateText(
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
     try {
-        const result = await ai.generateText({
+        const result = await generateMonitoredText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
@@ -230,7 +231,7 @@ export async function streamText(
     const aiModel = await resolveModel(model);
     console.log(`[${requestId}] AI stream request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
-    return ai.streamText({
+    return streamMonitoredText({
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
@@ -306,7 +307,7 @@ export async function generateTitle(convoHistory: ModelMessage[], model: string)
 
     try {
         const titleStartTime = Date.now();
-        const { text: generatedText } = await ai.generateText({
+        const { text: generatedText } = await generateMonitoredText({
             model: await resolveModel(model),
             system: 'You are a helpful assistant that generates concise, descriptive titles for conversations.',
             messages: [
@@ -337,7 +338,7 @@ export async function paraphraseQuestion(question: string, category: string, mod
 
     try {
         const paraphraseStartTime = Date.now();
-        const { text } = await ai.generateText({
+        const { text } = await generateMonitoredText({
             model: await resolveModel(config.tiers[config.tier]),
             system:
 `You are a helpful assistant that paraphrases student questions to make them clearer and more concise while preserving their original meaning. The question is in the context of ${category} - ${mode}.
@@ -389,7 +390,7 @@ export async function generateObject<T>(
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
-        const result = await ai.generateText({
+        const result = await generateMonitoredText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
@@ -412,7 +413,7 @@ export async function generateImage(prompt: string, threadId: string) {
     let image;
 
     try {
-        image = (await ai.generateImage({ model: config.image.model, prompt, size: config.image.size })).image;
+        image = (await generateMonitoredImage({ model: config.image.model, prompt, size: config.image.size })).image;
     } catch (error) {
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
