@@ -350,7 +350,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
                     const [fullText, steps] = await Promise.all([streamResult.text, streamResult.steps]);
                     const { clientToolCalls, toolCallLog: completedToolCalls } = extractToolData(steps);
-                    // Keep the activity indicators, not the standalone generation payloads.
                     const toolCallLog = completedToolCalls.map(entry => standaloneGenerationTools.has(entry.toolName)
                         ? { ...entry, result: '' }
                         : entry
