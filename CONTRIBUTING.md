@@ -108,3 +108,16 @@ A content type is a kind of generated study material, such as a study guide, fla
 8. Add the button label for the type to `viewButtonTexts` in `src/scripts/messages.astro`. Without it the button falls back to "View" plus the type name.
 
 No database migration is needed. Generated content is stored in the `content` JSONB column of the threads table.
+
+## Alerting on AI provider credits
+
+Studify already initializes Sentry on the client and server. Terminal AI provider billing failures produce a separate server error event tagged `ai_provider_credits:exhausted`. This covers text, image, and streaming generation, including conversation titles, question paraphrasing, structured study materials, mind maps, webpages, and the tutor's grading, hint, and step-checking tools. The event includes no request, user, prompt, or provider response details. Routine rate limits and other non-billing failures do not produce this alert.
+
+After deploying, configure an Issue Alert in the Studify Sentry project:
+
+1. Choose the deployment's production environment. Trigger when an issue is first seen or regresses; if ongoing reminders are useful, add a frequency condition with those triggers combined using **any**.
+2. Require the event tag `ai_provider_credits` to equal `exhausted`.
+3. Notify the team that manages provider billing. Set the action interval to at least an hour to avoid repeat pages during an outage.
+4. Verify the rule's notification action using Sentry's alert test if available. Verify real tagged events in Sentry without deliberately exhausting production credits.
+
+Run the local SDK and redaction checks with `node --experimental-transform-types --test tests/ai-provider-monitoring.test.mjs` (Node 22.18 or newer). These tests use mock providers and an in-memory Sentry transport; they do not send events to Sentry.
