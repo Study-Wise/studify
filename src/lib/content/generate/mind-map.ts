@@ -1,28 +1,18 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
 
-import { eq } from 'drizzle-orm';
-import db from '@/db';
-import { threadsTable } from '@/db/schema';
-
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateMindMap(threadId: string, userPrompt?: string) {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
+export async function generateMindMap(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
 
     const mindMapPrompt =
-`${buildContentSystemPrompt('Mind Map', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
+`${buildContentSystemPrompt('Mind Map', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 Create a comprehensive visual representation of the concepts, relationships, and key ideas discussed.
 
@@ -81,13 +71,13 @@ You may remove or modify sections as you see fit based on relevance to the topic
     const result = await generateText(
         mindMapPrompt,
         'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
-        messages,
+        getContentHistory(thread, currentTurn),
         'anthropic/claude-haiku-4.5',
         modules,
         config.contentGenerationExcludeTools,
         5,
         undefined,
-        threads[0].email ? { threadId, email: threads[0].email } : undefined,
+        thread.email ? { threadId: thread.id, email: thread.email } : undefined,
         [],
         0.7,
         { gateway: { models: ['openai/gpt-5.3-codex'] } satisfies GatewayProviderOptions },
@@ -103,7 +93,7 @@ You may remove or modify sections as you see fit based on relevance to the topic
 
     const content = result.text.substring(htmlStart, htmlEnd + 7);
 
-    await saveContent(threadId, 'mind-map', content);
+    await saveContent(thread.id, 'mind-map', content);
 
     return content;
 }

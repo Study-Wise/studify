@@ -1,31 +1,22 @@
-import { eq } from 'drizzle-orm';
-import db from '@/db';
-import { threadsTable } from '@/db/schema';
-
 import { generateImage, generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
 export async function generateInfographic(
     threadId: string,
     userPrompt?: string,
+    currentTurn?: readonly Message[],
     model?: string,
 ) {
+    const thread = await getContentThread(threadId);
+
     model ??= config.tiers[config.tier];
 
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
     const systemPrompt =
-`${buildContentSystemPrompt('Infographic', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
+`${buildContentSystemPrompt('Infographic', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 Your description should be clear, visual, and specific about:
 - Main topic/title at the top
@@ -40,7 +31,7 @@ You may remove or modify elements as you see fit based on relevance to the topic
     const descriptionResult = await generateText(
         systemPrompt,
         'Now generate the infographic description based on the above conversation. Output ONLY the visual description for the infographic. Do not include any explanations, commentary, or conversation - just the infographic description.',
-        messages,
+        getContentHistory(thread, currentTurn),
         model,
         {},
         config.contentGenerationExcludeTools,
@@ -53,7 +44,7 @@ ${descriptionResult.text}
 
 Style: Clean, modern, professional educational infographic. Use a white background with colorful accents. Include clear typography, simple icons, and visual hierarchy. Make it suitable for students and educators.`;
 
-    const { url, key } = await generateImage(imagePrompt, threadId);
+    const { url, key } = await generateImage(imagePrompt, thread.id);
 
     const infographic = {
         imageUrl: url,
@@ -62,7 +53,7 @@ Style: Clean, modern, professional educational infographic. Use a white backgrou
         fileKey: key
     };
 
-    await saveContent(threadId, 'infographic', infographic);
+    await saveContent(thread.id, 'infographic', infographic);
 
     return infographic;
 }

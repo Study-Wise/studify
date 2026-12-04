@@ -1,14 +1,10 @@
 import Exa from 'exa-js';
 import { z } from 'zod';
 
-import { eq } from 'drizzle-orm';
-import db from '@/db';
-import { threadsTable } from '@/db/schema';
-
 import { generateObject } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import findSimulations from '@/lib/phet';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { VendorError } from '@/lib/user-errors';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
@@ -41,25 +37,19 @@ interface ResourceCollection {
     generatedAt: string;
 }
 
-export async function generateResources(threadId: string, userPrompt?: string): Promise<string> {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
+export async function generateResources(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]): Promise<string> {
+    const thread = await getContentThread(threadId);
 
     const topicSummary = (await generateObject(
-        `You decide what to search the web for to find educational resources (simulations, videos, articles, tutorials and documentation) that help a student with this conversation. Return one concise search topic: a short phrase of at most 12 words naming the concept or subject the student is studying. Do not return the student's exact homework question or any answer to it.${buildUploadedFilesContext(threads[0].uploadedFiles ?? [])}${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`,
+        `You decide what to search the web for to find educational resources (simulations, videos, articles, tutorials and documentation) that help a student with this conversation. Return one concise search topic: a short phrase of at most 12 words naming the concept or subject the student is studying. Do not return the student's exact homework question or any answer to it.${buildUploadedFilesContext(thread.uploadedFiles ?? [])}${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`,
         'Return ONLY the search topic.',
-        messages,
+        getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
         z.object({ topic: z.string().describe('A short search phrase naming the concept the student is studying') }),
     )).topic;
 
     const resourceCollection: ResourceCollection = {
-        topic: threads[0].title || 'Study Resources',
+        topic: thread.title || 'Study Resources',
         simulations: [],
         videos: [],
         articles: [],
@@ -69,7 +59,7 @@ export async function generateResources(threadId: string, userPrompt?: string): 
     };
 
     try {
-        if (SIMULATION_CATEGORIES.includes(threads[0].category) && !SIMULATION_EXCLUDED_MODES.includes(threads[0].mode)) {
+        if (SIMULATION_CATEGORIES.includes(thread.category) && !SIMULATION_EXCLUDED_MODES.includes(thread.mode)) {
             const simulations = await findSimulations(topicSummary);
             resourceCollection.simulations = simulations.map<Resource>(simulation => ({
                 title: simulation.title,
@@ -170,7 +160,7 @@ export async function generateResources(threadId: string, userPrompt?: string): 
 
     const content = JSON.stringify(resourceCollection, null, 2);
 
-    await saveContent(threadId, 'additional-resources', content);
+    await saveContent(thread.id, 'additional-resources', content);
 
     return content;
 }

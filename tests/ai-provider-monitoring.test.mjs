@@ -9,21 +9,21 @@ import { PgDialect } from 'drizzle-orm/pg-core';
 
 import { VendorError } from '../src/lib/user-errors.ts';
 
+const toolModule = new URL('../src/lib/tools.ts', import.meta.url).href;
 const mocks = new Map([
     ['@/db', `export const queries = [];
-        let rows = [{ category: 'general', mode: 'general' }];
-        export function setThreadRows(value) { rows = value; }
-        export default { select(selection) { queries.push({ selection }); return this; }, from() { return this; }, where(where) {
-            queries.at(-1).where = where;
+        let rows = [{ id: 'example-thread', category: 'general', mode: 'general', email: 'owner@example.invalid', thread: { messages: [{ role: 'user', content: 'Example' }] } }];
+        export const setThreadRows = next => { rows = next; };
+        export default { select(selection) { return { from() { return this; }, where(where) {
+            queries.push({ selection, where });
             return rows;
+        } };
         } };`],
-    ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode", email: "email" };'],
+    ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode", email: "email", thread: "thread" };'],
     ['@/lib/content', 'export function buildContentSystemPrompt() { return "Example system prompt"; }'],
     ['@/lib/content/latest', 'export const savedContent = []; export function saveContent(...args) { savedContent.push(args); }'],
     ['@/lib/content/uploaded-files-context', 'export function buildUploadedFilesContext() { return ""; }'],
-    ['@/lib/models', 'export function resolveModel(model) { return model; }'],
-    ['@/lib/threads', 'export function parseThreadData() { return { messages: [{ role: "user", content: "Example" }] }; }'],
-    ['@/lib/tools', 'export const modules = {}; export function getToolContext(options) { return options.experimental_context ?? null; }'],
+    ['@/lib/models', 'export const resolvedModels = []; export function resolveModel(model) { resolvedModels.push(model); return model; }'],
     ['@/lib/uploadthing', 'export function uploadFile() { throw new Error("Unexpected upload"); }'],
 ]);
 const hooks = registerHooks({
@@ -33,17 +33,30 @@ const hooks = registerHooks({
         if (specifier.startsWith('@/')) return nextResolve(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
         return nextResolve(specifier, context);
     },
+    load(url, context, nextLoad) {
+        const loaded = nextLoad(url, context);
+        return url === toolModule ? { ...loaded, source: `import.meta.glob = () => ({});\n${loaded.source.toString()}` } : loaded;
+    },
 });
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
-const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
-const { queries, setThreadRows } = await import('@/db');
 const { savedContent } = await import('@/lib/content/latest');
+const { resolvedModels } = await import('@/lib/models');
+const { queries, setThreadRows } = await import('@/db');
+const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
 const { default: stepChecker } = await import('../src/lib/tools/step-checker.ts');
-hooks.deregister();
+test.after(() => hooks.deregister());
+
+const thread = {
+    id: 'example-thread',
+    category: 'general',
+    mode: 'general',
+    email: 'owner@example.invalid',
+    thread: { messages: [{ role: 'user', content: 'Example' }] },
+};
 
 test('only identifies billing-specific SDK errors as credit exhaustion', function () {
     assert.equal(isProviderCreditError({ statusCode: 402 }), true);
@@ -144,8 +157,8 @@ test('reports generation billing failures without sending sensitive context or c
             await assert.rejects(generateTitle([], 'mock-provider/mock-text'), observed => observed === error);
             await assert.rejects(generateObject('Example system prompt', 'Example', [], 'mock-provider/mock-text', z.object({ title: z.string() })), observed => observed === error);
             assert.equal(await paraphraseQuestion('Example question', 'general', 'general'), 'Example question');
-            await assert.rejects(generateMindMap('example-thread'), observed => observed instanceof VendorError && observed.cause === error);
-            await assert.rejects(generateWebpage('example-thread'), observed => observed instanceof VendorError && observed.cause === error);
+            await assert.rejects(generateMindMap(thread.id), observed => observed instanceof VendorError && observed.cause === error);
+            await assert.rejects(generateWebpage(thread.id), observed => observed instanceof VendorError && observed.cause === error);
             const grading = await gradeExplanation.execute({ concept: 'Example', explanation: 'Example explanation' }, {});
             const hint = await hintLadder.execute({ problem: 'Example', level: 1 }, {});
             const step = await stepChecker.execute({ problem: 'Example', studentWork: 'Example work' }, {});
@@ -178,8 +191,14 @@ test('reports generation billing failures without sending sensitive context or c
     await Sentry.close(1000);
 });
 
-test('content generation checks the thread owner before invoking a generator with its ID', async function () {
-    const html = '<!DOCTYPE html><html><body>Example material</body></html>';
+test('HTML generators pass the current tutor history without saving the request or result to chat', async function () {
+    const html = '<!DOCTYPE html><html><body>Example study material</body></html>';
+    const history = Object.freeze([
+        { role: 'user', content: 'Earlier student message' },
+        { role: 'assistant', content: 'Earlier tutor answer' },
+        { role: 'user', content: 'Current unsaved student message' },
+    ]);
+    let selectedModel;
     const model = new MockLanguageModelV3({
         async doGenerate() {
             return {
@@ -189,31 +208,75 @@ test('content generation checks the thread owner before invoking a generator wit
             };
         },
     });
+    const resolvedCount = resolvedModels.length;
+    globalThis.AI_SDK_DEFAULT_PROVIDER = {
+        languageModel(modelId) {
+            selectedModel = modelId;
+            return model;
+        },
+    };
+
+    try {
+        for (const generate of [generateMindMap, generateWebpage]) {
+            assert.equal(await generate(thread.id, 'Use simple examples', history), html);
+            assert.equal(selectedModel, 'anthropic/claude-haiku-4.5');
+            const call = model.doGenerateCalls.at(-1);
+            assert.equal(call.temperature, 0.7);
+            assert.deepEqual(call.providerOptions?.gateway, { models: ['openai/gpt-5.3-codex'] });
+            assert.match(call.prompt[0].content, /Use simple examples/);
+            assert.deepEqual(call.prompt.slice(1, 5).map(message => [message.role, message.content[0].text]), [
+                ['user', 'Example'],
+                ...history.map(message => [message.role, message.content]),
+            ]);
+            assert.equal(call.prompt.at(-1).role, 'user');
+            assert.match(call.prompt.at(-1).content[0].text, /^Now generate/);
+        }
+        assert.equal(await generateMindMap(thread.id), html);
+        assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
+    } finally {
+        delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+    }
+
+    assert.deepEqual(resolvedModels.slice(resolvedCount), []);
+    assert.equal(history.length, 3);
+    assert.deepEqual(savedContent, [
+        ['example-thread', 'mind-map', html],
+        ['example-thread', 'webpage', html],
+        ['example-thread', 'mind-map', html],
+    ]);
+});
+
+test('content generation still verifies thread ownership before generating', async function () {
+    const model = new MockLanguageModelV3({
+        async doGenerate() {
+            return {
+                content: [{ type: 'text', text: '<!DOCTYPE html><html><body>Example</body></html>' }],
+                finishReason: { unified: 'stop' },
+                usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+            };
+        },
+    });
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
-    const firstQuery = queries.length;
-    const options = { experimental_context: { threadId: 'example-thread', email: 'owner@example.invalid' } };
-    const input = { type: 'mind-map', regenerate: true, userPrompt: 'Use simple examples' };
-    const dialect = new PgDialect();
+    const startsAt = queries.length;
+    const options = { experimental_context: { threadId: thread.id, email: thread.email } };
     try {
         setThreadRows([]);
-        const denied = await generateContentTool.execute(input, options);
-        assert.equal(denied.status, 'error');
-        assert.match(denied.message, /Thread not found/);
+        const result = await generateContentTool.execute({ type: 'mind-map', regenerate: true }, options);
+        assert.equal(result.status, 'error');
+        assert.match(result.message, /Thread not found/);
         assert.equal(model.doGenerateCalls.length, 0);
-        assert.equal(queries.length, firstQuery + 1);
-        assert.deepEqual(queries[firstQuery].selection, { id: 'id' });
-        assert.deepEqual(dialect.sqlToQuery(queries[firstQuery].where).params, ['id', 'example-thread', 'email', 'owner@example.invalid']);
+        assert.deepEqual(queries[startsAt].selection, { id: 'id' });
+        assert.deepEqual(new PgDialect().sqlToQuery(queries[startsAt].where).params, ['id', thread.id, 'email', thread.email]);
 
-        setThreadRows([{ id: 'example-thread', category: 'general', mode: 'general', email: 'owner@example.invalid' }]);
-        const result = await generateContentTool.execute(input, options);
-        assert.equal(result.status, 'success');
-        assert.equal(result.content, html);
+        setThreadRows([thread]);
+        const allowed = await generateContentTool.execute({ type: 'mind-map', regenerate: true }, options);
+        assert.equal(allowed.status, 'success');
         assert.equal(model.doGenerateCalls.length, 1);
-        assert.match(model.doGenerateCalls[0].prompt[0].content, /Use simple examples/);
         assert.equal(model.doGenerateCalls[0].prompt[1].content[0].text, 'Example');
-        assert.deepEqual(dialect.sqlToQuery(queries[firstQuery + 2].where).params, ['id', 'example-thread']);
-        assert.deepEqual(savedContent, [['example-thread', 'mind-map', html]]);
+        assert.deepEqual(new PgDialect().sqlToQuery(queries[startsAt + 2].where).params, ['id', thread.id]);
+        assert.deepEqual(savedContent.at(-1), [thread.id, 'mind-map', allowed.content]);
     } finally {
+        setThreadRows([thread]);
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });

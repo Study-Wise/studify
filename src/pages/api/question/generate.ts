@@ -9,7 +9,6 @@ import type { APIRoute } from 'astro';
 import { generateText, paraphraseQuestion } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { questionToId } from '@/lib/question-utils';
-import type { Message } from '@/lib/threads';
 import { getUserErrorMessage } from '@/lib/user-errors';
 
 export const POST: APIRoute = async ({ request }) => {
@@ -62,20 +61,15 @@ Your answer should be:
 - Include examples where appropriate
 - Suitable for students seeking help`;
 
-        const convoHistory: Message[] = [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: paraphrasedQuestion }
-        ];
-
         const aiResult = await generateText(
             systemPrompt,
             paraphrasedQuestion,
-            convoHistory,
+            [],
             config.tiers[config.tier],
             {},
             undefined,
             5,
-            requestId
+            requestId,
         );
 
         const metadata = {

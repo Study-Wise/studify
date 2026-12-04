@@ -1,4 +1,6 @@
-import { eq, desc } from 'drizzle-orm';
+import type { ModelMessage } from 'ai';
+
+import { and, eq, desc } from 'drizzle-orm';
 import type { InferSelectModel } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
@@ -49,7 +51,25 @@ export interface UploadedFile {
     extractedText?: string | null;
 }
 
-type Thread = InferSelectModel<typeof threadsTable>;
+export type Thread = InferSelectModel<typeof threadsTable>;
+
+export async function getContentThread(threadId: string, ownerEmail?: string): Promise<Thread> {
+    const [thread] = await db.select().from(threadsTable).where(and(
+        eq(threadsTable.id, threadId),
+        ownerEmail === undefined ? undefined : eq(threadsTable.email, ownerEmail),
+    ));
+    if (!thread) throw new Error('Thread not found');
+    return thread;
+}
+
+export function getContentHistory(thread: Thread, currentTurn: readonly Message[] = []): readonly ModelMessage[] {
+    const saved = parseThreadData(thread.thread).messages;
+    const savedIds = new Set(saved.map(message => message.id));
+    const history = [...saved, ...currentTurn.filter(message => !message.id || !savedIds.has(message.id))]
+        .flatMap(message => message.role === 'system' ? [] : [{ role: message.role, content: message.content }]);
+    if (!history.length) throw new Error('No messages found in thread');
+    return history;
+}
 
 async function getMessages(id: string, isAuthorized?: boolean | null) {
     try {
