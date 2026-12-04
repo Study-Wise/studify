@@ -51,7 +51,7 @@ export default function generateSupportAgentPrompt(name: string, role = 'a Suppo
                 'cozy/cozy-5.jpeg',
                 'playful/playful-1.jpeg',
                 'playful/playful-2.jpeg',
-            ].map(path => `- ${new URL(`/assets/people/${name.split(' ')[0].toLowerCase()}/${path}`, appConfig.siteUrl)}`).join('\n')}`
+            ].map(path => `- <${new URL(`/assets/people/${name.split(' ')[0].toLowerCase()}/${path}`, appConfig.siteUrl)}>`).join('\n')}`
             : '',
         '{{imageCrop}}': name === 'Margo A. Page' ? '&crop=bottom=350&preserveRatio=true' : '',
         '{{appName}}': appConfig.name,
