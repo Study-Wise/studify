@@ -1,5 +1,3 @@
-import type { ModelMessage } from 'ai';
-
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
@@ -10,7 +8,7 @@ import { buildContentSystemPrompt } from '@/lib/content';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateReferenceSheet(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]) {
+export async function generateReferenceSheet(threadId: string, userPrompt?: string) {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
@@ -37,10 +35,7 @@ Math formatting: use \`$…$\` for displaying math formulas/equations inline and
     const result = await generateText(
         referenceSheetPrompt,
         'Now generate the reference sheet based on the above conversation. Output ONLY the reference sheet content in markdown format. Do not include any explanations, commentary, or conversation - just the reference sheet.',
-        { thread: threads[0].thread, conversationHistory },
         config.tiers[config.tier],
-        {},
-        config.contentGenerationExcludeTools,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated reference sheet is empty');

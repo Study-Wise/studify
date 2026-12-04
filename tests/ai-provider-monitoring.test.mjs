@@ -30,7 +30,7 @@ const hooks = registerHooks({
         return nextResolve(specifier, context);
     },
 });
-const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
+const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, runWithGenerationContext, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
 const { savedContent } = await import('@/lib/content/latest');
@@ -132,13 +132,13 @@ test('reports generation billing failures without sending sensitive context or c
             for (const failure of [nestedQuotaCode, gatewayBudget, rateLimit, minuteQuota, circular]) {
                 textFailure = failure;
                 await assert.rejects(
-                    generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text'),
+                    generateText('Example system prompt', 'Example', 'mock-provider/mock-text'),
                     observed => observed instanceof VendorError && observed.cause === failure && observed.vendor === 'mock-provider',
                 );
             }
             textFailure = error;
             await assert.rejects(generateTitle([], 'mock-provider/mock-text'), observed => observed === error);
-            await assert.rejects(generateObject('Example system prompt', 'Example', [], 'mock-provider/mock-text', z.object({ title: z.string() })), observed => observed === error);
+            await assert.rejects(generateObject('Example system prompt', 'Example', 'mock-provider/mock-text', z.object({ title: z.string() })), observed => observed === error);
             assert.equal(await paraphraseQuestion('Example question', 'general', 'general'), 'Example question');
             await assert.rejects(generateMindMap('example-thread'), observed => observed instanceof VendorError && observed.cause === error);
             await assert.rejects(generateWebpage('example-thread'), observed => observed instanceof VendorError && observed.cause === error);
@@ -201,7 +201,7 @@ test('HTML generators pass the current tutor history without saving the request 
 
     try {
         for (const generate of [generateMindMap, generateWebpage]) {
-            assert.equal(await generate('example-thread', 'Use simple examples', history), html);
+            assert.equal(await runWithGenerationContext({ threadId: 'example-thread', email: 'owner@example.invalid', conversationHistory: history }, () => generate('example-thread', 'Use simple examples')), html);
             assert.equal(selectedModel, 'anthropic/claude-haiku-4.5');
             const call = model.doGenerateCalls.at(-1);
             assert.equal(call.temperature, 0.7);
@@ -211,7 +211,7 @@ test('HTML generators pass the current tutor history without saving the request 
             assert.equal(call.prompt.at(-1).role, 'user');
             assert.match(call.prompt.at(-1).content[0].text, /^Now generate/);
         }
-        assert.equal(await generateMindMap('example-thread'), html);
+        assert.equal(await runWithGenerationContext({ threadId: 'example-thread', email: 'owner@example.invalid' }, () => generateMindMap('example-thread')), html);
         assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
     } finally {
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
@@ -240,16 +240,29 @@ test('the text helper prefers live history and reads stored history when no live
     const context = { threadId: 'example-thread', email: 'owner@example.invalid' };
     const startsAt = queries.length;
     try {
-        await generateText('System', 'Check this', undefined, 'mock-provider/mock-text', {}, undefined, 1, undefined, {
-            ...context,
-            conversationHistory: [{ role: 'user', content: 'Live student turn' }],
-        });
+        await runWithGenerationContext({ ...context, conversationHistory: [{ role: 'user', content: 'Live student turn' }] },
+            () => generateText('System', 'Check this', 'mock-provider/mock-text', { maxSteps: 1 }));
         assert.equal(queries.length, startsAt);
         assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Live student turn');
 
-        await generateText('System', 'Check this', undefined, 'mock-provider/mock-text', {}, undefined, 1, undefined, context);
+        await runWithGenerationContext(context, async () => {
+            await generateText('System', 'Check this', 'mock-provider/mock-text', { maxSteps: 1 });
+            await generateText('System', 'Check the next line', 'mock-provider/mock-text', { maxSteps: 1 });
+        });
         assert.equal(queries.length, startsAt + 1);
         assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
+
+        await Promise.all(['Thread A', 'Thread B'].map(label => runWithGenerationContext({
+            thread: { messages: [{ role: 'user', content: label }] },
+        }, async () => {
+            await Promise.resolve();
+            return generateText('System', `Check ${label}`, 'mock-provider/mock-text');
+        })));
+        for (const label of ['Thread A', 'Thread B']) {
+            const call = model.doGenerateCalls.find(({ prompt }) => prompt.at(-1).content[0].text === `Check ${label}`);
+            assert.equal(call.prompt[1].content[0].text, label);
+        }
+        assert.equal(queries.length, startsAt + 1);
     } finally {
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }

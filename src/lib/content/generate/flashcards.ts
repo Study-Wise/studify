@@ -1,4 +1,4 @@
-import { zodSchema, type ModelMessage } from 'ai';
+import { zodSchema } from 'ai';
 
 import { eq } from 'drizzle-orm';
 import db from '@/db';
@@ -11,7 +11,7 @@ import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import { flashcardSchema, type FlashcardData } from '@/lib/content/latest/flashcards';
 
-export async function generateFlashcards(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]): Promise<FlashcardData> {
+export async function generateFlashcards(threadId: string, userPrompt?: string): Promise<FlashcardData> {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
@@ -28,7 +28,6 @@ ${JSON.stringify(zodSchema(flashcardSchema).jsonSchema)}${userPrompt ? `\n\nADDI
     const generated = await generateObject(
         flashcardPrompt,
         'Now generate the flashcards based on the above conversation. Return ONLY the structured flashcard data with the text summary and questions array. Do not include any explanations or commentary.',
-        { thread: threads[0].thread, conversationHistory },
         config.tiers[config.tier],
         flashcardSchema,
     );

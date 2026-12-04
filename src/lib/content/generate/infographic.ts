@@ -1,5 +1,3 @@
-import type { ModelMessage } from 'ai';
-
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
@@ -13,7 +11,6 @@ import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context'
 export async function generateInfographic(
     threadId: string,
     userPrompt?: string,
-    conversationHistory?: readonly ModelMessage[],
     model?: string,
 ) {
     model ??= config.tiers[config.tier];
@@ -38,10 +35,7 @@ You may remove or modify elements as you see fit based on relevance to the topic
     const descriptionResult = await generateText(
         systemPrompt,
         'Now generate the infographic description based on the above conversation. Output ONLY the visual description for the infographic. Do not include any explanations, commentary, or conversation - just the infographic description.',
-        { thread: threads[0].thread, conversationHistory },
         model,
-        {},
-        config.contentGenerationExcludeTools,
     );
 
     const imagePrompt =

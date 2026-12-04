@@ -1,6 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 
+import { runWithGenerationContext } from '@/lib/ai-service';
 import { getToolContext } from '@/lib/tools';
 
 const validTypes: [string, ...string[]] = [
@@ -98,7 +99,7 @@ const getContentTool = tool({
 
             stage = `generating "${type}" for thread "${threadId}"`;
 
-            generatedContent = await generateFn(threadId, promptToPass || null, toolContext.conversationHistory);
+            generatedContent = await runWithGenerationContext(toolContext, () => generateFn(threadId, promptToPass));
 
             if (generatedContent === null || generatedContent === undefined) {
                 return {

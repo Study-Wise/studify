@@ -1,7 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 
-import { generateText } from '@/lib/ai-service';
+import { generateText, runWithGenerationContext } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { getToolContext } from '@/lib/tools';
 
@@ -14,17 +14,13 @@ const stepCheckerTool = tool({
     execute: async ({ problem, studentWork }, options) => {
         try {
             const context = getToolContext(options);
-            const { text } = await generateText(
+            function run() { return generateText(
                 'You are a tutor checking a student\'s working line by line. Mark the first line with an error and explain what went wrong on that line. Do NOT solve or check the remaining steps. If every line is correct, say so. Output only the check.',
                 `Problem: ${problem}\n\nStudent's working:\n${studentWork}`,
-                undefined,
                 config.tiers[config.tier],
-                {},
-                undefined,
-                1,
-                undefined,
-                context ?? undefined,
-            );
+                { maxSteps: 1 },
+            ) }
+            const { text } = await (context ? runWithGenerationContext(context, run) : run());
 
             return JSON.stringify({ result: text }, null, 2);
         } catch (error) {

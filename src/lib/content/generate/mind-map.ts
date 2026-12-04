@@ -1,5 +1,4 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-import type { ModelMessage } from 'ai';
 
 import { eq } from 'drizzle-orm';
 import db from '@/db';
@@ -12,7 +11,7 @@ import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateMindMap(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]) {
+export async function generateMindMap(threadId: string, userPrompt?: string) {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
@@ -77,15 +76,12 @@ You may remove or modify sections as you see fit based on relevance to the topic
     const result = await generateText(
         mindMapPrompt,
         'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
-        { thread: threads[0].thread, conversationHistory },
         'anthropic/claude-haiku-4.5',
-        modules,
-        config.contentGenerationExcludeTools,
-        5,
-        undefined,
-        threads[0].email ? { threadId, email: threads[0].email } : undefined,
-        undefined,
         {
+            tools: modules,
+            excludeTools: config.contentGenerationExcludeTools,
+            maxSteps: 5,
+            toolContext: threads[0].email ? { threadId, email: threads[0].email } : undefined,
             useExactModel: true,
             temperature: 0.7,
             providerOptions: {

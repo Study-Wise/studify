@@ -40,7 +40,12 @@ export async function checkForOneMessage({
                     ...nonSystemMessages
                 ];
 
-                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[config.tier], Object.fromEntries(Object.entries(modules).filter(([key]) => !categories[category || '']?.modes?.[mode || '']?.excludedTools?.includes(key))), undefined, 25, `page-load-${threadId}`)).text;
+                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, config.tiers[config.tier], {
+                    history: convoHistory,
+                    tools: modules,
+                    excludeTools: categories[category || '']?.modes?.[mode || '']?.excludedTools,
+                    requestId: `page-load-${threadId}`,
+                })).text;
 
                 const updatedMessages: Message[] = [
                     ...nonSystemMessages,

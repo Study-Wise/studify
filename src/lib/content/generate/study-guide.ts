@@ -1,5 +1,3 @@
-import type { ModelMessage } from 'ai';
-
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
@@ -12,7 +10,7 @@ import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import desmosSection from '@/lib/prompt-templates/desmos';
 
-export async function generateStudyGuide(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]) {
+export async function generateStudyGuide(threadId: string, userPrompt?: string) {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
@@ -67,10 +65,7 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
     const result = await generateText(
         studyGuidePrompt,
         'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
-        { thread: threads[0].thread, conversationHistory },
         config.tiers[config.tier],
-        {},
-        config.contentGenerationExcludeTools,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated study guide is empty');

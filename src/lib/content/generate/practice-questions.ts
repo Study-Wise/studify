@@ -1,4 +1,4 @@
-import { zodSchema, type ModelMessage } from 'ai';
+import { zodSchema } from 'ai';
 
 import { eq } from 'drizzle-orm';
 import db from '@/db';
@@ -11,7 +11,7 @@ import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import { practiceQuestionSchema, type PracticeQuestionData } from '@/lib/content/latest/practice-questions';
 
-export async function generatePracticeQuestions(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]): Promise<PracticeQuestionData> {
+export async function generatePracticeQuestions(threadId: string, userPrompt?: string): Promise<PracticeQuestionData> {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
@@ -31,7 +31,6 @@ ${JSON.stringify(zodSchema(practiceQuestionSchema).jsonSchema)}${userPrompt ? `\
     const generated = await generateObject(
         practiceQuestionsPrompt,
         'Now generate the practice questions based on the above conversation. Return ONLY the structured practice question data. Do not include any explanations or commentary.',
-        { thread: threads[0].thread, conversationHistory },
         config.tiers[config.tier],
         practiceQuestionSchema,
     );

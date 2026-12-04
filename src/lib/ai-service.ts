@@ -3,6 +3,7 @@ import * as ai from 'ai';
 import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import type { ZodSchema } from 'zod';
@@ -28,18 +29,20 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
     toolCallLog: ToolCallLogEntry[];
 }
 
-type GenerationHistory = readonly ModelMessage[] | { thread: ThreadData | string; conversationHistory?: readonly ModelMessage[] };
+type GenerationContext = ToolContext | { thread: ThreadData | string };
 
-async function resolveGenerationHistory(source?: GenerationHistory, context?: ToolContext): Promise<readonly ModelMessage[]> {
-    if (source) {
-        if (!('thread' in source)) return source;
-        const messages = source.conversationHistory ?? parseThreadData(source.thread).messages;
-        if (!messages.length) throw new Error('No messages found in thread');
-        return messages;
-    }
+const generationContext = new AsyncLocalStorage<{
+    context: GenerationContext;
+    history?: Promise<readonly ModelMessage[]>;
+}>();
 
-    if (context?.conversationHistory) return context.conversationHistory;
-    if (!context) return [];
+export function runWithGenerationContext<T>(context: GenerationContext, run: () => T): T {
+    return generationContext.run({ context }, run);
+}
+
+async function loadGenerationHistory(context: GenerationContext): Promise<readonly ModelMessage[]> {
+    if ('thread' in context) return parseThreadData(context.thread).messages;
+    if (context.conversationHistory) return context.conversationHistory;
     const [thread] = await db.select({ thread: threadsTable.thread }).from(threadsTable).where(and(
         eq(threadsTable.id, context.threadId),
         eq(threadsTable.email, context.email),
@@ -48,7 +51,26 @@ async function resolveGenerationHistory(source?: GenerationHistory, context?: To
     return parseThreadData(thread.thread).messages;
 }
 
+async function resolveGenerationHistory(history?: readonly ModelMessage[], toolContext?: ToolContext): Promise<readonly ModelMessage[]> {
+    if (history) return history;
+    const scope = generationContext.getStore();
+    if (scope) {
+        scope.history ??= loadGenerationHistory(scope.context);
+        const messages = await scope.history;
+        if (!messages.length) throw new Error('No messages found in thread');
+        return messages;
+    }
+    return toolContext ? loadGenerationHistory(toolContext) : [];
+}
+
 interface TextGenerationOptions extends Pick<Parameters<typeof ai.generateText>[0], 'providerOptions' | 'temperature'> {
+    history?: readonly ModelMessage[];
+    tools?: ToolSet;
+    excludeTools?: readonly string[];
+    maxSteps?: number;
+    requestId?: string;
+    toolContext?: ToolContext;
+    files?: UploadedFile[];
     useExactModel?: boolean;
 }
 
@@ -134,16 +156,10 @@ async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): P
 export async function generateText(
     systemPrompt: string,
     userPrompt: string,
-    history: GenerationHistory | undefined,
     model: string,
-    tools: ToolSet = {},
-    excludeTools?: string[],
-    maxSteps: number = 25,
-    requestId: string = nanoid(),
-    toolContext?: ToolContext,
-    files: UploadedFile[] = [],
-    options?: TextGenerationOptions
+    options: TextGenerationOptions = {},
 ): Promise<AIGenerationResult> {
+    const { tools = {}, excludeTools, maxSteps = 25, requestId = nanoid(), toolContext, files = [] } = options;
 
     const resolvedTools = excludeTools
         ? Object.fromEntries(
@@ -151,7 +167,7 @@ export async function generateText(
         )
         : tools;
 
-    const chatHistory = await resolveGenerationHistory(history, toolContext);
+    const chatHistory = await resolveGenerationHistory(options.history, toolContext);
     const convoHistory = await withFiles(chatHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
@@ -161,7 +177,7 @@ export async function generateText(
         });
     }
 
-    const aiModel = options?.useExactModel ? model : await resolveModel(model);
+    const aiModel = options.useExactModel ? model : await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
@@ -173,8 +189,8 @@ export async function generateText(
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolContext && { ...toolContext, conversationHistory: toolContext.conversationHistory ?? chatHistory },
-            providerOptions: options?.providerOptions,
-            temperature: options?.temperature,
+            providerOptions: options.providerOptions,
+            temperature: options.temperature,
         });
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);
@@ -465,12 +481,12 @@ IMPORTANT: Only output the paraphrased question, nothing else. Do not add any ex
 export async function generateObject<T>(
     systemPrompt: string,
     userPrompt: string,
-    history: GenerationHistory,
     model: string,
     schema: ZodSchema<T>,
-    requestId: string = nanoid()
+    options: { history?: readonly ModelMessage[]; requestId?: string } = {},
 ): Promise<T> {
-    const convoHistory = (await resolveGenerationHistory(history)).filter(msg => msg.role !== 'system' && msg.content !== '');
+    const { requestId = nanoid() } = options;
+    const convoHistory = (await resolveGenerationHistory(options.history)).filter(msg => msg.role !== 'system' && msg.content !== '');
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
         convoHistory.push({

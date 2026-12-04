@@ -7,6 +7,7 @@ import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';
 
+import { runWithGenerationContext } from '@/lib/ai-service';
 import { getUserErrorMessage, THREAD_NOT_FOUND_MESSAGE } from '@/lib/user-errors';
 import isValidEmail from '@/lib/validation';
 import { generatePracticeQuestions } from '@/lib/content/generate/practice-questions';
@@ -77,7 +78,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(
             JSON.stringify({
                 status: 'success',
-                content: await generatePracticeQuestions(threadId, userPrompt)
+                content: await runWithGenerationContext(threads[0], () => generatePracticeQuestions(threadId, userPrompt))
             }),
             {
                 status: 200,
