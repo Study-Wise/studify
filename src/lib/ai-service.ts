@@ -1,7 +1,9 @@
+import * as Sentry from '@sentry/astro';
 import * as ai from 'ai';
 import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
+import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
 import type { ZodSchema } from 'zod';
 
@@ -14,7 +16,7 @@ import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
 import type { ToolContext } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
-import { VendorError } from '@/lib/user-errors';
+import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
 
 export interface ClientToolCall extends Pick<ToolCallPart, 'toolName' | 'toolCallId'> {
     args: Record<string, string | number | boolean | undefined>;
@@ -26,6 +28,68 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
 }
 
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
+const CREDIT_ALERT_TAG = 'ai_provider_credits';
+const CREDIT_ALERT_VALUE = 'exhausted';
+const CREDIT_ALERT_MESSAGE = 'AI provider credits exhausted';
+
+
+export function isProviderCreditError<T>(error: T): boolean {
+    if (!error || typeof error !== 'object') return false;
+
+    const pending: object[] = [error];
+    const seen = new Set<object>();
+    while (pending.length > 0 && seen.size < 20) {
+        const details = pending.pop();
+        if (!details || seen.has(details)) continue;
+        seen.add(details);
+
+        const statusCodes = ['statusCode' in details && details.statusCode, 'status' in details && details.status];
+        const errorCodes = ['code' in details && details.code, 'type' in details && details.type];
+        if (statusCodes.includes(402)) return true;
+        if (errorCodes.some(value => typeof value === 'string' && PROVIDER_CREDIT_CODES.has(value.toLowerCase()))) return true;
+        if ('message' in details && typeof details.message === 'string' && PROVIDER_CREDIT_MESSAGE.test(details.message)) return true;
+
+        const nested = [
+            'cause' in details && details.cause,
+            'lastError' in details && details.lastError,
+            'data' in details && details.data,
+            'error' in details && details.error,
+            'response' in details && details.response,
+        ];
+        pending.push(...nested.filter(value => value !== null && typeof value === 'object'));
+        const responseBody = 'responseBody' in details && details.responseBody;
+        if (typeof responseBody === 'string' && responseBody.length <= 65536) {
+            try {
+                const response = JSON.parse(responseBody);
+                if (response && typeof response === 'object') pending.push(response);
+            } catch {
+                // A non-JSON upstream response has no structured quota codes.
+            }
+        }
+    }
+    return false;
+}
+
+export function reportProviderCreditError<T>(error: T): boolean {
+    const client = Sentry.getClient();
+    if (!client || !isProviderCreditError(error)) return false;
+
+    // Send only the billing signal; do not copy request or provider context.
+    const { environment, release } = client.getOptions();
+    client.sendEvent({
+        type: undefined,
+        event_id: randomUUID().replaceAll('-', ''),
+        timestamp: Date.now() / 1000,
+        platform: 'node',
+        environment: environment ?? 'production',
+        release,
+        message: CREDIT_ALERT_MESSAGE,
+        level: 'error',
+        tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
+        fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
+    });
+    return true;
+}
 
 async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
     convoHistory.splice(convoHistory.length - 1, 0, ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
@@ -194,6 +258,7 @@ export async function generateText(
             toolCallLog,
         };
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generation failed after ${Date.now() - aiStartTime}ms:`, error);
         console.error(`❌ [${requestId}] AI error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
@@ -237,6 +302,9 @@ export async function streamText(
         tools: resolvedTools,
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolContext,
+        onError: ({ error }) => {
+            if (!reportProviderCreditError(error)) console.error(error);
+        },
     });
 }
 
@@ -321,6 +389,7 @@ export async function generateTitle(convoHistory: ModelMessage[], model: string)
         console.log(`[${titleRequestId}] Title generated in ${Date.now() - titleStartTime}ms`);
         return generatedText;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${titleRequestId}] Error in generateTitle:`, error);
         console.error(`❌ [${titleRequestId}] Title generation error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
@@ -354,6 +423,7 @@ IMPORTANT: Only output the paraphrased question, nothing else. Do not add any ex
         console.log(`[${requestId}] Question paraphrased in ${Date.now() - paraphraseStartTime}ms`);
         return text;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] Error in paraphraseQuestion:`, error);
         console.error(`❌ [${requestId}] Paraphrase error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
@@ -399,6 +469,7 @@ export async function generateObject<T>(
         console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
         return result.output;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
         throw error;
     }
@@ -414,6 +485,7 @@ export async function generateImage(prompt: string, threadId: string) {
     try {
         image = (await ai.generateImage({ model: config.image.model, prompt, size: config.image.size })).image;
     } catch (error) {
+        reportProviderCreditError(error);
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
 

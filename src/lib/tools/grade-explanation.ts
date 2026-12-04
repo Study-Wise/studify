@@ -1,6 +1,7 @@
 import { generateText, tool } from 'ai';
 import { z } from 'zod';
 
+import { reportProviderCreditError } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 
@@ -28,6 +29,7 @@ const gradeExplanationTool = tool({
 
             return JSON.stringify({ grading: text }, null, 2);
         } catch (error) {
+            reportProviderCreditError(error);
             return JSON.stringify({ error: true, message: `Could not grade the explanation: ${error instanceof Error ? error.message : error}` }, null, 2);
         }
     },
