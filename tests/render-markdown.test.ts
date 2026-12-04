@@ -94,6 +94,39 @@ test('student HTML conversion preserves nested formatting, Markdown tables, task
     expect(html).toContain('$x_1 &#x3C; 2$ and \\(x\\,y\\)');
 });
 
+test('pasted tables without headers keep every data row', () => {
+    const html = renderMarkdown([
+        '<table><tbody><tr><td>Factor</td><td>Value</td></tr>',
+        '<tr><td>Width</td><td>12</td></tr></tbody></table>',
+    ].join('\n'), 'student');
+
+    expect(html).toContain('<thead>');
+    expect(html).toContain('<th></th>');
+    expect(html).toMatch(/<tbody>\s*<tr>\s*<td>Factor<\/td>\s*<td>Value<\/td>/);
+    expect(html).toMatch(/<tr>\s*<td>Width<\/td>\s*<td>12<\/td>/);
+});
+
+test('empty pasted tables and rows do not disrupt the rest of the message', () => {
+    const html = renderMarkdown([
+        '<p><b>Before</b></p>',
+        '<table></table><table><thead><tr></tr></thead></table>',
+        '<table><tbody><tr></tr><tr><td>Still here</td><td>7</td></tr></tbody></table>',
+        '<p><i>After</i></p>',
+    ].join('\n'), 'student');
+
+    expect(html.match(/<table>/g)).toHaveLength(1);
+    expect(html).toContain('<strong>Before</strong>');
+    expect(html).toContain('<td>Still here</td>');
+    expect(html).toContain('<em>After</em>');
+});
+
+test('existing pasted table headers are kept', () => {
+    const html = renderMarkdown('<table><tr><th>Name</th><th>Value</th></tr><tr><td>Width</td><td>12</td></tr></table>', 'student');
+
+    expect(html).toMatch(/<thead>\s*<tr>\s*<th>Name<\/th>\s*<th>Value<\/th>/);
+    expect(html).toContain('<td>Width</td>');
+});
+
 test('only supported link schemes are kept', () => {
     const html = renderMarkdown('[local](/guide) [external](https://example.com) [file](file:///tmp/example.txt)');
 
