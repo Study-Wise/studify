@@ -22,10 +22,10 @@ const specialCases: Record<string, { latestFn?: string; generateFn?: string }> =
 };
 
 const getContentTool = tool({
-    description: 'Generate or retrieve study materials for the current thread. Returns existing content if available; otherwise automatically generates new content based on the conversation history and uploaded files. Use regenerate=true to force regeneration even if content already exists. After successfully generating content, call the \'open-content\' tool to open it in a new tab for the user.',
+    description: 'Generate or retrieve study materials for the current thread. Returns existing content if available; otherwise generates new content based on the conversation history and uploaded files. Use \'open-content\' directly to show existing material. Set regenerate=true only if the user explicitly asks to replace or revise existing content. After successfully generating content, call \'open-content\' to open it in a new tab for the user.',
     inputSchema: z.object({
         type: z.enum(validTypes).describe('The content type to retrieve or generate'),
-        regenerate: z.boolean().optional().describe('Force regeneration even if content already exists (default: false)'),
+        regenerate: z.boolean().optional().describe('Set to true only when the user explicitly requests a replacement or revision (default: false)'),
         userPrompt: z.string().optional().describe('Additional instructions from the user for content generation (only used when regenerate=true)'),
     }),
     execute: async ({ type, regenerate = false, userPrompt }, options) => {

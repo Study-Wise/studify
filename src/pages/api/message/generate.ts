@@ -18,6 +18,7 @@ import type { ToolContext } from '@/lib/tools';
 import { VendorError, getUserErrorMessage, THREAD_NOT_FOUND_MESSAGE } from '@/lib/user-errors';
 import isValidEmail from '@/lib/validation';
 import { getUserRole } from '@/lib/auth/admin';
+import { getGeneratedContentTypes } from '@/lib/content/latest';
 
 const MATH_CLOSERS: Record<string, string> = { '$$': '$$', '$': '$', '\\(': '\\)', '\\[': '\\]' };
 
@@ -196,10 +197,17 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                     })
                     .join('\n\n');
                 systemPrompt += `\n\n### Uploaded Files\nThe user has uploaded the following files to this conversation. Use this content to inform your responses. A file uploaded again, even under the same name, is a new version the student changed (the latest upload time is the newest), so read it fresh and do not decide you misread the earlier one:\n\n${fileList}`;
-
-                convoHistory[0] = { role: 'system', content: systemPrompt };
             }
         }
+
+        const generatedContentTypes = getGeneratedContentTypes(userData?.content);
+        if (generatedContentTypes.length > 0) systemPrompt += `
+
+### Already generated in this chat
+${generatedContentTypes.map(type => `- ${type}`).join('\n')}
+
+These materials already exist. Use 'open-content' to show an existing material when the student requests it. Do not regenerate it unless the student explicitly asks to replace or revise it.`;
+        convoHistory[0] = { role: 'system', content: systemPrompt };
 
         if (role !== appConfig.adminRole) {
             if (convoHistory.filter(msg => msg.role === 'user').length + 1 > config.freeLimits.messagesPerThread) {
