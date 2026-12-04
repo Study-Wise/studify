@@ -1,7 +1,6 @@
 ---
-import { marked } from 'marked';
-
 import categories from '@/lib/modes';
+import renderMarkdown from '@/lib/render-markdown';
 import { getThreadByToken } from '@/lib/threads';
 import { getLatestSummary } from '@/lib/content/latest/summary';
 
@@ -26,7 +25,7 @@ if (!Astro.locals.user) return Astro.redirect('/user/sign-in');
 
 const latestSummary = await getLatestSummary(id || '', Astro.locals.user);
 
-const parsedContent = latestSummary?.content ? await marked.parse(latestSummary.content) : null;
+const parsedContent = latestSummary?.content ? renderMarkdown(latestSummary.content) : null;
 ---
 <Layout title={`Chat Summary | ${modeObj.name} | ${categoryObj.name}`} className="summary-page content-page" mathjax={true}>
     {!latestSummary ? (
