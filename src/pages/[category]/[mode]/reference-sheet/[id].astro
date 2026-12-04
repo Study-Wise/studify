@@ -1,7 +1,6 @@
 ---
-import { marked } from 'marked';
-
 import categories from '@/lib/modes';
+import { renderMarkdown } from '@/lib/render-markdown';
 import { getThreadByToken } from '@/lib/threads';
 import { getLatestReferenceSheet } from '@/lib/content/latest/reference-sheet';
 
@@ -26,7 +25,7 @@ if (!Astro.locals.user) return Astro.redirect('/user/sign-in');
 
 const latestReferenceSheet = await getLatestReferenceSheet(id || '', Astro.locals.user);
 
-const parsedContent = latestReferenceSheet?.content ? await marked.parse(latestReferenceSheet.content) : null;
+const parsedContent = latestReferenceSheet?.content ? renderMarkdown(latestReferenceSheet.content) : null;
 ---
 <Layout title={`Reference Sheet | ${modeObj.name} | ${categoryObj.name}`} className="reference-sheet-page content-page" mathjax={true}>
     {!latestReferenceSheet ? (

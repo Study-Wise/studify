@@ -279,6 +279,7 @@ footer, .chat-toolbar {
             0 8px 24px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 15%),
             inset 0 1px 0 rgb(from #{$header-text} r g b / 15%);
         border-color: rgb(from #{$header-text} r g b / 15%);
+        white-space: pre-wrap;
 
         &::before {
             background: linear-gradient(135deg,

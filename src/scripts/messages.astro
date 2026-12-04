@@ -484,34 +484,40 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
 
         for (const toolCall of toolCalls) {
             if (toolCall.toolName === 'open-content') {
-                const { type, threadId: tid, category: cat, mode: m, url: providedUrl } = toolCall.args;
-                const url = providedUrl || (type && tid && cat && m ? `/${cat}/${m}/${type}/${tid}` : null);
+                const { type, threadId: tid } = toolCall.args ?? {};
+                const viewButtonTexts = {
+                    'study-guide': 'View Full Study Guide',
+                    'reference-sheet': 'View Full Reference Sheet',
+                    'infographic': 'View Infographic',
+                    'flashcards': 'View Flashcards',
+                    'practice-questions': 'View Practice Questions',
+                    'webpage': 'View Webpage',
+                    'mind-map': 'View Mind Map',
+                    'additional-resources': 'View Resources',
+                    'slideshow': 'View Slideshow',
+                    'summary': 'View Summary',
+                };
+                if (typeof type !== 'string' || !Object.hasOwn(viewButtonTexts, type) || typeof tid !== 'string' || !/^[a-z0-9_-]+$/i.test(tid)) continue;
+                const url = `/${encodeURIComponent(category)}/${encodeURIComponent(mode)}/${type}/${tid}`;
 
                 if (url && type) {
                     const section = document.querySelector(`#generate-${type}-btn`)?.closest('.sidebar-section');
                     const sectionBody = section?.querySelector('.sidebar-section__body');
 
                     if (sectionBody) {
-                        const viewButtonTexts = {
-                            'study-guide': 'View Full Study Guide',
-                            'reference-sheet': 'View Full Reference Sheet',
-                            'infographic': 'View Infographic',
-                            'flashcards': 'View Flashcards',
-                            'practice-questions': 'View Practice Questions',
-                            'webpage': 'View Webpage',
-                            'mind-map': 'View Mind Map',
-                            'additional-resources': 'View Resources',
-                            'summary': 'View Summary',
-                        };
-
-                        const buttonText = viewButtonTexts[type] || `View ${type}`;
-
-                        sectionBody.innerHTML = `
-                            <a href="${url}" class="sidebar-section__view" target="_blank">
-                                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
-                                <span>${buttonText}</span>
-                            </a>
-                        `;
+                        const link = document.createElement('a');
+                        link.className = 'sidebar-section__view';
+                        link.href = url;
+                        link.target = '_blank';
+                        link.rel = 'noopener';
+                        const icon = document.createElement('span');
+                        icon.className = 'material-symbols-outlined';
+                        icon.setAttribute('aria-hidden', 'true');
+                        icon.textContent = 'open_in_new';
+                        const label = document.createElement('span');
+                        label.textContent = viewButtonTexts[type];
+                        link.append(icon, label);
+                        sectionBody.replaceChildren(link);
 
                         const sectionHeader = section.querySelector('.sidebar-section__header');
                         if (sectionHeader && !section.querySelector('.sidebar-section__regenerate')) {
@@ -528,7 +534,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                         }
                     }
 
-                    window.open(url, '_blank');
+                    window.open(url, '_blank', 'noopener');
                 }
             }
         }
@@ -635,7 +641,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 messageContent.className = 'message__content';
                 if (role === 'user') messageContent.dataset.bg = 'primary';
 
-                messageContent.innerHTML = new window.marked.Marked({ breaks: true, gfm: true, renderer: { html: ({ text }) => text.replace(/</g, '&lt;') } }).parse(data);
+                messageContent.textContent = data;
 
                 messageDiv.appendChild(messageContent);
                 chatMessages.appendChild(messageDiv);

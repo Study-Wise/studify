@@ -1,6 +1,4 @@
 ---
-import { marked } from 'marked';
-
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { questionTable } from '@/db/schema';
@@ -8,6 +6,7 @@ import { questionTable } from '@/db/schema';
 import appConfig from '@/lib/app.config';
 import categories from '@/lib/modes';
 import { idToQuestion } from '@/lib/question-utils';
+import { renderMarkdown } from '@/lib/render-markdown';
 
 import Layout from '@/layouts/Layout.astro';
 import '@/styles/pages/content/question.scss';
@@ -35,7 +34,7 @@ try {
             })
             .where(eq(questionTable.id, id || ''));
 
-        parsedAnswer = await marked.parse(questionData.answer);
+        parsedAnswer = renderMarkdown(questionData.answer);
     }
 } catch (error) {
     console.error('Error fetching question:', error);
@@ -80,7 +79,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
         <meta name="category" content={categoryName} />
         <meta name="topic" content={modeName} />
         <link rel="canonical" href={canonicalURL} />
-        <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
+        <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
     </Fragment>
     <div class="question">
         {!questionData ? (
