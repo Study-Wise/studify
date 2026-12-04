@@ -120,4 +120,4 @@ After deploying, configure an Issue Alert in the Studify Sentry project:
 3. Notify the team that manages provider billing. Set the action interval to at least an hour to avoid repeat pages during an outage.
 4. Verify the rule's notification action using Sentry's alert test if available. Verify real tagged events in Sentry without deliberately exhausting production credits.
 
-Run the local SDK and redaction checks with `node --test tests/ai-provider-monitoring.test.mjs` (Node 22.18 or newer). These tests use mock providers and an in-memory Sentry transport; they do not send events to Sentry.
+Run the local SDK and redaction checks with `node --experimental-transform-types --test tests/ai-provider-monitoring.test.mjs` (Node 22.18 or newer). These tests use mock providers and an in-memory Sentry transport; they do not send events to Sentry.

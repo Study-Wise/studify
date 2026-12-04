@@ -4,12 +4,13 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
+import { isProviderCreditError, VendorError } from '../src/lib/user-errors.ts';
+
 const mocks = new Map([
     ['@/db', 'export default { select() { return this; }, from() { return this; }, where() { return [{ category: "general", mode: "general" }]; } };'],
     ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode" };'],
     ['@/lib/models', 'export function resolveModel(model) { return model; }'],
     ['@/lib/uploadthing', 'export function uploadFile() { throw new Error("Unexpected upload"); }'],
-    ['@/lib/user-errors', 'export class VendorError extends Error { constructor(vendor, message, options) { super(message, options); this.vendor = vendor; } }'],
 ]);
 const hooks = registerHooks({
     resolve(specifier, context, nextResolve) {
@@ -19,7 +20,7 @@ const hooks = registerHooks({
         return nextResolve(specifier, context);
     },
 });
-const { generateImage, generateProviderText, isProviderCreditError, streamText } = await import('../src/lib/ai-service.ts');
+const { generateImage, generateProviderText, streamText } = await import('../src/lib/ai-service.ts');
 hooks.deregister();
 
 test('only identifies billing-specific SDK errors as credit exhaustion', function () {
@@ -89,7 +90,7 @@ test('reports SDK text, image and stream failures without sending sensitive cont
         circular.cause = circular;
 
         try {
-            await assert.rejects(generateImage('Example', 'example-thread'), observed => observed.cause === error && observed.vendor === 'Vercel AI Gateway');
+            await assert.rejects(generateImage('Example', 'example-thread'), observed => observed instanceof VendorError && observed.cause === error && observed.vendor === 'Vercel AI Gateway');
             for (const modelId of ['mock-stream', 'unavailable']) {
                 const stream = await streamText('Example system prompt', 'Example', [], modelId);
                 const errors = [];

@@ -17,7 +17,7 @@ import { CREDIT_ALERT_MESSAGE, CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE } from '@/li
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
 import type { ToolContext } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
-import { VendorError } from '@/lib/user-errors';
+import { isProviderCreditError, VendorError } from '@/lib/user-errors';
 
 export interface ClientToolCall extends Pick<ToolCallPart, 'toolName' | 'toolCallId'> {
     args: Record<string, string | number | boolean | undefined>;
@@ -30,49 +30,7 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
 
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
 
-const creditCodes = new Set([
-    'insufficient_quota',
-    'insufficient_credits',
-    'credit_balance_too_low',
-    'billing_hard_limit_reached',
-    'quota_for_entity_exceeded',
-]);
-
-const creditMessage = /\b(?:insufficient credits|(?:no|not (?:have )?enough) (?:remaining )?credits|credit balance (?:is )?too low|(?:out of|ran out of) credits|(?:zero|0) credits (?:remaining|left))\b/i;
-
-type ProviderFailure = Parameters<typeof Sentry.captureException>[0];
-
-export function isProviderCreditError(error: ProviderFailure): boolean {
-    const pending = [error];
-    const seen = new Set<object>();
-    while (pending.length > 0 && seen.size < 20) {
-        const details = pending.pop();
-        if (!details || typeof details !== 'object' || seen.has(details)) continue;
-        seen.add(details);
-
-        if ('statusCode' in details && details.statusCode === 402 || 'status' in details && details.status === 402) return true;
-        if ('code' in details && typeof details.code === 'string' && creditCodes.has(details.code.toLowerCase())) return true;
-        if ('type' in details && typeof details.type === 'string' && creditCodes.has(details.type.toLowerCase())) return true;
-        if ('message' in details && typeof details.message === 'string' && creditMessage.test(details.message)) return true;
-
-        if ('cause' in details) pending.push(details.cause);
-        if ('lastError' in details) pending.push(details.lastError);
-        if ('data' in details) pending.push(details.data);
-        if ('error' in details) pending.push(details.error);
-        if ('response' in details) pending.push(details.response);
-        if ('responseBody' in details && typeof details.responseBody === 'string' && details.responseBody.length <= 65536) {
-            try {
-                const response: ProviderFailure = JSON.parse(details.responseBody);
-                pending.push(response);
-            } catch {
-                // A non-JSON upstream response has no structured quota codes.
-            }
-        }
-    }
-    return false;
-}
-
-function reportProviderCreditError(error: ProviderFailure) {
+function reportProviderCreditError<T>(error: T) {
     if (!isProviderCreditError(error)) return false;
     const client = Sentry.getClient();
     if (!client) return true;
