@@ -98,9 +98,9 @@ const getContentTool = tool({
 
             stage = `generating "${type}" for thread "${threadId}"`;
 
-            const [thread] = await db.select().from(threadsTable).where(and(eq(threadsTable.id, threadId), eq(threadsTable.email, email)));
-            if (!thread) throw new Error('Thread not found');
-            const generatedContent = await generateFn(thread, regenerate ? userPrompt : undefined);
+            const [ownedThread] = await db.select({ id: threadsTable.id }).from(threadsTable).where(and(eq(threadsTable.id, threadId), eq(threadsTable.email, email)));
+            if (!ownedThread) throw new Error('Thread not found');
+            const generatedContent = await generateFn(threadId, regenerate ? userPrompt : undefined);
 
             if (generatedContent === null || generatedContent === undefined) {
                 return {

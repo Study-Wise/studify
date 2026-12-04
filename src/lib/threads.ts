@@ -1,5 +1,3 @@
-import type { ModelMessage } from 'ai';
-
 import { eq, desc } from 'drizzle-orm';
 import type { InferSelectModel } from 'drizzle-orm';
 import db from '@/db';
@@ -51,13 +49,7 @@ export interface UploadedFile {
     extractedText?: string | null;
 }
 
-export type Thread = InferSelectModel<typeof threadsTable>;
-
-export function getContentHistory(thread: Thread): readonly ModelMessage[] {
-    const history = parseThreadData(thread.thread).messages;
-    if (!history.length) throw new Error('No messages found in thread');
-    return history;
-}
+type Thread = InferSelectModel<typeof threadsTable>;
 
 async function getMessages(id: string, isAuthorized?: boolean | null) {
     try {

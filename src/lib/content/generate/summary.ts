@@ -1,13 +1,25 @@
+import { eq } from 'drizzle-orm';
+import db from '@/db';
+import { threadsTable } from '@/db/schema';
+
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { getContentHistory, type Thread } from '@/lib/threads';
+import { parseThreadData } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateSummary(thread: Thread, userPrompt?: string) {
+export async function generateSummary(threadId: string, userPrompt?: string) {
+    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
+
+    if (threads.length === 0) throw new Error('Thread not found');
+
+    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
+
+    if (messages.length === 0) throw new Error('No messages found in thread');
+
     const summaryPrompt =
-`${buildContentSystemPrompt('Chat Summary', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
+`${buildContentSystemPrompt('Chat Summary', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
 
 FAITHFULNESS RULES:
 - Summarize ONLY what was actually said in the conversation. Every fact, step, formula, number and result in the summary must appear in the conversation itself.
@@ -33,7 +45,7 @@ REMEMBER: Output ONLY the Chat Summary in markdown format. No other content type
     const result = await generateText(
         summaryPrompt,
         'Now generate a comprehensive summary based on the above conversation. Include only what was actually said in it; do not solve or add anything that was not. Output ONLY the summary content in markdown format. Do not include any explanations, commentary, or conversation - just the summary.',
-        getContentHistory(thread),
+        messages,
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
@@ -41,7 +53,7 @@ REMEMBER: Output ONLY the Chat Summary in markdown format. No other content type
 
     if (!result.text || result.text.length === 0) throw new Error('Generated summary is empty');
 
-    await saveContent(thread.id, 'summary', result.text);
+    await saveContent(threadId, 'summary', result.text);
 
     return result.text;
 }

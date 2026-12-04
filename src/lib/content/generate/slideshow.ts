@@ -5,10 +5,14 @@ import lodash from 'lodash';
 import { createRequire } from 'module';
 import { dirname, join } from 'path';
 
+import { eq } from 'drizzle-orm';
+import db from '@/db';
+import { threadsTable } from '@/db/schema';
+
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { getContentHistory, type JSONValue, type Thread } from '@/lib/threads';
+import { parseThreadData, type JSONValue } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
@@ -23,9 +27,17 @@ const node_require = createRequire(import.meta.url);
 const marked = node_require('slideshow-generator/node_modules/marked');
 const jade = node_require('jade');
 
-export async function generateSlideshow(thread: Thread, userPrompt?: string) {
+export async function generateSlideshow(threadId: string, userPrompt?: string) {
+    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
+
+    if (threads.length === 0) throw new Error('Thread not found');
+
+    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
+
+    if (messages.length === 0) throw new Error('No messages found in thread');
+
     const slideshowPrompt =
-`${buildContentSystemPrompt('Slideshow', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
+`${buildContentSystemPrompt('Slideshow', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
 
 OUTPUT FORMAT - Markdown Slideshow:
 
@@ -56,7 +68,7 @@ REMEMBER: Output ONLY the markdown content. No quizzes, no practice questions, n
     const result = await generateText(
         slideshowPrompt,
         'Now generate the markdown slideshow based on the above conversation. Output ONLY the raw markdown. Do not include any explanations, commentary, or conversation - just the slideshow markdown content.',
-        getContentHistory(thread),
+        messages,
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
@@ -105,7 +117,7 @@ REMEMBER: Output ONLY the markdown content. No quizzes, no practice questions, n
 
     const slideshowData = { content: result.text, html };
 
-    await saveContent(thread.id, 'slideshow', slideshowData);
+    await saveContent(threadId, 'slideshow', slideshowData);
 
     return slideshowData;
 }
