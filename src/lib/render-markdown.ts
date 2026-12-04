@@ -95,7 +95,7 @@ const studentFormatting: TokenizerAndRendererExtension = {
 marked.setOptions({ breaks: true, gfm: true });
 marked.use({ extensions: [math, studentFormatting] });
 
-export function renderMarkdown(value: string, mode: 'material' | 'inline' | 'student' = 'material'): string {
+export default function renderMarkdown(value: string, mode: 'material' | 'inline' | 'student' = 'material'): string {
     return toHtml(sanitize(
         fromHtml(
             marked[`parse${mode === 'inline' ? 'Inline' : ''}`](value, {

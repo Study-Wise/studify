@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { fromHtml } from 'hast-util-from-html';
 
-import { renderMarkdown } from '../src/lib/render-markdown';
+import renderMarkdown from '../src/lib/render-markdown';
 
 test('tutor replies keep Markdown, approved HTML and math', () => {
     const html = renderMarkdown('**Example**\n\n<strong data-extra="ignore">Tutor note</strong>\n\n$1 < 2$ and \\(x\\,y\\)');

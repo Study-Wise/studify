@@ -5,6 +5,14 @@ import { labels } from '@/lib/tools';
 const { page, category, mode, id } = Astro.props;
 const characterName = categories[category]?.modes?.[mode]?.character?.name.split(' ')[0] ?? 'Studify';
 ---
+<script>
+    document.addEventListener('studify:render-student-markdown', event => {
+        if (!(event instanceof CustomEvent) || typeof event.detail?.text !== 'string') return;
+        event.detail.rendered = import('@/lib/render-markdown').then(({ default: renderMarkdown }) =>
+            new window.DOMParser().parseFromString(renderMarkdown(event.detail.text, 'student'), 'text/html').body.childNodes
+        );
+    });
+</script>
 <script is:inline define:vars={{ page, category, mode, id, labels, characterName }}>
     let threadId = 0;
     let userSettings = {};
@@ -484,7 +492,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
 
         for (const toolCall of toolCalls) {
             if (toolCall.toolName === 'open-content') {
-                const { type, threadId: tid } = toolCall.args ?? {};
+                const { type, threadId: tid, category: cat, mode: m, url: providedUrl } = toolCall.args ?? {};
                 const viewButtonTexts = {
                     'study-guide': 'View Full Study Guide',
                     'reference-sheet': 'View Full Reference Sheet',
@@ -498,7 +506,14 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                     'summary': 'View Summary',
                 };
                 if (typeof type !== 'string' || !Object.hasOwn(viewButtonTexts, type) || typeof tid !== 'string' || !/^[a-z0-9_-]+$/i.test(tid)) continue;
-                const url = `/${encodeURIComponent(category)}/${encodeURIComponent(mode)}/${type}/${tid}`;
+                const routeSegment = /^[a-z0-9_-]+$/i;
+                const url = typeof providedUrl === 'string' &&
+                    /^\/(?:[a-z0-9_-]+\/){3}[a-z0-9_-]+$/i.test(providedUrl) &&
+                    providedUrl.endsWith(`/${type}/${tid}`)
+                    ? providedUrl
+                    : typeof cat === 'string' && typeof m === 'string' && routeSegment.test(cat) && routeSegment.test(m)
+                        ? `/${cat}/${m}/${type}/${tid}`
+                        : null;
 
                 if (url && type) {
                     const section = document.querySelector(`#generate-${type}-btn`)?.closest('.sidebar-section');
@@ -529,7 +544,11 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                             regenerateBtn.title = `Regenerate`;
                             regenerateBtn.setAttribute('aria-label', `Regenerate`);
                             regenerateBtn.dataset.threadId = threadIdAttr;
-                            regenerateBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">refresh</span>';
+                            const refreshIcon = document.createElement('span');
+                            refreshIcon.className = 'material-symbols-outlined';
+                            refreshIcon.setAttribute('aria-hidden', 'true');
+                            refreshIcon.textContent = 'refresh';
+                            regenerateBtn.append(refreshIcon);
                             sectionHeader.appendChild(regenerateBtn);
                         }
                     }
@@ -641,10 +660,11 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 messageContent.className = 'message__content';
                 if (role === 'user') messageContent.dataset.bg = 'primary';
 
-                try {
-                    messageContent.innerHTML = await window.renderStudentMarkdown(data);
-                } catch (error) {
-                    console.warn('Unable to render student Markdown:', error);
+                const renderRequest = { text: data };
+                document.dispatchEvent(new CustomEvent('studify:render-student-markdown', { detail: renderRequest }));
+                const rendered = await renderRequest.rendered?.catch(error => console.warn('Unable to render student Markdown:', error));
+                if (rendered) messageContent.replaceChildren(...rendered);
+                else {
                     messageContent.dataset.plainText = '';
                     messageContent.textContent = data;
                 }

@@ -1,7 +1,7 @@
 ---
 import { checkForOneMessage } from '@/lib/check-for-one-message';
 import categories from '@/lib/modes';
-import { renderMarkdown } from '@/lib/render-markdown';
+import renderMarkdown from '@/lib/render-markdown';
 import { getMessages, getMessagesLength, getThreadByToken, type Message } from '@/lib/threads';
 import { labels } from '@/lib/tools';
 import { getThreadAccess } from '@/lib/auth/thread-access';
@@ -201,14 +201,6 @@ export const inNav = 'hide';
             const chatMessages = document.querySelector('.chat-messages');
 
             chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'instant' });
-        });
-    </script>
-    <script>
-        Object.assign(window, {
-            async renderStudentMarkdown(text: string) {
-                const { renderMarkdown } = await import('@/lib/render-markdown');
-                return renderMarkdown(text, 'student');
-            },
         });
     </script>
     <MessagesScript page="chat" category={category} mode={mode} id={id} />

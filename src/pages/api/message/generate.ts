@@ -11,7 +11,7 @@ import config from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
 import categories from '@/lib/modes';
 import generateModePrompt from '@/lib/prompt-generator';
-import { renderMarkdown } from '@/lib/render-markdown';
+import renderMarkdown from '@/lib/render-markdown';
 import { parseThreadData, type Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import type { ToolContext } from '@/lib/tools';
