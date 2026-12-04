@@ -42,10 +42,18 @@ const inlineSchema: Schema = {
     tagNames: ['a', 'b', 'br', 'code', 'del', 'em', 'i', 'img', 'kbd', 'mark', 's', 'span', 'strong', 'sub', 'sup'],
 };
 
-export function renderMarkdown(value: string, mode: 'material' | 'inline' = 'material'): string {
+const studentRenderer = new marked.Renderer();
+studentRenderer.html = function ({ text }) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+};
+
+export function renderMarkdown(value: string, mode: 'material' | 'inline' | 'student' = 'material'): string {
     return toHtml(sanitize(
         fromHtml(
-            marked[`parse${mode === 'inline' ? 'Inline' : ''}`](value, { async: false }),
+            marked[`parse${mode === 'inline' ? 'Inline' : ''}`](value, {
+                async: false,
+                ...(mode === 'student' ? { renderer: studentRenderer } : {}),
+            }),
             { fragment: true },
         ),
         mode === 'inline' ? inlineSchema : materialSchema,

@@ -36,6 +36,26 @@ test('inline practice question formatting does not create block elements', () =>
     expect(html).toBe('Use <strong>two</strong> steps.');
 });
 
+test('student messages render Markdown but display pasted HTML literally', () => {
+    const pasted = '<strong>Literal tag</strong>';
+    const html = renderMarkdown('**Student note** and ' + pasted + '\n\n<div>Pasted block</div>', 'student');
+    const fragment = fromHtml(html, { fragment: true });
+
+    expect(html).toContain('<strong>Student note</strong>');
+    expect(html).not.toContain(pasted);
+    expect(html).not.toContain('<div>');
+    expect(fragment.children).toContainEqual(expect.objectContaining({
+        type: 'element',
+        tagName: 'p',
+        children: expect.arrayContaining([expect.objectContaining({ type: 'text', value: ' and ' + pasted })]),
+    }));
+    expect(fragment.children).toContainEqual(expect.objectContaining({
+        type: 'text',
+        value: expect.stringContaining('<div>Pasted block</div>'),
+    }));
+    expect(renderMarkdown(pasted)).toContain(pasted);
+});
+
 test('only supported link schemes are kept', () => {
     const html = renderMarkdown('[local](/guide) [external](https://example.com) [file](file:///tmp/example.txt)');
 

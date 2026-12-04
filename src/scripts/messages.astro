@@ -641,7 +641,13 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 messageContent.className = 'message__content';
                 if (role === 'user') messageContent.dataset.bg = 'primary';
 
-                messageContent.textContent = data;
+                try {
+                    messageContent.innerHTML = await window.renderStudentMarkdown(data);
+                } catch (error) {
+                    console.warn('Unable to render student Markdown:', error);
+                    messageContent.dataset.plainText = '';
+                    messageContent.textContent = data;
+                }
 
                 messageDiv.appendChild(messageContent);
                 chatMessages.appendChild(messageDiv);
