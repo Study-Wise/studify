@@ -81,8 +81,7 @@ export default defineConfig({
         }),
         sitemap({
             filter: page =>
-                !['api', 'chat', ...contentTypes].some(type => page.includes(`/${type}/`)) &&
-                !page.includes('/user/sso-callback'),
+                !['api', 'chat', 'user', ...contentTypes].some(type => page.includes(`/${type}/`)),
             changefreq: 'weekly',
             priority: 0.7,
             lastmod: new Date(),
