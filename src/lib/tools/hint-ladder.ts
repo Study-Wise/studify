@@ -1,7 +1,7 @@
 import { tool } from 'ai';
 import { z } from 'zod';
 
-import { generateText, runWithGenerationContext } from '@/lib/ai-service';
+import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { getToolContext } from '@/lib/tools';
 
@@ -20,14 +20,16 @@ const hintLadderTool = tool({
     }),
     execute: async ({ problem, studentWork, level }, options) => {
         try {
-            const context = getToolContext(options);
-            function run() { return generateText(
+            const { text } = await generateText(
                 `You are a tutor giving one hint to a student who is stuck. Give ${levels[level]}. Do NOT solve the problem or reveal the answer. Keep it to a few sentences and output only the hint.`,
                 `Problem: ${problem}${studentWork ? `\n\nWhat the student has tried: ${studentWork}` : ''}`,
                 config.tiers[config.tier],
-                { maxSteps: 1 },
-            ) }
-            const { text } = await (context ? runWithGenerationContext(context, run) : run());
+                {},
+                undefined,
+                1,
+                undefined,
+                getToolContext(options) ?? undefined,
+            );
 
             return JSON.stringify({ hint: text, count: `Hint ${level} of 3` }, null, 2);
         } catch (error) {

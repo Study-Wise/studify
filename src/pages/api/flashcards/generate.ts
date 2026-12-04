@@ -6,7 +6,7 @@ import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';
 
-import { runWithGenerationContext } from '@/lib/ai-service';
+import { generationContext } from '@/lib/ai-service';
 import { getUserErrorMessage, THREAD_NOT_FOUND_MESSAGE } from '@/lib/user-errors';
 import isValidEmail from '@/lib/validation';
 import { generateFlashcards } from '@/lib/content/generate/flashcards';
@@ -77,7 +77,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(
             JSON.stringify({
                 status: 'success',
-                content: await runWithGenerationContext(threads[0], () => generateFlashcards(threadId, userPrompt))
+                content: await generationContext.run({ thread: threads[0].thread }, () => generateFlashcards(threadId, userPrompt))
             }),
             {
                 status: 200,

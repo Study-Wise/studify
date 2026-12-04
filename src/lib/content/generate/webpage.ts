@@ -1,5 +1,3 @@
-import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
@@ -52,18 +50,14 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
     const result = await generateText(
         webpagePrompt,
         'Now generate the webpage based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
-        'anthropic/claude-haiku-4.5',
-        {
-            tools: modules,
-            excludeTools: config.contentGenerationExcludeTools,
-            maxSteps: 5,
-            toolContext: threads[0].email ? { threadId, email: threads[0].email } : undefined,
-            useExactModel: true,
-            temperature: 0.7,
-            providerOptions: {
-                gateway: { models: ['openai/gpt-5.3-codex'] } satisfies GatewayProviderOptions,
-            },
-        },
+        config.tiers[config.tier],
+        modules,
+        config.contentGenerationExcludeTools,
+        5,
+        undefined,
+        threads[0].email ? { threadId, email: threads[0].email } : undefined,
+        [],
+        0.7,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated webpage is empty');

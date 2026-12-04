@@ -65,7 +65,10 @@ Your answer should be:
             systemPrompt,
             paraphrasedQuestion,
             config.tiers[config.tier],
-            { maxSteps: 5, requestId },
+            {},
+            undefined,
+            5,
+            requestId,
         );
 
         const metadata = {

@@ -209,9 +209,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             const firstMessageState = { created: !thread_id, saved: false };
             try {
                 const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
-                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, config.tiers[tier || config.tier], {
-                    tools, requestId, toolContext, files: visualFiles,
-                })).text;
+                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, config.tiers[tier || config.tier], tools, undefined, 25, requestId, toolContext, visualFiles)).text;
 
                 convoHistory.push({ id: nanoid(), role: 'assistant', content: welcomeMessage });
 

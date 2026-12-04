@@ -36,6 +36,8 @@ You may remove or modify elements as you see fit based on relevance to the topic
         systemPrompt,
         'Now generate the infographic description based on the above conversation. Output ONLY the visual description for the infographic. Do not include any explanations, commentary, or conversation - just the infographic description.',
         model,
+        {},
+        config.contentGenerationExcludeTools,
     );
 
     const imagePrompt =

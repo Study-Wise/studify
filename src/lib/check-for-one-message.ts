@@ -4,7 +4,7 @@ import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
-import { generateText } from '@/lib/ai-service';
+import { generateText, generationContext } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import categories from '@/lib/modes';
 import generateModePrompt from '@/lib/prompt-generator';
@@ -40,12 +40,15 @@ export async function checkForOneMessage({
                     ...nonSystemMessages
                 ];
 
-                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, config.tiers[config.tier], {
-                    history: convoHistory,
-                    tools: modules,
-                    excludeTools: categories[category || '']?.modes?.[mode || '']?.excludedTools,
-                    requestId: `page-load-${threadId}`,
-                })).text;
+                const welcomeMessage = (await generationContext.run({ thread: { messages: convoHistory } }, () => generateText(
+                    systemPrompt,
+                    config.prompts.welcomeMessage,
+                    config.tiers[config.tier],
+                    modules,
+                    categories[category || '']?.modes?.[mode || '']?.excludedTools,
+                    25,
+                    `page-load-${threadId}`,
+                ))).text;
 
                 const updatedMessages: Message[] = [
                     ...nonSystemMessages,

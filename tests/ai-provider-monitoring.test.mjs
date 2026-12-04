@@ -30,11 +30,12 @@ const hooks = registerHooks({
         return nextResolve(specifier, context);
     },
 });
-const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, runWithGenerationContext, streamText } = await import('../src/lib/ai-service.ts');
+const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, generationContext, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
+const { default: config } = await import('@/lib/ai.config');
 const { queries } = await import('@/db');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -201,23 +202,23 @@ test('HTML generators pass the current tutor history without saving the request 
 
     try {
         for (const generate of [generateMindMap, generateWebpage]) {
-            assert.equal(await runWithGenerationContext({ threadId: 'example-thread', email: 'owner@example.invalid', conversationHistory: history }, () => generate('example-thread', 'Use simple examples')), html);
-            assert.equal(selectedModel, 'anthropic/claude-haiku-4.5');
+            assert.equal(await generationContext.run({ threadId: 'example-thread', email: 'owner@example.invalid', conversationHistory: history }, () => generate('example-thread', 'Use simple examples')), html);
+            assert.equal(selectedModel, config.tiers[config.tier]);
             const call = model.doGenerateCalls.at(-1);
             assert.equal(call.temperature, 0.7);
-            assert.deepEqual(call.providerOptions.gateway.models, ['openai/gpt-5.3-codex']);
+            assert.equal(call.providerOptions?.gateway, undefined);
             assert.match(call.prompt[0].content, /Use simple examples/);
             assert.deepEqual(call.prompt.slice(1, 4).map(message => [message.role, message.content[0].text]), history.map(message => [message.role, message.content]));
             assert.equal(call.prompt.at(-1).role, 'user');
             assert.match(call.prompt.at(-1).content[0].text, /^Now generate/);
         }
-        assert.equal(await runWithGenerationContext({ threadId: 'example-thread', email: 'owner@example.invalid' }, () => generateMindMap('example-thread')), html);
+        assert.equal(await generationContext.run({ threadId: 'example-thread', email: 'owner@example.invalid' }, () => generateMindMap('example-thread')), html);
         assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
     } finally {
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 
-    assert.equal(resolvedModels.length, resolvedCount);
+    assert.deepEqual(resolvedModels.slice(resolvedCount), Array(3).fill(config.tiers[config.tier]));
     assert.equal(history.length, 3);
     assert.deepEqual(savedContent, [
         ['example-thread', 'mind-map', html],
@@ -240,19 +241,16 @@ test('the text helper prefers live history and reads stored history when no live
     const context = { threadId: 'example-thread', email: 'owner@example.invalid' };
     const startsAt = queries.length;
     try {
-        await runWithGenerationContext({ ...context, conversationHistory: [{ role: 'user', content: 'Live student turn' }] },
-            () => generateText('System', 'Check this', 'mock-provider/mock-text', { maxSteps: 1 }));
+        await generationContext.run({ ...context, conversationHistory: [{ role: 'user', content: 'Live student turn' }] },
+            () => generateText('System', 'Check this', 'mock-provider/mock-text'));
         assert.equal(queries.length, startsAt);
         assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Live student turn');
 
-        await runWithGenerationContext(context, async () => {
-            await generateText('System', 'Check this', 'mock-provider/mock-text', { maxSteps: 1 });
-            await generateText('System', 'Check the next line', 'mock-provider/mock-text', { maxSteps: 1 });
-        });
+        await generationContext.run(context, () => generateText('System', 'Check this', 'mock-provider/mock-text'));
         assert.equal(queries.length, startsAt + 1);
         assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
 
-        await Promise.all(['Thread A', 'Thread B'].map(label => runWithGenerationContext({
+        await Promise.all(['Thread A', 'Thread B'].map(label => generationContext.run({
             thread: { messages: [{ role: 'user', content: label }] },
         }, async () => {
             await Promise.resolve();

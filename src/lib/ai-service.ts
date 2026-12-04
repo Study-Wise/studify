@@ -29,49 +29,27 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
     toolCallLog: ToolCallLogEntry[];
 }
 
-type GenerationContext = ToolContext | { thread: ThreadData | string };
+export const generationContext = new AsyncLocalStorage<ToolContext | { thread: ThreadData | string }>();
 
-const generationContext = new AsyncLocalStorage<{
-    context: GenerationContext;
-    history?: Promise<readonly ModelMessage[]>;
-}>();
-
-export function runWithGenerationContext<T>(context: GenerationContext, run: () => T): T {
-    return generationContext.run({ context }, run);
-}
-
-async function loadGenerationHistory(context: GenerationContext): Promise<readonly ModelMessage[]> {
-    if ('thread' in context) return parseThreadData(context.thread).messages;
-    if (context.conversationHistory) return context.conversationHistory;
-    const [thread] = await db.select({ thread: threadsTable.thread }).from(threadsTable).where(and(
-        eq(threadsTable.id, context.threadId),
-        eq(threadsTable.email, context.email),
-    ));
-    if (!thread) throw new Error('Thread not found');
-    return parseThreadData(thread.thread).messages;
-}
-
-async function resolveGenerationHistory(history?: readonly ModelMessage[], toolContext?: ToolContext): Promise<readonly ModelMessage[]> {
-    if (history) return history;
+async function resolveGenerationHistory(toolContext?: ToolContext): Promise<readonly ModelMessage[]> {
     const scope = generationContext.getStore();
-    if (scope) {
-        scope.history ??= loadGenerationHistory(scope.context);
-        const messages = await scope.history;
-        if (!messages.length) throw new Error('No messages found in thread');
-        return messages;
-    }
-    return toolContext ? loadGenerationHistory(toolContext) : [];
-}
+    const context = scope ?? toolContext;
+    if (!context) return [];
 
-interface TextGenerationOptions extends Pick<Parameters<typeof ai.generateText>[0], 'providerOptions' | 'temperature'> {
-    history?: readonly ModelMessage[];
-    tools?: ToolSet;
-    excludeTools?: readonly string[];
-    maxSteps?: number;
-    requestId?: string;
-    toolContext?: ToolContext;
-    files?: UploadedFile[];
-    useExactModel?: boolean;
+    let messages;
+    if ('thread' in context) messages = parseThreadData(context.thread).messages;
+    else if (context.conversationHistory) messages = context.conversationHistory;
+    else {
+        const [thread] = await db.select({ thread: threadsTable.thread }).from(threadsTable).where(and(
+            eq(threadsTable.id, context.threadId),
+            eq(threadsTable.email, context.email),
+        ));
+        if (!thread) throw new Error('Thread not found');
+        messages = parseThreadData(thread.thread).messages;
+    }
+
+    if (scope && !messages.length) throw new Error('No messages found in thread');
+    return messages;
 }
 
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
@@ -157,9 +135,14 @@ export async function generateText(
     systemPrompt: string,
     userPrompt: string,
     model: string,
-    options: TextGenerationOptions = {},
+    tools: ToolSet = {},
+    excludeTools?: readonly string[],
+    maxSteps: number = 25,
+    requestId: string = nanoid(),
+    toolContext?: ToolContext,
+    files: UploadedFile[] = [],
+    temperature?: number,
 ): Promise<AIGenerationResult> {
-    const { tools = {}, excludeTools, maxSteps = 25, requestId = nanoid(), toolContext, files = [] } = options;
 
     const resolvedTools = excludeTools
         ? Object.fromEntries(
@@ -167,8 +150,7 @@ export async function generateText(
         )
         : tools;
 
-    const chatHistory = await resolveGenerationHistory(options.history, toolContext);
-    const convoHistory = await withFiles(chatHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
+    const convoHistory = await withFiles((await resolveGenerationHistory(toolContext)).filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
         convoHistory.push({
@@ -177,7 +159,7 @@ export async function generateText(
         });
     }
 
-    const aiModel = options.useExactModel ? model : await resolveModel(model);
+    const aiModel = await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
@@ -188,9 +170,8 @@ export async function generateText(
             messages: convoHistory,
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
-            experimental_context: toolContext && { ...toolContext, conversationHistory: toolContext.conversationHistory ?? chatHistory },
-            providerOptions: options.providerOptions,
-            temperature: options.temperature,
+            experimental_context: toolContext,
+            temperature,
         });
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);
@@ -483,10 +464,9 @@ export async function generateObject<T>(
     userPrompt: string,
     model: string,
     schema: ZodSchema<T>,
-    options: { history?: readonly ModelMessage[]; requestId?: string } = {},
+    requestId: string = nanoid(),
 ): Promise<T> {
-    const { requestId = nanoid() } = options;
-    const convoHistory = (await resolveGenerationHistory(options.history)).filter(msg => msg.role !== 'system' && msg.content !== '');
+    const convoHistory = (await resolveGenerationHistory()).filter(msg => msg.role !== 'system' && msg.content !== '');
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
         convoHistory.push({
