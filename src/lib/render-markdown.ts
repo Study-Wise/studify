@@ -1,7 +1,7 @@
 import { fromHtml } from 'hast-util-from-html';
 import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
-import { Marked, type TokenizerAndRendererExtension } from 'marked';
+import { marked, type TokenizerAndRendererExtension } from 'marked';
 
 const math: TokenizerAndRendererExtension = {
     name: 'math',
@@ -19,7 +19,8 @@ const math: TokenizerAndRendererExtension = {
     },
 };
 
-const markdown = new Marked({ breaks: true, gfm: true, extensions: [math] });
+marked.setOptions({ breaks: true, gfm: true });
+marked.use({ extensions: [math] });
 
 const materialSchema: Schema = {
     ...defaultSchema,
@@ -44,7 +45,7 @@ const inlineSchema: Schema = {
 export function renderMarkdown(value: string, mode: 'material' | 'inline' = 'material'): string {
     return toHtml(sanitize(
         fromHtml(
-            markdown[`parse${mode === 'inline' ? 'Inline' : ''}`](value, { async: false }),
+            marked[`parse${mode === 'inline' ? 'Inline' : ''}`](value, { async: false }),
             { fragment: true },
         ),
         mode === 'inline' ? inlineSchema : materialSchema,
