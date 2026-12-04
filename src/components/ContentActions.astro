@@ -1,4 +1,5 @@
 ---
+import { GENERATION_RATE_LIMIT_MESSAGE } from '@/lib/user-errors';
 import { getThreadAccess } from '@/lib/auth/thread-access';
 
 import '@/styles/components/content-actions.scss';
@@ -30,7 +31,7 @@ const contentTypeName = contentType.replace(/-/g, ' ').replace(/\b\w/g, (c: stri
     )}
 </div>
 
-<script is:inline define:vars={{ contentType, contentTypeName, threadId, generateVerb, regenerateVerb }}>
+<script is:inline define:vars={{ contentType, contentTypeName, threadId, generateVerb, regenerateVerb, GENERATION_RATE_LIMIT_MESSAGE }}>
     const actionBtn = document.getElementById(`${contentType}-action-btn`);
 
     if (actionBtn) {
@@ -61,6 +62,8 @@ const contentTypeName = contentType.replace(/-/g, ' ').replace(/\b\w/g, (c: stri
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ threadId, userPrompt }),
                 });
+
+                if (response.status === 429) throw new Error(GENERATION_RATE_LIMIT_MESSAGE);
 
                 const data = response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : null;
 

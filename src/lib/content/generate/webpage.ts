@@ -1,10 +1,10 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-import { generateText, stepCountIs } from 'ai';
 
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
+import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import { parseThreadData } from '@/lib/threads';
@@ -54,31 +54,21 @@ You may remove or modify sections as you see fit based on relevance to the topic
 
 ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELSE BEFORE OR AFTER THE HTML.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
-    const result = await generateText({
-        model: 'anthropic/claude-haiku-4.5',
-        messages: [
-            {
-                role: 'system',
-                content: webpagePrompt
-            },
-            ...messages.filter(msg => msg.role !== 'system' && msg.content !== ''),
-            {
-                role: 'user',
-                content: 'Now generate the webpage based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.'
-            }
-        ],
-        tools: Object.fromEntries(
-            Object.entries(modules).filter(([key]) => !config.contentGenerationExcludeTools.includes(key))
-        ),
-        stopWhen: stepCountIs(5),
-        experimental_context: { threadId, email: threads[0].email },
-        temperature: 0.7,
-        providerOptions: {
-            gateway: {
-                models: ['openai/gpt-5.3-codex'],
-            } satisfies GatewayProviderOptions
-        }
-    });
+    const result = await generateText(
+        webpagePrompt,
+        'Now generate the webpage based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
+        messages,
+        'anthropic/claude-haiku-4.5',
+        modules,
+        config.contentGenerationExcludeTools,
+        5,
+        undefined,
+        threads[0].email ? { threadId, email: threads[0].email } : undefined,
+        [],
+        0.7,
+        { gateway: { models: ['openai/gpt-5.3-codex'] } satisfies GatewayProviderOptions },
+        true,
+    );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated webpage is empty');
 
