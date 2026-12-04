@@ -1,7 +1,7 @@
 import { nanoid } from 'nanoid';
 
 import { eq } from 'drizzle-orm';
-import { db } from '@/db/initialize';
+import db from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';

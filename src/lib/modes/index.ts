@@ -1,5 +1,4 @@
 import type { AvatarOptions } from '@/lib/avatar';
-import generateModePrompt from '@/lib/prompt-generator';
 import modeDefinitions from '@/lib/modes/definitions';
 
 export interface Mode {
@@ -21,7 +20,6 @@ export interface Mode {
     icon?: string;
     hook?: string;
     examplePrompts?: string[];
-    prompt?: Promise<string>;
     excludedTools?: string[];
     show?: boolean;
     desmos?: boolean;
@@ -40,8 +38,6 @@ export interface Category {
 
 for (const topicKey of Object.keys(modeDefinitions)) {
     for (const modeKey of Object.keys(modeDefinitions[topicKey].modes)) {
-        if (!modeDefinitions[topicKey].modes[modeKey].prompt) modeDefinitions[topicKey].modes[modeKey].prompt = Promise.resolve(generateModePrompt(modeDefinitions[topicKey].modes[modeKey], topicKey));
-
         modeDefinitions[topicKey].modes[modeKey].show ??= true;
 
         modeDefinitions[topicKey].modes[modeKey].examplePrompts ??= [

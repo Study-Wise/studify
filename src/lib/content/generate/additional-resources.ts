@@ -2,7 +2,7 @@ import Exa from 'exa-js';
 import { z } from 'zod';
 
 import { eq } from 'drizzle-orm';
-import { db } from '@/db/initialize';
+import db from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
 
 import { generateObject } from '@/lib/ai-service';

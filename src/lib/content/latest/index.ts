@@ -1,8 +1,7 @@
 import { eq, sql } from 'drizzle-orm';
-import { db } from '@/db/initialize';
+import db from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
 
-import { getContentTypesList } from '../get-types';
 import type { JSONValue } from '@/lib/threads';
 import type { FlashcardData } from '@/lib/content/latest/flashcards';
 import type { InfographicData } from '@/lib/content/latest/infographic';
@@ -30,7 +29,9 @@ function toCamelCase(str: string): string {
 }
 
 const CONTENT_TYPE_KEYS: Record<string, string> = Object.fromEntries(
-    getContentTypesList()
+    Object.keys(import.meta.glob('./**.ts'))
+        .map(filePath => filePath.match(/([^/]+)\.ts$/)?.[1])
+        .filter(type => type !== undefined)
         .filter(type => type !== 'index')
         .map(type => [type, `has${toCamelCase(type).charAt(0).toUpperCase()}${toCamelCase(type).slice(1)}`]),
 );

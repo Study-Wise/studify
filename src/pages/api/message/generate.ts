@@ -2,7 +2,7 @@ import { marked } from 'marked';
 import { nanoid } from 'nanoid';
 
 import { and, eq, type InferSelectModel } from 'drizzle-orm';
-import { db } from '@/db/initialize';
+import db from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';
@@ -18,7 +18,6 @@ import type { ToolContext } from '@/lib/tools';
 import { VendorError, getUserErrorMessage, THREAD_NOT_FOUND_MESSAGE } from '@/lib/user-errors';
 import isValidEmail from '@/lib/validation';
 import { getUserRole } from '@/lib/auth/admin';
-import { getGeneratedContentTypes } from '@/lib/content/latest';
 
 const MATH_CLOSERS: Record<string, string> = { '$$': '$$', '$': '$', '\\(': '\\)', '\\[': '\\]' };
 
@@ -121,19 +120,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             }
         }
 
-        let systemPrompt = await (modeObj.prompt || generateModePrompt(categories[config.defaults.category].modes[config.defaults.mode], config.defaults.category)) + `
-<thread-context>
-threadId: ${current_thread_id}
-category: ${category || config.defaults.category}
-mode: ${mode || config.defaults.mode}
-</thread-context>
-
-Use the above thread context when calling tools that require category or mode parameters. Content tools always operate on this thread automatically.
-
-IMPORTANT: When the user asks you to search, look up information, or use a tool, you MUST actually call the appropriate tool. Do NOT pretend or hallucinate that you used a tool—instead make the actual tool call and use the real results. If a tool call is available and relevant to the user's request, use it.
-`;
-
-        let convoHistory: Message[] = [{ role: 'system', content: systemPrompt }];
+        let convoHistory: Message[] = [];
 
         let userData: InferSelectModel<typeof threadsTable> | undefined = undefined;
         if (current_thread_id) {
@@ -162,7 +149,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                         typeof userData.thread === 'object' &&
                         'messages' in userData.thread &&
                         Array.isArray(userData.thread.messages)
-                    ) convoHistory = [{ role: 'system', content: systemPrompt }, ...parseThreadData(userData.thread).messages];
+                    ) convoHistory = parseThreadData(userData.thread).messages;
                     else console.warn(`⚠️ [${requestId}] No valid conversation history found in thread data, keeping system message only`);
                 }
                 else {
@@ -187,27 +174,9 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
             }
         }
 
-        if (userData) {
-            const uploadedFiles = userData.uploadedFiles || [];
-            if (uploadedFiles.length > 0) {
-                const fileList = uploadedFiles
-                    .map(f => {
-                        const header = `--- File: ${f.name} (${f.type}, ${f.size} bytes, uploaded ${f.uploadedAt ?? 'at an unknown time'}) ---`;
-                        return f.extractedText ? `${header}\n${f.extractedText}` : header;
-                    })
-                    .join('\n\n');
-                systemPrompt += `\n\n### Uploaded Files\nThe user has uploaded the following files to this conversation. Use this content to inform your responses. A file uploaded again, even under the same name, is a new version the student changed (the latest upload time is the newest), so read it fresh and do not decide you misread the earlier one:\n\n${fileList}`;
-            }
-        }
-
-        const generatedContentTypes = getGeneratedContentTypes(userData?.content);
-        if (generatedContentTypes.length > 0) systemPrompt += `
-
-### Already generated in this chat
-${generatedContentTypes.map(type => `- ${type}`).join('\n')}
-
-These materials already exist. Use 'open-content' to show an existing material when the student requests it. Do not regenerate it unless the student explicitly asks to replace or revise it.`;
-        convoHistory[0] = { role: 'system', content: systemPrompt };
+        const systemPrompt = await generateModePrompt(current_thread_id);
+        if (convoHistory[0]?.role === 'system') convoHistory[0] = { role: 'system', content: systemPrompt };
+        else convoHistory.unshift({ role: 'system', content: systemPrompt });
 
         if (role !== appConfig.adminRole) {
             if (convoHistory.filter(msg => msg.role === 'user').length + 1 > config.freeLimits.messagesPerThread) {

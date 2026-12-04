@@ -6,13 +6,12 @@ import { getUserRole } from '@/lib/auth/admin';
 import { isDev, getDevUser } from '@/lib/auth/dev';
 import { getUserDiscord } from '@/lib/auth/discord';
 import { getSafeReturnBackUrl } from '@/lib/auth/return-url';
-import { getContentTypesList } from '@/lib/content/get-types';
 
 const protectedRoutes = [
     /^\/[^/]+\/[^/]+\/chat\/.*/,
     // Material pages require sign-in even for public threads, like the chat page (#342).
     // Signed-in non-owners still get the read-only public view via checkThreadAccess.
-    new RegExp(`^/[^/]+/[^/]+/(${getContentTypesList().filter(type => type !== 'index').join('|')})/.*`),
+    new RegExp(`^/[^/]+/[^/]+/(${Object.keys(import.meta.glob('./lib/content/latest/**.ts')).map(filePath => filePath.match(/([^/]+)\.ts$/)?.[1]).filter(type => type !== 'index').join('|')})/.*`),
     /^\/settings.*/,
     /^\/admin.*/,
     /^\/user\/profile.*/,

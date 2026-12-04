@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { user as userTable } from '@/db/auth-schema';
-import { db } from '@/db/initialize';
+import db from '@/db/initialize';
 
 import type { UserDiscord } from '@/lib/auth/types';
 

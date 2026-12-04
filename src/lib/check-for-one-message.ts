@@ -1,12 +1,13 @@
 import { nanoid } from 'nanoid';
 
 import { eq } from 'drizzle-orm';
-import { db } from '@/db/initialize';
+import db from '@/db/initialize';
 import { threadsTable } from '@/db/schema';
 
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import categories from '@/lib/modes';
+import generateModePrompt from '@/lib/prompt-generator';
 import type { Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 
@@ -32,7 +33,7 @@ export async function checkForOneMessage({
             const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
             if (threads.length > 0) {
-                const systemPrompt = await (categories[category || '']?.modes?.[mode || '']?.prompt || Promise.resolve(''));
+                const systemPrompt = await generateModePrompt(threadId);
 
                 const convoHistory: Message[] = [
                     { role: 'system', content: systemPrompt },

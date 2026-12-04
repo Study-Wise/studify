@@ -2,10 +2,9 @@ import { tool } from 'ai';
 import { z } from 'zod';
 
 import { getToolContext } from '@/lib/tools';
-import { getContentTypesList } from '@/lib/content/get-types';
 import { getLatestContent } from '@/lib/content/latest';
 
-const [firstContentType, ...remainingContentTypes] = getContentTypesList();
+const [firstContentType, ...remainingContentTypes] = Object.keys(import.meta.glob('../content/latest/**.ts')).map(filePath => filePath.match(/([^/]+)\.ts$/)?.[1]).filter(type => type !== undefined);
 if (!firstContentType) throw new Error('No content types are available');
 const contentTypes: [string, ...string[]] = [firstContentType, ...remainingContentTypes];
 
