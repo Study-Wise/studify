@@ -43,9 +43,6 @@ const getContentTool = tool({
                 content: null
             };
         }
-        const threadId = toolContext.threadId;
-        const email = toolContext.email;
-
         try {
             const camel = type.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
             const pascalCase = camel.charAt(0).toUpperCase() + camel.slice(1);
@@ -66,8 +63,8 @@ const getContentTool = tool({
                     };
                 }
 
-                stage = `retrieving existing "${type}" for thread "${threadId}"`;
-                const existingContent = await getLatestFn(threadId, { email });
+                stage = `retrieving existing "${type}" for thread "${toolContext.threadId}"`;
+                const existingContent = await getLatestFn(toolContext.threadId, { email: toolContext.email });
 
                 if (
                     typeof existingContent === 'object' &&
@@ -97,16 +94,16 @@ const getContentTool = tool({
                 };
             }
 
-            stage = `generating "${type}" for thread "${threadId}"`;
+            stage = `generating "${type}" for thread "${toolContext.threadId}"`;
 
-            const [ownedThread] = await db.select({ id: threadsTable.id }).from(threadsTable).where(and(eq(threadsTable.id, threadId), eq(threadsTable.email, email)));
+            const [ownedThread] = await db.select({ id: threadsTable.id }).from(threadsTable).where(and(eq(threadsTable.id, toolContext.threadId), eq(threadsTable.email, toolContext.email)));
             if (!ownedThread) throw new Error('Thread not found');
-            const generatedContent = await generateFn(threadId, regenerate ? userPrompt : undefined);
+            const generatedContent = await generateFn(toolContext.threadId, regenerate ? userPrompt : undefined);
 
             if (generatedContent === null || generatedContent === undefined) {
                 return {
                     status: 'error',
-                    message: `Generation of "${type}" completed but returned empty content for thread "${threadId}". The thread may have no messages, or an upstream AI/API call may have returned nothing.`,
+                    message: `Generation of "${type}" completed but returned empty content for thread "${toolContext.threadId}". The thread may have no messages, or an upstream AI/API call may have returned nothing.`,
                     content: null
                 };
             }
