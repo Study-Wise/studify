@@ -5,17 +5,25 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { z } from 'zod';
 
+import { PgDialect } from 'drizzle-orm/pg-core';
+
 import { VendorError } from '../src/lib/user-errors.ts';
 
 const mocks = new Map([
-    ['@/db', 'export default { select() { return this; }, from() { return this; }, where() { return [{ category: "general", mode: "general" }]; } };'],
-    ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode" };'],
+    ['@/db', `export const queries = [];
+        let rows = [{ category: 'general', mode: 'general' }];
+        export function setThreadRows(value) { rows = value; }
+        export default { select(selection) { queries.push({ selection }); return this; }, from() { return this; }, where(where) {
+            queries.at(-1).where = where;
+            return rows;
+        } };`],
+    ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode", email: "email" };'],
     ['@/lib/content', 'export function buildContentSystemPrompt() { return "Example system prompt"; }'],
-    ['@/lib/content/latest', 'export function saveContent() { throw new Error("Unexpected save"); }'],
+    ['@/lib/content/latest', 'export const savedContent = []; export function saveContent(...args) { savedContent.push(args); }'],
     ['@/lib/content/uploaded-files-context', 'export function buildUploadedFilesContext() { return ""; }'],
     ['@/lib/models', 'export function resolveModel(model) { return model; }'],
     ['@/lib/threads', 'export function parseThreadData() { return { messages: [{ role: "user", content: "Example" }] }; }'],
-    ['@/lib/tools', 'export const modules = {};'],
+    ['@/lib/tools', 'export const modules = {}; export function getToolContext(options) { return options.experimental_context ?? null; }'],
     ['@/lib/uploadthing', 'export function uploadFile() { throw new Error("Unexpected upload"); }'],
 ]);
 const hooks = registerHooks({
@@ -29,6 +37,9 @@ const hooks = registerHooks({
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
+const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
+const { queries, setThreadRows } = await import('@/db');
+const { savedContent } = await import('@/lib/content/latest');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
 const { default: stepChecker } = await import('../src/lib/tools/step-checker.ts');
@@ -165,4 +176,44 @@ test('reports generation billing failures without sending sensitive context or c
     assert.match(JSON.stringify(ordinaryEnvelope), /private@example|confidential token/);
     assert.ok(ordinaryEnvelope[1].some(([header]) => header.type === 'attachment' && header.filename === 'example.txt'));
     await Sentry.close(1000);
+});
+
+test('content generation checks the thread owner before invoking a generator with its ID', async function () {
+    const html = '<!DOCTYPE html><html><body>Example material</body></html>';
+    const model = new MockLanguageModelV3({
+        async doGenerate() {
+            return {
+                content: [{ type: 'text', text: html }],
+                finishReason: { unified: 'stop' },
+                usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+            };
+        },
+    });
+    globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
+    const firstQuery = queries.length;
+    const options = { experimental_context: { threadId: 'example-thread', email: 'owner@example.invalid' } };
+    const input = { type: 'mind-map', regenerate: true, userPrompt: 'Use simple examples' };
+    const dialect = new PgDialect();
+    try {
+        setThreadRows([]);
+        const denied = await generateContentTool.execute(input, options);
+        assert.equal(denied.status, 'error');
+        assert.match(denied.message, /Thread not found/);
+        assert.equal(model.doGenerateCalls.length, 0);
+        assert.equal(queries.length, firstQuery + 1);
+        assert.deepEqual(queries[firstQuery].selection, { id: 'id' });
+        assert.deepEqual(dialect.sqlToQuery(queries[firstQuery].where).params, ['id', 'example-thread', 'email', 'owner@example.invalid']);
+
+        setThreadRows([{ id: 'example-thread', category: 'general', mode: 'general', email: 'owner@example.invalid' }]);
+        const result = await generateContentTool.execute(input, options);
+        assert.equal(result.status, 'success');
+        assert.equal(result.content, html);
+        assert.equal(model.doGenerateCalls.length, 1);
+        assert.match(model.doGenerateCalls[0].prompt[0].content, /Use simple examples/);
+        assert.equal(model.doGenerateCalls[0].prompt[1].content[0].text, 'Example');
+        assert.deepEqual(dialect.sqlToQuery(queries[firstQuery + 2].where).params, ['id', 'example-thread']);
+        assert.deepEqual(savedContent, [['example-thread', 'mind-map', html]]);
+    } finally {
+        delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+    }
 });
