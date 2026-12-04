@@ -44,7 +44,7 @@ const inlineSchema: Schema = {
 export function renderMarkdown(value: string, mode: 'material' | 'inline' = 'material'): string {
     return toHtml(sanitize(
         fromHtml(
-            mode === 'inline' ? markdown.parseInline(value, { async: false }) : markdown.parse(value, { async: false }),
+            markdown[`parse${mode === 'inline' ? 'Inline' : ''}`](value, { async: false }),
             { fragment: true },
         ),
         mode === 'inline' ? inlineSchema : materialSchema,
