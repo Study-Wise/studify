@@ -43,7 +43,8 @@ const getContentTool = tool({
                 content: null
             };
         }
-        const { threadId, email } = toolContext;
+        const threadId = toolContext.threadId;
+        const email = toolContext.email;
 
         try {
             const camel = type.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
