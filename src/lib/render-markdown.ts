@@ -40,8 +40,8 @@ const inlineSchema: Schema = {
 };
 
 const studentRenderer = new marked.Renderer();
-studentRenderer.html = function ({ text }) {
-    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+studentRenderer.html = function (token) {
+    return token.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 };
 
 marked.setOptions({ breaks: true, gfm: true });

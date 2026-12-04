@@ -89,9 +89,10 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
         }
         if (sendButton) sendButton.disabled = true;
 
+        let studentMessageContent;
         if (page === 'chat') {
             document.querySelector('.empty-state:only-child')?.remove();
-            await addMessage('user', userMessage);
+            studentMessageContent = await addMessage('user', userMessage);
         }
 
         setLoadingState(true);
@@ -224,6 +225,11 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                             try {
                                 const data = JSON.parse(e.slice(6));
 
+                                if (data.type === 'student-message') {
+                                    updateStudentMessage(studentMessageContent, data.html);
+                                    continue;
+                                }
+
                                 if (!messageDiv && (data.type === 'text' || (data.type === 'done' && data.generatedText))) {
                                     removeTypingIndicator();
                                     messageDiv = document.createElement('div');
@@ -354,6 +360,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
 
                     if (page === 'home' && data.id && category && mode) redirectToChat(data.id);
                     else if (page === 'chat') {
+                        updateStudentMessage(studentMessageContent, data.studentHtml);
                         const isNewChat = (id === 'new');
 
                         if (isNewChat && data.id && category && mode) window.location.href = `/${category}/${mode}/chat/${data.id}`;
@@ -554,6 +561,12 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
         }
     }
 
+    function updateStudentMessage(content, html) {
+        if (!content || typeof html !== 'string') return;
+        content.replaceChildren(...new window.DOMParser().parseFromString(html, 'text/html').body.childNodes);
+        void typesetMathJax([content]);
+    }
+
     async function addMessage(role, data) {
         if (role === 'assistant') {
             if (!data || typeof data !== 'object') {
@@ -663,6 +676,8 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 messageDiv.appendChild(messageContent);
                 chatMessages.appendChild(messageDiv);
                 chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
+
+                return messageContent;
 
             } catch (error) {
                 console.error('ERROR in createPlainMessage:', error);

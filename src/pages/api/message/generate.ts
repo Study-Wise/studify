@@ -237,6 +237,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
                 return new Response(
                     JSON.stringify({
                         generatedText: renderMarkdown(welcomeMessage),
+                        studentHtml: renderMarkdown(userPrompt, 'student'),
                         generatedTitle: true,
                         id: current_thread_id,
                     }),
@@ -294,6 +295,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(new ReadableStream({
             async start(controller) {
                 try {
+                    controller.enqueue(sendEvent({ type: 'student-message', html: renderMarkdown(userPrompt, 'student') }));
                     let streamedText = '';
                     const htmlThrottle: { lastAt: number; html: string | undefined } = { lastAt: 0, html: undefined };
                     for await (const part of streamResult.fullStream) {
