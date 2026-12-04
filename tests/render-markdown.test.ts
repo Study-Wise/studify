@@ -36,24 +36,12 @@ test('inline practice question formatting does not create block elements', () =>
     expect(html).toBe('Use <strong>two</strong> steps.');
 });
 
-test('student messages render Markdown but display unsupported pasted HTML literally', () => {
-    const pasted = '<span>Literal tag</span>';
-    const html = renderMarkdown('**Student note** and ' + pasted + '\n\n<div>Pasted block</div>', 'student');
-    const fragment = fromHtml(html, { fragment: true });
+test('student messages drop unsupported wrappers and keep readable text', () => {
+    const html = renderMarkdown('**Student note** and <span>extra context</span>\n\n<div>Pasted block</div>', 'student');
 
-    expect(html).toContain('<strong>Student note</strong>');
-    expect(html).not.toContain(pasted);
-    expect(html).not.toContain('<div>');
-    expect(fragment.children).toContainEqual(expect.objectContaining({
-        type: 'element',
-        tagName: 'p',
-        children: expect.arrayContaining([expect.objectContaining({ type: 'text', value: ' and ' + pasted })]),
-    }));
-    expect(fragment.children).toContainEqual(expect.objectContaining({
-        type: 'text',
-        value: expect.stringContaining('<div>Pasted block</div>'),
-    }));
-    expect(renderMarkdown(pasted)).toContain(pasted);
+    expect(html).toContain('<strong>Student note</strong> and extra context');
+    expect(html).toContain('<p>Pasted block</p>');
+    expect(html).not.toMatch(/<span>|<div>/);
 });
 
 test('student messages convert pasted emphasis to Markdown formatting and preserve code', () => {
@@ -89,12 +77,21 @@ test('student messages convert pasted emphasis to Markdown formatting and preser
     }));
 });
 
-test('student formatting tolerates quoted brackets and leaves oversized opening tags literal', () => {
-    const quoted = renderMarkdown('<b title="x > y">Hello</b>', 'student');
-    const oversized = renderMarkdown('<b title="' + 'x'.repeat(260) + '">Hello</b>', 'student');
+test('student HTML conversion preserves nested formatting, Markdown tables, tasks and math', () => {
+    const html = renderMarkdown([
+        '<p><b title="x > y">Hello</b> and <em>world</em></p>',
+        '',
+        '| A | B |\n| -- | -- |\n| C | D |',
+        '',
+        '- [x] Done',
+        '',
+        '$x_1 < 2$ and \\(x\\,y\\)',
+    ].join('\n'), 'student');
 
-    expect(quoted).toContain('<strong>Hello</strong>');
-    expect(oversized).not.toContain('<strong>Hello</strong>');
+    expect(html).toContain('<strong>Hello</strong> and <em>world</em>');
+    expect(html).toContain('<table>');
+    expect(html).toContain('<input checked disabled type="checkbox">');
+    expect(html).toContain('$x_1 &#x3C; 2$ and \\(x\\,y\\)');
 });
 
 test('only supported link schemes are kept', () => {

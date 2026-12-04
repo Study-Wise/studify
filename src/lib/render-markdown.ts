@@ -2,6 +2,12 @@ import { fromHtml } from 'hast-util-from-html';
 import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
 import { marked, type TokenizerAndRendererExtension } from 'marked';
+import TurndownService from 'turndown';
+import { gfm } from 'turndown-plugin-gfm';
+
+const mathPattern = /\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/;
+const startingMath = new RegExp('^(?:' + mathPattern.source + ')');
+const mathSegments = new RegExp('(' + mathPattern.source + ')', 'g');
 
 const math: TokenizerAndRendererExtension = {
     name: 'math',
@@ -11,7 +17,7 @@ const math: TokenizerAndRendererExtension = {
         return index === -1 ? undefined : index;
     },
     tokenizer(src) {
-        const match = /^(?:\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\])/.exec(src);
+        const match = startingMath.exec(src);
         return match ? { type: 'math', raw: match[0] } : undefined;
     },
     renderer(token) {
@@ -39,63 +45,41 @@ const inlineSchema: Schema = {
     tagNames: ['a', 'b', 'br', 'code', 'del', 'em', 'i', 'img', 'kbd', 'mark', 's', 'span', 'strong', 'sub', 'sup'],
 };
 
+const studentInputSchema: Schema = {
+    ...materialSchema,
+    strip: ['script', 'style', 'iframe', 'object', 'embed', 'template', 'noscript'],
+};
+
 const studentRenderer = new marked.Renderer();
 studentRenderer.html = function ({ text }) {
     return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 };
 
-const convertingStudentFormatting = new WeakSet<object>();
-
-const studentFormatting: TokenizerAndRendererExtension = {
-    name: 'studentFormatting',
-    level: 'inline',
-    start(src) {
-        if (this.lexer.options.renderer !== studentRenderer || convertingStudentFormatting.has(this.lexer)) return undefined;
-        const index = src.search(/<(?:strong|b|em|i|del|s)(?=[\s>])/i);
-        return index === -1 ? undefined : index;
-    },
-    tokenizer(src) {
-        if (this.lexer.options.renderer !== studentRenderer || convertingStudentFormatting.has(this.lexer)) return undefined;
-        const opening = /^<(strong|b|em|i|del|s)(?=[\s>])/i.exec(src);
-        if (!opening) return undefined;
-
-        let quote = '';
-        let openingEnd = -1;
-        const limit = Math.min(src.length, opening[0].length + 256);
-        for (let index = opening[0].length; index < limit; index++) {
-            const character = src[index];
-            if (quote) {
-                if (character === quote) quote = '';
-            }
-            else if (character === '"' || character === "'") quote = character;
-            else if (character === '>') {
-                openingEnd = index + 1;
-                break;
-            }
-            else if (character === '<' || character === '\n') break;
-        }
-        if (openingEnd < 0) return undefined;
-        const tag = opening[1].toLowerCase();
-        const closing = new RegExp('</' + tag + '\\s*>', 'i').exec(src.slice(openingEnd, openingEnd + 4096));
-        if (!closing?.index) return undefined;
-        const text = src.slice(openingEnd, openingEnd + closing.index);
-        if (text.includes('\n')) return undefined;
-
-        const type = tag === 'strong' || tag === 'b' ? 'strong' : tag === 'em' || tag === 'i' ? 'em' : 'del';
-        // Convert allowlisted formatting names to Markdown tokens; no source tag or attribute is rendered.
-        convertingStudentFormatting.add(this.lexer);
-        try {
-            return { type, raw: src.slice(0, openingEnd + closing.index + closing[0].length), text, tokens: this.lexer.inlineTokens(text) };
-        } finally {
-            convertingStudentFormatting.delete(this.lexer);
-        }
-    },
+const turndown = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' });
+turndown.use(gfm);
+turndown.escape = function (text) {
+    return text.split(mathSegments).map((part, index) => index % 2 ? part : TurndownService.prototype.escape(part)).join('');
 };
 
 marked.setOptions({ breaks: true, gfm: true });
-marked.use({ extensions: [math, studentFormatting] });
+marked.use({ extensions: [math] });
 
 export default function renderMarkdown(value: string, mode: 'material' | 'inline' | 'student' = 'material'): string {
+    if (mode === 'student') {
+        const tokens = marked.lexer(value);
+        // Ordinary Markdown, including code that demonstrates HTML, does not need conversion.
+        let containsHtml = false;
+        marked.walkTokens(tokens, token => {
+            if (token.type === 'html') containsHtml = true;
+        });
+        if (containsHtml) {
+            try {
+                value = turndown.turndown(toHtml(sanitize(fromHtml(marked.parser(tokens), { fragment: true }), studentInputSchema)));
+            } catch {
+                // The student renderer below treats raw HTML as text if conversion fails.
+            }
+        }
+    }
     return toHtml(sanitize(
         fromHtml(
             marked[`parse${mode === 'inline' ? 'Inline' : ''}`](value, {
