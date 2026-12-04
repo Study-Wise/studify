@@ -2,7 +2,7 @@ import type { GatewayProviderOptions } from '@ai-sdk/gateway';
 import { generateText, stepCountIs } from 'ai';
 
 import { eq } from 'drizzle-orm';
-import db from '@/db/initialize';
+import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
 import config from '@/lib/ai.config';

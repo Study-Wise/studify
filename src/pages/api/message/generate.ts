@@ -2,7 +2,7 @@ import { marked } from 'marked';
 import { nanoid } from 'nanoid';
 
 import { and, eq, type InferSelectModel } from 'drizzle-orm';
-import db from '@/db/initialize';
+import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';

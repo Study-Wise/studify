@@ -2,7 +2,7 @@
 
 import { eq } from 'drizzle-orm';
 import { account, user as userTable } from '@/db/auth-schema';
-import db from '@/db/initialize';
+import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
 import appConfig from '@/lib/app.config';
