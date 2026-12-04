@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { PgDialect } from 'drizzle-orm/pg-core';
 
+import config from '../src/lib/ai.config.ts';
 import { VendorError } from '../src/lib/user-errors.ts';
 
 const toolModule = new URL('../src/lib/tools.ts', import.meta.url).href;
@@ -44,7 +45,6 @@ const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts
 const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/threads.ts');
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
-const { default: config } = await import('@/lib/ai.config');
 const { queries, setThreadRows } = await import('@/db');
 const { getTutorToolHistory } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
