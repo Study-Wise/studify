@@ -44,18 +44,8 @@ const inlineSchema: Schema = {
     tagNames: ['a', 'b', 'br', 'code', 'del', 'em', 'i', 'img', 'kbd', 'mark', 's', 'span', 'strong', 'sub', 'sup'],
 };
 
-function sanitizeGeneratedHtml(html: string, schema = materialSchema): string {
-    return toHtml(sanitize(fromHtml(html, { fragment: true }), schema));
-}
-
-export function renderMarkdown(value: string): string {
-    return sanitizeGeneratedHtml(markdown.parse(value, { async: false }));
-}
-
-export function renderInlineMarkdown(value: string): string {
-    return sanitizeGeneratedHtml(markdown.parseInline(value, { async: false }), inlineSchema);
-}
-
-export function renderChatMarkdown(value: string): string {
-    return sanitizeGeneratedHtml(chatMarkdown.parse(value, { async: false }));
+export function renderMarkdown(value: string, mode: 'material' | 'inline' | 'chat' = 'material'): string {
+    const parser = mode === 'chat' ? chatMarkdown : markdown;
+    const html = mode === 'inline' ? parser.parseInline(value, { async: false }) : parser.parse(value, { async: false });
+    return toHtml(sanitize(fromHtml(html, { fragment: true }), mode === 'inline' ? inlineSchema : materialSchema));
 }

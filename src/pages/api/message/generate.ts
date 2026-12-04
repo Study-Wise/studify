@@ -11,7 +11,7 @@ import config from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
 import categories from '@/lib/modes';
 import generateModePrompt from '@/lib/prompt-generator';
-import { renderChatMarkdown } from '@/lib/render-markdown';
+import { renderMarkdown } from '@/lib/render-markdown';
 import { parseThreadData, type Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import type { ToolContext } from '@/lib/tools';
@@ -236,7 +236,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
                 return new Response(
                     JSON.stringify({
-                        generatedText: renderChatMarkdown(welcomeMessage),
+                        generatedText: renderMarkdown(welcomeMessage, 'chat'),
                         generatedTitle: true,
                         id: current_thread_id,
                     }),
@@ -307,7 +307,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
                                     if (!open && MATH_CLOSERS[match[0]]) open = match;
                                     else if (open && match[0] === MATH_CLOSERS[open[0]]) open = undefined;
                                 }
-                                htmlThrottle.html = renderChatMarkdown(open ? streamedText.slice(0, open.index) : streamedText);
+                                htmlThrottle.html = renderMarkdown(open ? streamedText.slice(0, open.index) : streamedText, 'chat');
                             }
                             controller.enqueue(sendEvent({ type: 'text', text: streamPart.text || '', html: htmlThrottle.html }));
                             htmlThrottle.html = undefined;
@@ -360,7 +360,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
                     controller.enqueue(sendEvent({
                         type: 'done',
                         id: current_thread_id,
-                        generatedText: renderChatMarkdown(fullText),
+                        generatedText: renderMarkdown(fullText, 'chat'),
                         toolCallLog: toolCallLog.length > 0 ? toolCallLog : undefined,
                         clientToolCalls: clientToolCalls.length > 0 ? clientToolCalls : undefined,
                     }));

@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
 import { fromHtml } from 'hast-util-from-html';
 
-import { renderChatMarkdown, renderInlineMarkdown, renderMarkdown } from '../src/lib/render-markdown';
+import { renderMarkdown } from '../src/lib/render-markdown';
 
 test('chat keeps formatting and math while treating literal tags as text', () => {
-    const html = renderChatMarkdown('**Example**\n\n<span>literal</span>\n\n$1 < 2$ and \\(x\\,y\\)');
+    const html = renderMarkdown('**Example**\n\n<span>literal</span>\n\n$1 < 2$ and \\(x\\,y\\)', 'chat');
     const paragraphs = fromHtml(html, { fragment: true }).children
         .filter(node => node.type === 'element' && node.tagName === 'p');
 
@@ -30,7 +30,7 @@ test('rendered materials keep only approved tags and attributes', () => {
 });
 
 test('inline practice question formatting does not create block elements', () => {
-    const html = renderInlineMarkdown('<div>Use **two** steps.</div>');
+    const html = renderMarkdown('<div>Use **two** steps.</div>', 'inline');
 
     expect(html).toBe('Use <strong>two</strong> steps.');
 });
