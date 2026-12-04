@@ -1,0 +1,63 @@
+<script>
+    const toggle = document.getElementById('subject-search-toggle');
+    const panel = document.getElementById('subject-search-panel');
+    const input = document.getElementById('subject-search-input');
+    const empty = document.getElementById('subjects-empty');
+    const chips = document.querySelectorAll<HTMLButtonElement>('.subject-search-panel__chip');
+
+    let activeCategory = '';
+
+    function applyFilters() {
+        const terms = (input instanceof HTMLInputElement ? input.value.trim().toLowerCase() : '').split(/\s+/).filter(Boolean);
+
+        document.querySelectorAll<HTMLElement>('.category-card').forEach(card => {
+            let visibleModes = 0;
+
+            card.querySelectorAll<HTMLElement>('.mode-card').forEach(mode => {
+                const matches = (!activeCategory || card.dataset.category === activeCategory) && terms.every(term => (mode.dataset.search ?? '').includes(term));
+                mode.hidden = !matches;
+                if (matches) visibleModes++;
+            });
+
+            card.hidden = visibleModes === 0;
+        });
+
+        if (empty) empty.hidden = !document.querySelector('.category-card:not([hidden])');
+        toggle?.toggleAttribute('data-filtering', terms.length > 0 || activeCategory !== '');
+    }
+
+    function setOpen(open: boolean) {
+        if (!panel || !toggle) return;
+        panel.hidden = !open;
+        toggle.setAttribute('aria-expanded', open.toString());
+        if (open) input?.focus();
+    }
+
+    toggle?.addEventListener('click', e => {
+        e.stopPropagation();
+        setOpen(!!panel?.hidden);
+    });
+
+    panel?.addEventListener('click', e => e.stopPropagation());
+
+    document.addEventListener('click', () => setOpen(false));
+
+    document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && panel && !panel.hidden) {
+            // Stop the search input from clearing itself natively, so the box keeps matching the active filter
+            e.preventDefault();
+            setOpen(false);
+            toggle?.focus();
+        }
+    });
+
+    input?.addEventListener('input', applyFilters);
+
+    chips.forEach(chip => {
+        chip.addEventListener('click', () => {
+            activeCategory = chip.dataset.filter ?? '';
+            chips.forEach(other => other.setAttribute('aria-pressed', (other === chip).toString()));
+            applyFilters();
+        });
+    });
+</script>

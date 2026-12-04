@@ -52,7 +52,7 @@ const contentTypeName = contentType.replace(/-/g, ' ').replace(/\b\w/g, (c: stri
             const timerLabel = actionBtn.lastElementChild;
             const timer = window.setInterval(() => {
                 const seconds = Math.floor((Date.now() - startedAt) / 1000);
-                timerLabel.textContent = `${loadingText} ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+                timerLabel.textContent = `${loadingText} ${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`;
             }, 1000);
 
             try {

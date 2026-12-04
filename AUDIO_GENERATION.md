@@ -49,7 +49,7 @@ window.ort.InferenceSession.create = async model => {
             try {
                 return await run(feeds);
             } catch (error) {
-                const limit = /inclusive range \[-\d+,(\d+)\]/.exec(error?.message ?? String(error));
+                const limit = /inclusive range \[-\d+,(\d+)\]/.exec(error?.message ?? error?.toString());
                 if (!limit) throw error;
                 const ids = BigInt64Array.from(Array.from(feeds.input.data).filter(id => id <= BigInt(limit[1])));
                 return run({ ...feeds, input: new window.ort.Tensor('int64', ids, [1, ids.length]), input_lengths: new window.ort.Tensor('int64', [ids.length]) });

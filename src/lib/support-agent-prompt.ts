@@ -47,7 +47,7 @@ export default function generateSupportAgentPrompt(name: string, role = 'a Suppo
         '{{subjects}}': subjects,
         '{{contentTypes}}': contentTypes.map(type => `- ${type}`).join('\n'),
         '{{pages}}': pages,
-        '{{threadsPerUser}}': String(aiConfig.freeLimits.threadsPerUser),
-        '{{messagesPerThread}}': String(aiConfig.freeLimits.messagesPerThread),
+        '{{threadsPerUser}}': aiConfig.freeLimits.threadsPerUser.toString(),
+        '{{messagesPerThread}}': aiConfig.freeLimits.messagesPerThread.toString(),
     }).reduce((template, [placeholder, value]) => template.replaceAll(placeholder, value), basePrompt);
 }

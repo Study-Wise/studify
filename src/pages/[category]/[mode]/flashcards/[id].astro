@@ -8,6 +8,7 @@ import { getLatestFlashcards, type FlashcardData } from '@/lib/content/latest/fl
 import ContentActions from '@/components/ContentActions.astro';
 import AccessDenied from '@/components/content/AccessDenied.astro';
 import Layout from '@/layouts/Layout.astro';
+import FlashcardsScript from '@/scripts/content/flashcards.astro';
 import '@/styles/pages/content/flashcards.scss';
 import '@/styles/pages/content/globals.scss';
 
@@ -64,7 +65,7 @@ const hasContent = !!(flashcardData !== null ? (typeof flashcardData !== 'string
                         </div>
                         <div class="flashcards__container">
                             {flashcardData.questions.map((card, index) => (
-                                <div class="flashcards__card" data-index={index} data-flipped="false">
+                                <div class="flashcards__card" data-index={index} data-current={index === 0} data-flipped={false}>
                                     <div class="flashcards__card-inner">
                                         <div class="flashcards__card-front">
                                             <div class="flashcards__card-label">Question</div>
@@ -105,80 +106,5 @@ const hasContent = !!(flashcardData !== null ? (typeof flashcardData !== 'string
             )}
         </>
     )}
+    <FlashcardsScript />
 </Layout>
-
-<script>
-    function initFlashcards() {
-        const deck = document.querySelector('.flashcards__deck');
-        if (!(deck instanceof window.HTMLElement)) return;
-
-        const flashcards = Array.from(deck.querySelectorAll('.flashcards__card')).filter((card): card is HTMLElement => card instanceof window.HTMLElement);
-
-        const prevBtn = deck.querySelector<HTMLButtonElement>('[data-action="prev"]');
-        const nextBtn = deck.querySelector<HTMLButtonElement>('[data-action="next"]');
-        const flipBtn = deck.querySelector<HTMLButtonElement>('[data-action="flip"]');
-        const currentSpan = deck.querySelector<HTMLElement>('.flashcards__current');
-
-        if (!(prevBtn instanceof window.HTMLButtonElement) || !(nextBtn instanceof window.HTMLButtonElement) || !(flipBtn instanceof window.HTMLButtonElement) || !(currentSpan instanceof window.HTMLElement)) return;
-
-        let currentIndex = 0;
-
-        function updateDisplay() {
-            flashcards.forEach((card, i) => {
-                card.style.display = i === currentIndex ? 'block' : 'none';
-                if (i !== currentIndex) card.dataset.flipped = 'false';
-            });
-            if (currentSpan) currentSpan.textContent = String(currentIndex + 1);
-            if (prevBtn) prevBtn.disabled = currentIndex === 0;
-            if (nextBtn) nextBtn.disabled = currentIndex === flashcards.length - 1;
-        }
-
-        function flipCurrent() {
-            const current = flashcards[currentIndex];
-            if (current) current.dataset.flipped = current.dataset.flipped === 'true' ? 'false' : 'true';
-        }
-
-        prevBtn?.addEventListener('click', () => {
-            if (currentIndex > 0) {
-                currentIndex--;
-                updateDisplay();
-            }
-        });
-
-        nextBtn?.addEventListener('click', () => {
-            if (currentIndex < flashcards.length - 1) {
-                currentIndex++;
-                updateDisplay();
-            }
-        });
-
-        flipBtn?.addEventListener('click', flipCurrent);
-
-        flashcards.forEach(card => card.addEventListener('click', () => card.dataset.flipped = card.dataset.flipped === 'true' ? 'false' : 'true'));
-
-        // Keyboard navigation
-        document.addEventListener('keydown', e => {
-            if (e.key === 'ArrowLeft' && currentIndex > 0) {
-                currentIndex--;
-                updateDisplay();
-            }
-            else if (e.key === 'ArrowRight' && currentIndex < flashcards.length - 1) {
-                currentIndex++;
-                updateDisplay();
-            }
-            else if (e.key === ' ' || e.key === 'Enter') {
-                // Let focused controls handle Enter/Space themselves (activating buttons and links)
-                if (e.target instanceof Element && e.target.closest('button, a, input, textarea, select')) return;
-                e.preventDefault();
-                flipCurrent();
-            }
-        });
-
-        updateDisplay();
-    }
-
-    initFlashcards();
-
-    // Re-initialize on Astro page transitions
-    document.addEventListener('astro:page-load', initFlashcards);
-</script>

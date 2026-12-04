@@ -26,15 +26,11 @@ let questionData = null;
 let parsedAnswer = null;
 
 try {
-    const results = await db.select().from(questionTable).where(eq(questionTable.id, id || ''));
-
-    if (results.length > 0) {
-        questionData = results[0];
-
-        const currentViewCount = parseInt(questionData.viewCount) || 0;
+    questionData = (await db.select().from(questionTable).where(eq(questionTable.id, id || '')))[0];
+    if (questionData) {
         await db.update(questionTable)
             .set({
-                viewCount: String(currentViewCount + 1),
+                viewCount: ((parseInt(questionData.viewCount) || 0) + 1).toString(),
                 updatedAt: new Date()
             })
             .where(eq(questionTable.id, id || ''));

@@ -77,7 +77,7 @@ const regenerateButtonId = `regenerate-${id}-btn`;
         const timerLabel = btn.lastElementChild;
         const timer = window.setInterval(() => {
             const seconds = Math.floor((Date.now() - startedAt) / 1000);
-            timerLabel.textContent = `${loadingText} ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+            timerLabel.textContent = `${loadingText} ${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`;
         }, 1000);
 
         // Generation can take a while, so let the user know the chat stays usable

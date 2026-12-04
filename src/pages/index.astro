@@ -5,6 +5,7 @@ import categories from '@/lib/modes';
 
 import CharacterImage from '@/components/CharacterImage.astro';
 import Layout from '@/layouts/Layout.astro';
+import IndexScript from '@/scripts/index.astro';
 import '@/styles/pages/index.scss';
 import '@/styles/components/selectable-questions.scss';
 
@@ -116,69 +117,5 @@ const visibleCategories = Object.entries(categories).filter(([_, category]) =>
             <p class="categories-grid__empty" id="subjects-empty" hidden>No subjects match your search.</p>
         </div>
     </section>
+    <IndexScript />
 </Layout>
-
-<script>
-    const toggle = document.getElementById('subject-search-toggle');
-    const panel = document.getElementById('subject-search-panel');
-    const input = document.getElementById('subject-search-input');
-    const empty = document.getElementById('subjects-empty');
-    const chips = Array.from(document.querySelectorAll<HTMLButtonElement>('.subject-search-panel__chip'));
-
-    let activeCategory = '';
-
-    function applyFilters() {
-        const terms = (input instanceof HTMLInputElement ? input.value.trim().toLowerCase() : '').split(/\s+/).filter(Boolean);
-
-        if (empty) empty.hidden = true;
-        for (const card of Array.from(document.querySelectorAll<HTMLElement>('.category-card'))) {
-            let visibleModes = 0;
-
-            for (const mode of card.querySelectorAll<HTMLElement>('.mode-card')) {
-                const matches = (!activeCategory || card.dataset.category === activeCategory) && terms.every(term => (mode.dataset.search ?? '').includes(term));
-                mode.hidden = !matches;
-                if (matches) visibleModes++;
-            }
-
-            card.hidden = visibleModes === 0;
-            if (empty && visibleModes > 0) empty.hidden = false;
-        }
-
-        toggle?.toggleAttribute('data-filtering', terms.length > 0 || activeCategory !== '');
-    }
-
-    function setOpen(open: boolean) {
-        if (!panel || !toggle) return;
-        panel.hidden = !open;
-        toggle.setAttribute('aria-expanded', String(open));
-        if (open) input?.focus();
-    }
-
-    toggle?.addEventListener('click', e => {
-        e.stopPropagation();
-        setOpen(!!panel?.hidden);
-    });
-
-    panel?.addEventListener('click', e => e.stopPropagation());
-
-    document.addEventListener('click', () => setOpen(false));
-
-    document.addEventListener('keydown', e => {
-        if (e.key === 'Escape' && panel && !panel.hidden) {
-            // Stop the search input from clearing itself natively, so the box keeps matching the active filter
-            e.preventDefault();
-            setOpen(false);
-            toggle?.focus();
-        }
-    });
-
-    input?.addEventListener('input', applyFilters);
-
-    for (const chip of chips) {
-        chip.addEventListener('click', () => {
-            activeCategory = chip.dataset.filter ?? '';
-            for (const other of chips) other.setAttribute('aria-pressed', String(other === chip));
-            applyFilters();
-        });
-    }
-</script>

@@ -407,11 +407,11 @@ const shareUrl = hasSavedThread ? new URL(`/${category}/${mode}/chat/${threadId}
                             const chunkForm = new window.FormData();
                             chunkForm.append('chunk', chunk);
                             chunkForm.append('uploadId', uploadId);
-                            chunkForm.append('chunkIndex', String(i));
-                            chunkForm.append('totalChunks', String(totalChunks));
+                            chunkForm.append('chunkIndex', i.toString());
+                            chunkForm.append('totalChunks', totalChunks.toString());
                             chunkForm.append('fileName', file.name);
                             chunkForm.append('fileType', file.type);
-                            chunkForm.append('fileSize', String(file.size));
+                            chunkForm.append('fileSize', file.size.toString());
                             chunkForm.append('threadId', activeThreadId);
 
                             const chunkRes = await fetch('/api/files/upload-chunk', {
