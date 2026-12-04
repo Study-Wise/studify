@@ -156,6 +156,40 @@ Never comment on an issue before the PR exists, other than replying to an assign
 10. **Check for a testing issue**: Only after the PR is merged, check whether a `testing` label issue (usually titled "Needs testing: ...") already covers the change, using `gh issue list --label testing --state all`. Never create a testing issue before the PR is merged. If one already exists, link it in your merge comment on the original issue. If none does, create one for each test needed: title it `Needs testing: <feature>`, add the `testing` label, say it handles the testing portion of the issue and link the PR, list what to check as a checklist (mention using a test account when the test changes or deletes data), and end with "Open a bug for anything that fails." Link related testing issues with "See also".
 11. **Post the merge comments**: Reply again on the assignment comment (step 6) and post the merge comment on the original issue (step 7), saying the PR is merged and linking the testing issue from step 10.
 
+### Pull request format
+
+- **Branch**: `fix/<issue number>-<short-description>`, from `main`.
+- **Title**: a plain sentence saying what the change does, starting with a verb, with no prefix and no period. For example: "Disable Delete Chat until the chat is saved".
+- **Description**: write it like this, following "Writing to the team" above for the greeting and sign-off.
+
+```markdown
+<greeting>
+
+I $verb$concerns issue #$issueNumber$status.
+
+## What changed
+
+- <one bullet per change, saying what someone would notice, then the file if it helps>
+
+## Checks
+
+- <what you ran and how it went, for example `npm run check`>
+- <what you did not test>
+
+<sign-off>
+```
+
+In the opening sentence, vary the wording:
+
+- `$verb`: fixed, completed, resolved, etc.
+- `$concerns`: " the issues raised in", " the concerns raised by the user in", etc., including the space before it. Not always needed.
+- `$issueNumber`: the issue number.
+- `$status`: ", and it's ready for review", ", and it's ready to be promoted", ", and it's mergeable", etc. Not always wanted or needed.
+
+GitHub only links the issue when a closing keyword (such as fixed or resolved) comes right before `#`, so if the sentence does not link it, add `Closes #$issueNumber` on its own line.
+
+For a bug, you can add a short "Problem" and "Cause" section before "What changed". If there is no issue, keep the opening sentence but say what you fixed instead of the issue number.
+
 ## Coding guidelines
 
 ### CRITICAL: Styling rules
