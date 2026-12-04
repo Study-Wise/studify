@@ -35,6 +35,18 @@ const CONTENT_TYPE_KEYS: Record<string, string> = Object.fromEntries(
         .map(type => [type, `has${toCamelCase(type).charAt(0).toUpperCase()}${toCamelCase(type).slice(1)}`]),
 );
 
+export function getGeneratedContentTypes(content: ThreadContent | null | undefined): string[] {
+    return Object.keys(CONTENT_TYPE_KEYS).filter(type => {
+        const value = content?.[toCamelCase(type)];
+        if (!value) return false;
+        if (typeof value !== 'object') return true;
+        if (type === 'infographic') return 'imageUrl' in value && typeof value.imageUrl === 'string' && !!value.imageUrl;
+        if (type === 'flashcards') return 'questions' in value && Array.isArray(value.questions) && value.questions.length > 0;
+        if (type === 'slideshow') return 'content' in value && typeof value.content === 'string' && !!value.content;
+        return Object.keys(value).length > 0;
+    });
+}
+
 export async function getThreadContentStatus(
     threadId: string,
     isAuthorized: boolean,
@@ -46,20 +58,7 @@ export async function getThreadContentStatus(
         try {
             const threads = await db.select({ content: threadsTable.content }).from(threadsTable).where(eq(threadsTable.id, threadId));
 
-            if (threads.length > 0) {
-                Object.entries(CONTENT_TYPE_KEYS).forEach(([type, statusKey]) => {
-                    const contentValue = (threads[0].content || {})[toCamelCase(type)];
-                    if (contentValue) {
-                        if (typeof contentValue === 'object' && contentValue !== null) {
-                            if (type === 'infographic') status[statusKey] = 'imageUrl' in contentValue && typeof contentValue.imageUrl === 'string' && !!contentValue.imageUrl;
-                            else if (type === 'flashcards') status[statusKey] = 'questions' in contentValue && Array.isArray(contentValue.questions) && contentValue.questions.length > 0;
-                            else if (type === 'slideshow') status[statusKey] = 'content' in contentValue && typeof contentValue.content === 'string' && !!contentValue.content;
-                            else status[statusKey] = Object.keys(contentValue).length > 0;
-                        }
-                        else status[statusKey] = !!contentValue;
-                    }
-                });
-            }
+            for (const type of getGeneratedContentTypes(threads[0]?.content)) status[CONTENT_TYPE_KEYS[type]] = true;
         } catch (error) {
             console.error('Error fetching thread content status:', error);
         }
