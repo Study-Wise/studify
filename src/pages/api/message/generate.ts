@@ -181,13 +181,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
         const visualFiles = (userData?.uploadedFiles ?? []).filter(file => file.type.startsWith('image/') || file.type === 'application/pdf');
 
-        const toolContext: ToolContext = { threadId: current_thread_id!, email: locals.user.email };
+        const studentTurn = { id: nanoid(), content: userPrompt };
+        convoHistory.push({ ...studentTurn, role: 'user' });
+        const toolContext: ToolContext = {
+            threadId: current_thread_id!,
+            email: locals.user.email,
+            studentTurn,
+        };
 
-        if (convoHistory.length === 1) {
+        // The first turn consists of the system prompt and the new student message.
+        if (convoHistory.length === 2) {
             const firstMessageState = { created: !thread_id, saved: false };
             try {
-                convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
-
                 const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
                 const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[tier || config.tier], tools, undefined, 25, requestId, toolContext, visualFiles)).text;
 
@@ -260,8 +265,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
                 throw error;
             }
         }
-
-        convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
 
         const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
         let streamResult: Awaited<ReturnType<typeof streamText>>;

@@ -5,6 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
+import { getCurrentTutorTurn } from '@/lib/threads';
 import { getToolContext } from '@/lib/tools';
 
 const validTypes: [string, ...string[]] = [
@@ -94,7 +95,7 @@ const getContentTool = tool({
 
             const [ownedThread] = await db.select({ id: threadsTable.id }).from(threadsTable).where(and(eq(threadsTable.id, toolContext.threadId), eq(threadsTable.email, toolContext.email)));
             if (!ownedThread) throw new Error('Thread not found');
-            const generatedContent = await generateFn(toolContext.threadId, regenerate ? userPrompt : undefined);
+            const generatedContent = await generateFn(toolContext.threadId, regenerate ? userPrompt : undefined, getCurrentTutorTurn(options.messages, toolContext.studentTurn));
 
             if (generatedContent === null || generatedContent === undefined) {
                 return {

@@ -1,4 +1,6 @@
-import type { Tool } from 'ai';
+import type { ModelMessage, Tool, ToolExecutionOptions } from 'ai';
+
+import { getContentHistory, getContentThread, getCurrentTutorTurn, type Message } from '@/lib/threads';
 
 export interface ToolModule {
     default: Tool & { ready?: boolean; label?: string };
@@ -7,15 +9,30 @@ export interface ToolModule {
 export interface ToolContext {
     threadId: string;
     email: string;
+    studentTurn?: Pick<Message, 'id' | 'content'>;
 }
 
-export function getToolContext<T>(options: { experimental_context?: T }): ToolContext | null {
+export function getToolContext(options: Pick<ToolExecutionOptions, 'experimental_context'>): ToolContext | null {
     if (
-        options.experimental_context && typeof options.experimental_context === 'object' &&
-        'threadId' in options.experimental_context && typeof options.experimental_context.threadId === 'string' && options.experimental_context.threadId &&
-        'email' in options.experimental_context && typeof options.experimental_context.email === 'string' && options.experimental_context.email
-    ) return { threadId: options.experimental_context.threadId, email: options.experimental_context.email };
-    return null;
+        !options.experimental_context || typeof options.experimental_context !== 'object' ||
+        !('threadId' in options.experimental_context) || typeof options.experimental_context.threadId !== 'string' || !options.experimental_context.threadId ||
+        !('email' in options.experimental_context) || typeof options.experimental_context.email !== 'string' || !options.experimental_context.email
+    ) return null;
+
+    const turn = 'studentTurn' in options.experimental_context ? options.experimental_context.studentTurn : undefined;
+    return {
+        threadId: options.experimental_context.threadId,
+        email: options.experimental_context.email,
+        studentTurn: turn && typeof turn === 'object' && 'content' in turn && typeof turn.content === 'string'
+            ? { content: turn.content, id: 'id' in turn && typeof turn.id === 'string' ? turn.id : undefined }
+            : undefined,
+    };
+}
+
+export async function getTutorToolHistory(options: Pick<ToolExecutionOptions, 'experimental_context' | 'messages'>): Promise<readonly ModelMessage[]> {
+    const context = getToolContext(options);
+    if (!context) return [];
+    return getContentHistory(await getContentThread(context.threadId, context.email), getCurrentTutorTurn(options.messages, context.studentTurn));
 }
 
 export const modules: Record<string, Tool> = {};

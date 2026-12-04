@@ -3,6 +3,7 @@ import { z } from 'zod';
 
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
+import { getTutorToolHistory } from '@/lib/tools';
 
 const levels: Record<1 | 2 | 3, string> = {
     1: 'a nudge: point the student toward where to look, without naming the method or any part of the answer',
@@ -17,12 +18,12 @@ const hintLadderTool = tool({
         studentWork: z.string().optional().describe('What the student has tried so far, if anything'),
         level: z.union([z.literal(1), z.literal(2), z.literal(3)]).describe('Which hint level to give: 1 (nudge), 2 (key idea) or 3 (first step)'),
     }),
-    execute: async ({ problem, studentWork, level }) => {
+    execute: async ({ problem, studentWork, level }, options) => {
         try {
             const { text } = await generateText(
                 `You are a tutor giving one hint to a student who is stuck. Give ${levels[level]}. Do NOT solve the problem or reveal the answer. Keep it to a few sentences and output only the hint.`,
                 `Problem: ${problem}${studentWork ? `\n\nWhat the student has tried: ${studentWork}` : ''}`,
-                [],
+                await getTutorToolHistory(options),
                 config.tiers[config.tier],
                 {},
                 undefined,
