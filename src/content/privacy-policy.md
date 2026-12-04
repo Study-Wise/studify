@@ -191,7 +191,7 @@ If you have questions, concerns, or requests regarding this Privacy Policy or ou
 
 - **Privacy requests:** [privacy@studywise.onl](mailto:privacy@studywise.onl)
 - **Support:** [support@studywise.onl](mailto:support@studywise.onl)
-- **Website:** [studywise.adarshrkumar.app](https://studywise.adarshrkumar.app)
+- **Website:** [Studify](/)
 
 ## 13. Regional Specific Rights
 
