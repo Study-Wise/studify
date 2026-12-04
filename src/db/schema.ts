@@ -4,6 +4,8 @@ import config from '@/lib/ai.config';
 import type { ThreadData, UploadedFile } from '@/lib/threads';
 import type { ThreadContent } from '@/lib/content/latest/index';
 
+import { generationQuotasTable } from './generation-quota-schema';
+
 const threadsTable = pgTable('threads', {
     id: text('id').primaryKey(),
     title: varchar({ length: 255 }).notNull(),
@@ -32,4 +34,4 @@ const questionTable = pgTable('questions', {
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 });
 
-export { threadsTable, questionTable };
+export { threadsTable, questionTable, generationQuotasTable };

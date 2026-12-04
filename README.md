@@ -88,6 +88,17 @@ All commands are run from the root of the project:
 | `npx drizzle-kit generate` | Generate migration files from schema changes |
 | `npx drizzle-kit migrate` | Run pending migrations |
 
+Before deploying generation quotas to an existing database, run
+[`src/db/migrations/manual/generation_quotas.sql`](src/db/migrations/manual/generation_quotas.sql)
+once. It only adds the quota table and assumes the authentication `user` table
+already exists. Databases initialized from the current schema already have it.
+Without the table, generation returns HTTP 503 rather than running unmetered.
+
+Chat and content generation share one budget per signed-in account: 12 requests
+per minute, 100 per UTC day, and 1,200 per UTC calendar month. These fixed-window
+limits apply to admitted API requests, including failed generation attempts. A
+request denied by a limit is not counted and returns HTTP 429 with `Retry-After`.
+
 ## Environment Variables
 
 Create a `.env` file in the root directory with the following variables:

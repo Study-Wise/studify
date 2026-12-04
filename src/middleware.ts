@@ -1,6 +1,9 @@
+import db from '@/db';
+
 import type { MiddlewareHandler } from 'astro';
 
 import { auth } from '@/lib/auth';
+import { checkGenerationQuota, isGenerationRequest } from '@/lib/generation-quota';
 import { SENTRY_TUNNEL_PATH } from '@/lib/sentry';
 import { getUserRole } from '@/lib/auth/admin';
 import { isDev, getDevUser } from '@/lib/auth/dev';
@@ -82,6 +85,13 @@ export const onRequest: MiddlewareHandler = async function onRequest(context, ne
     if (context.locals.user && authRoutes.some(route => route.test(context.url.pathname))) return context.redirect(getSafeReturnBackUrl(context.url.searchParams.get('returnBackUrl')));
 
     if (protectedRoutes.some(route => route.test(context.url.pathname)) && !context.locals.user) return context.redirect(`/user/sign-in?returnBackUrl=${encodeURIComponent(context.url.pathname + context.url.search)}`);
+
+    if (isGenerationRequest(context.request.method, context.routePattern)) {
+        if (!context.locals.user) return Response.json({ status: 'error', error: 'Authentication required' }, { status: 401 });
+
+        const rejection = await checkGenerationQuota(db, context.locals.user.id);
+        if (rejection) return rejection;
+    }
 
     return next();
 };
