@@ -32,7 +32,6 @@ const CREDIT_ALERT_TAG = 'ai_provider_credits';
 const CREDIT_ALERT_VALUE = 'exhausted';
 const CREDIT_ALERT_MESSAGE = 'AI provider credits exhausted';
 
-
 export function isProviderCreditError<T>(error: T): boolean {
     if (!error || typeof error !== 'object') return false;
 
