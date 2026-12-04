@@ -11,3 +11,5 @@ export function getUserErrorMessage<T>(error: T, action: string, requestId: stri
 }
 
 export const THREAD_NOT_FOUND_MESSAGE = "We couldn't find this chat. If it's a new chat, send a message first, then try again.";
+
+export const GENERATION_RATE_LIMIT_MESSAGE = 'There are too many generation requests from your network right now. Wait a moment, then try again.';

@@ -88,16 +88,32 @@ All commands are run from the root of the project:
 | `npx drizzle-kit generate` | Generate migration files from schema changes |
 | `npx drizzle-kit migrate` | Run pending migrations |
 
-Before deploying generation quotas to an existing database, run
-[`src/db/migrations/manual/generation_quotas.sql`](src/db/migrations/manual/generation_quotas.sql)
-once. It only adds the quota table and assumes the authentication `user` table
-already exists. Databases initialized from the current schema already have it.
-Without the table, generation returns HTTP 503 rather than running unmetered.
+### Rate-limit generation on Vercel
 
-Chat and content generation share one budget per signed-in account: 12 requests
-per minute, 100 per UTC day, and 1,200 per UTC calendar month. These fixed-window
-limits apply to admitted API requests, including failed generation attempts. A
-request denied by a limit is not counted and returns HTTP 429 with `Retry-After`.
+Use [Vercel Firewall rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
+as an edge guard for chat and content generation. It complements the existing
+application limits rather than adding an account quota or a database table.
+Vercel counts by the source IP it observes; Studify does not read forwarded IP
+headers or store IPs for this limit.
+
+In the Studify Vercel project, open **Firewall → Configure** and add a rule:
+
+| Setting | Value |
+| --- | --- |
+| Name | Generation requests by IP |
+| Method equals | `POST` |
+| Request Path matches expression | `^/api/[^/]+/generate/?$` |
+| Action | Rate Limit → Fixed Window |
+| Counting key | IP |
+| Initial threshold | 120 requests in 60 seconds |
+| Follow-up action | Log for rollout, then Default (429) |
+
+Use a single rule for all matching routes so the threshold covers the combined
+traffic from an IP. Check the Firewall traffic grouped by this rule in Log mode
+before enforcing: a school, campus, or library may share one public IP. Tune the
+threshold against normal peaks, then publish the 429 action. If legitimate
+users are blocked, return the rule to Log and adjust the threshold. The rule
+is project configuration and is **not enabled by merging or deploying this code**.
 
 ## Environment Variables
 

@@ -19,14 +19,12 @@
         "test:nopause:chrome:headed": "npx playwright test tests/browser.test.nopause.ts --headed --browser=chromium",
         "test:nopause:firefox:headed": "npx playwright test tests/browser.test.nopause.ts --headed --browser=firefox",
         "test:nopause:safari:headed": "npx playwright test tests/browser.test.nopause.ts --headed --browser=webkit",
-        "test:generation-quota": "playwright test tests/generation-quota.test.ts --reporter=line",
         "check": "eslint . --max-warnings 0 && stylelint \"./**/*.scss\" && astro check && astro build",
         "eslint:fix": "eslint --fix",
         "stylelint:fix": "stylelint \"./**/*.scss\" --fix"
     },
     "devDependencies": {
         "@astrojs/ts-plugin": "^1.10.6",
-        "@electric-sql/pglite": "^0.6.1",
         "@eslint/js": "^10.0.1",
         "@types/cheerio": "^0.22.35",
         "@types/crypto-js": "^4.2.2",
