@@ -1,7 +1,7 @@
 import { fromHtml } from 'hast-util-from-html';
 import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
-import { marked, type TokenizerAndRendererExtension } from 'marked';
+import { marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 
 const math: TokenizerAndRendererExtension = {
     name: 'math',
@@ -39,10 +39,9 @@ const inlineSchema: Schema = {
     tagNames: ['a', 'b', 'br', 'code', 'del', 'em', 'i', 'img', 'kbd', 'mark', 's', 'span', 'strong', 'sub', 'sup'],
 };
 
-const studentRenderer = new marked.Renderer();
-studentRenderer.html = function (token) {
-    return token.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-};
+const studentRenderer = Object.assign(new marked.Renderer(), {
+    html: (token: Tokens.HTML | Tokens.Tag) => token.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+});
 
 marked.setOptions({ breaks: true, gfm: true });
 marked.use({ extensions: [math] });
