@@ -1338,8 +1338,8 @@ const modeDefinitions: Record<string, Category> = {
         modes: {
             margo: {
                 show: false,
-                name: 'Margo Page',
-                description: 'Chat with Margo Page, our Support Lead, about the app, issues, and feedback',
+                name: 'Margo A. Page',
+                description: 'Chat with Margo A. Page, our Support Lead, about the app, issues, and feedback',
                 icon: '🎧',
                 hook: 'Get help from Margo!',
                 examplePrompts: [
@@ -1357,7 +1357,7 @@ const modeDefinitions: Record<string, Category> = {
                     'How do I change my settings?',
                 ],
                 character: {
-                    name: 'Margo Page',
+                    name: 'Margo A. Page',
                     role: teamMembers.margo?.role.split(' & ')
                         .map(role => `${role === 'Support Lead' ? 'the' : 'a'} ${role}`)
                         .join(' & '),
