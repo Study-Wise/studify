@@ -80,8 +80,7 @@ export default defineConfig({
             }
         }),
         sitemap({
-            filter: page =>
-                !['api', 'chat', 'user', ...contentTypes].some(type => page.includes(`/${type}/`)),
+            filter: page => !['api', 'chat', 'user', ...contentTypes].some(type => page.includes(`/${type}/`)),
             changefreq: 'weekly',
             priority: 0.7,
             lastmod: new Date(),
