@@ -17,7 +17,7 @@ import { CREDIT_ALERT_MESSAGE, CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE } from '@/li
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
 import type { ToolContext } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
-import { isProviderCreditError, VendorError } from '@/lib/user-errors';
+import { VendorError } from '@/lib/user-errors';
 
 export interface ClientToolCall extends Pick<ToolCallPart, 'toolName' | 'toolCallId'> {
     args: Record<string, string | number | boolean | undefined>;
@@ -29,6 +29,52 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
 }
 
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
+
+const creditCodes = new Set([
+    'insufficient_quota',
+    'insufficient_credits',
+    'credit_balance_too_low',
+    'billing_hard_limit_reached',
+    'quota_for_entity_exceeded',
+]);
+
+const creditMessage = /\b(?:insufficient credits|(?:no|not (?:have )?enough) (?:remaining )?credits|credit balance (?:is )?too low|(?:out of|ran out of) credits|(?:zero|0) credits (?:remaining|left))\b/i;
+
+export function isProviderCreditError<T>(error: T): boolean {
+    if (!error || typeof error !== 'object') return false;
+
+    const pending: object[] = [error];
+    const seen = new Set<object>();
+    while (pending.length > 0 && seen.size < 20) {
+        const details = pending.pop();
+        if (!details || seen.has(details)) continue;
+        seen.add(details);
+
+        const [statusCode, status, code, type, message, responseBody] = [
+            'statusCode', 'status', 'code', 'type', 'message', 'responseBody',
+        ].map((field): string | number | undefined => {
+            const value = Reflect.get(details, field);
+            if (typeof value === 'string' || typeof value === 'number') return value;
+        });
+        if ([statusCode, status].includes(402)) return true;
+        if ([code, type].some(value => typeof value === 'string' && creditCodes.has(value.toLowerCase()))) return true;
+        if (typeof message === 'string' && creditMessage.test(message)) return true;
+
+        for (const field of ['cause', 'lastError', 'data', 'error', 'response']) {
+            const nested = Reflect.get(details, field);
+            if (nested && typeof nested === 'object') pending.push(nested);
+        }
+        if (typeof responseBody === 'string' && responseBody.length <= 65536) {
+            try {
+                const response = JSON.parse(responseBody);
+                if (response && typeof response === 'object') pending.push(response);
+            } catch {
+                // A non-JSON upstream response has no structured quota codes.
+            }
+        }
+    }
+    return false;
+}
 
 export function reportProviderCreditError<T>(error: T): boolean {
     const client = Sentry.getClient();

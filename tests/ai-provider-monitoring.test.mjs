@@ -5,7 +5,7 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { z } from 'zod';
 
-import { isProviderCreditError, VendorError } from '../src/lib/user-errors.ts';
+import { VendorError } from '../src/lib/user-errors.ts';
 
 const mocks = new Map([
     ['@/db', 'export default { select() { return this; }, from() { return this; }, where() { return [{ category: "general", mode: "general" }]; } };'],
@@ -26,7 +26,7 @@ const hooks = registerHooks({
         return nextResolve(specifier, context);
     },
 });
-const { generateImage, generateObject, generateText, generateTitle, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
+const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
