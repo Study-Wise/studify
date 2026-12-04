@@ -20,6 +20,7 @@ import isValidEmail from '@/lib/validation';
 import { getUserRole } from '@/lib/auth/admin';
 
 const MATH_CLOSERS: Record<string, string> = { '$$': '$$', '$': '$', '\\(': '\\)', '\\[': '\\]' };
+const standaloneGenerationTools = new Set(['generate-content', 'generate-image', 'grade-explanation', 'hint-ladder', 'step-checker']);
 
 export const POST: APIRoute = async ({ request, locals }) => {
     const requestId = nanoid();
@@ -335,7 +336,11 @@ export const POST: APIRoute = async ({ request, locals }) => {
                     }
 
                     const [fullText, steps] = await Promise.all([streamResult.text, streamResult.steps]);
-                    const { clientToolCalls, toolCallLog } = extractToolData(steps);
+                    const { clientToolCalls, toolCallLog: completedToolCalls } = extractToolData(steps);
+                    const toolCallLog = completedToolCalls.map(entry => standaloneGenerationTools.has(entry.toolName)
+                        ? { ...entry, result: '' }
+                        : entry
+                    );
 
                     const assistantMessage: Message = { id: nanoid(), role: 'assistant', content: fullText };
                     if (toolCallLog.length > 0) assistantMessage.toolCallLog = toolCallLog;

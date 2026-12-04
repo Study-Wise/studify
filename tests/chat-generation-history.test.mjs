@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
-test('the chat passes only the in-progress student turn and retains existing tool logs', async function () {
+test('the chat passes only the in-progress student turn without saving raw generator output', async function () {
     const state = {
         messages: [
             { role: 'user', content: 'Let x be 4.' },
@@ -77,8 +77,7 @@ test('the chat passes only the in-progress student turn and retains existing too
         assert.equal(response.status, 200);
         const events = await response.text();
         assert.match(events, /"type":"done"/);
-        assert.match(events, /standalone working/);
-        assert.match(events, /standalone artifact/);
+        assert.doesNotMatch(events, /standalone working|standalone artifact/);
         assert.equal(state.toolContext.studentTurn.content, 'Check my next line.');
         assert.equal(state.toolContext.conversationHistory, undefined);
         const saved = state.saved[0].thread.messages;
@@ -87,7 +86,7 @@ test('the chat passes only the in-progress student turn and retains existing too
             'Let x be 4.', 'We can use x in the next step.', 'Check my next line.', 'The working is correct.',
         ]);
         assert.deepEqual(saved.at(-1).toolCallLog.map(entry => [entry.toolName, entry.result]), [
-            ['step-checker', 'standalone working'], ['generate-content', 'standalone artifact'], ['search', 'search output'],
+            ['step-checker', ''], ['generate-content', ''], ['search', 'search output'],
         ]);
     } finally {
         hooks.deregister();
