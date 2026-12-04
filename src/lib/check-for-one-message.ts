@@ -52,7 +52,7 @@ export async function checkForOneMessage({
                     threads[0].email ? {
                         threadId,
                         email: threads[0].email,
-                        conversationHistory: nonSystemMessages.map(({ role, content }) => ({ role, content })),
+                        studentTurn: nonSystemMessages[0]?.role === 'user' ? nonSystemMessages[0] : undefined,
                     } : undefined,
                 )).text;
 

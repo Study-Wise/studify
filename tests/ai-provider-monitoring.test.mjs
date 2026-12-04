@@ -5,20 +5,25 @@ import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 import { z } from 'zod';
 
+import { PgDialect } from 'drizzle-orm/pg-core';
+
 import { VendorError } from '../src/lib/user-errors.ts';
 
+const toolModule = new URL('../src/lib/tools.ts', import.meta.url).href;
 const mocks = new Map([
     ['@/db', `export const queries = [];
-        export default { select() { return this; }, from() { return this; }, where(where) {
-            queries.push(where);
-            return [{ category: 'general', mode: 'general', email: 'owner@example.invalid', thread: { messages: [{ role: 'user', content: 'Example' }] } }];
+        let rows = [{ id: 'example-thread', category: 'general', mode: 'general', email: 'owner@example.invalid', thread: { messages: [{ role: 'user', content: 'Example' }] } }];
+        export const setThreadRows = next => { rows = next; };
+        export default { select(selection) { return { from() { return this; }, where(where) {
+            queries.push({ selection, where });
+            return rows;
+        } };
         } };`],
     ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode", email: "email", thread: "thread" };'],
     ['@/lib/content', 'export function buildContentSystemPrompt() { return "Example system prompt"; }'],
     ['@/lib/content/latest', 'export const savedContent = []; export function saveContent(...args) { savedContent.push(args); }'],
     ['@/lib/content/uploaded-files-context', 'export function buildUploadedFilesContext() { return ""; }'],
     ['@/lib/models', 'export const resolvedModels = []; export function resolveModel(model) { resolvedModels.push(model); return model; }'],
-    ['@/lib/tools', 'export const modules = {}; export function getToolContext(options) { return options.experimental_context ?? null; }'],
     ['@/lib/uploadthing', 'export function uploadFile() { throw new Error("Unexpected upload"); }'],
 ]);
 const hooks = registerHooks({
@@ -28,6 +33,10 @@ const hooks = registerHooks({
         if (specifier.startsWith('@/')) return nextResolve(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
         return nextResolve(specifier, context);
     },
+    load(url, context, nextLoad) {
+        const loaded = nextLoad(url, context);
+        return url === toolModule ? { ...loaded, source: `import.meta.glob = () => ({});\n${loaded.source.toString()}` } : loaded;
+    },
 });
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
@@ -36,11 +45,13 @@ const { getContentHistory } = await import('../src/lib/threads.ts');
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { default: config } = await import('@/lib/ai.config');
-const { queries } = await import('@/db');
+const { queries, setThreadRows } = await import('@/db');
+const { getCurrentTutorTurn, getTutorToolHistory } = await import('@/lib/tools');
+const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
 const { default: stepChecker } = await import('../src/lib/tools/step-checker.ts');
-hooks.deregister();
+test.after(() => hooks.deregister());
 
 const thread = {
     id: 'example-thread',
@@ -149,8 +160,8 @@ test('reports generation billing failures without sending sensitive context or c
             await assert.rejects(generateTitle([], 'mock-provider/mock-text'), observed => observed === error);
             await assert.rejects(generateObject('Example system prompt', 'Example', [], 'mock-provider/mock-text', z.object({ title: z.string() })), observed => observed === error);
             assert.equal(await paraphraseQuestion('Example question', 'general', 'general'), 'Example question');
-            await assert.rejects(generateMindMap(thread), observed => observed instanceof VendorError && observed.cause === error);
-            await assert.rejects(generateWebpage(thread), observed => observed instanceof VendorError && observed.cause === error);
+            await assert.rejects(generateMindMap(thread.id), observed => observed instanceof VendorError && observed.cause === error);
+            await assert.rejects(generateWebpage(thread.id), observed => observed instanceof VendorError && observed.cause === error);
             const grading = await gradeExplanation.execute({ concept: 'Example', explanation: 'Example explanation' }, {});
             const hint = await hintLadder.execute({ problem: 'Example', level: 1 }, {});
             const step = await stepChecker.execute({ problem: 'Example', studentWork: 'Example work' }, {});
@@ -210,17 +221,20 @@ test('HTML generators pass the current tutor history without saving the request 
 
     try {
         for (const generate of [generateMindMap, generateWebpage]) {
-            assert.equal(await generate(thread, 'Use simple examples', history), html);
+            assert.equal(await generate(thread.id, 'Use simple examples', history), html);
             assert.equal(selectedModel, config.tiers[config.tier]);
             const call = model.doGenerateCalls.at(-1);
             assert.equal(call.temperature, 0.7);
             assert.equal(call.providerOptions?.gateway, undefined);
             assert.match(call.prompt[0].content, /Use simple examples/);
-            assert.deepEqual(call.prompt.slice(1, 4).map(message => [message.role, message.content[0].text]), history.map(message => [message.role, message.content]));
+            assert.deepEqual(call.prompt.slice(1, 5).map(message => [message.role, message.content[0].text]), [
+                ['user', 'Example'],
+                ...history.map(message => [message.role, message.content]),
+            ]);
             assert.equal(call.prompt.at(-1).role, 'user');
             assert.match(call.prompt.at(-1).content[0].text, /^Now generate/);
         }
-        assert.equal(await generateMindMap(thread), html);
+        assert.equal(await generateMindMap(thread.id), html);
         assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
     } finally {
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
@@ -235,11 +249,42 @@ test('HTML generators pass the current tutor history without saving the request 
     ]);
 });
 
-test('explicit live and stored histories remain isolated without extra database reads', async function () {
+test('only the current tutor turn is added to stored history', async function () {
+    const studentTurn = { id: 'new-turn', content: 'Live student turn' };
+    const options = {
+        experimental_context: { threadId: thread.id, email: thread.email, studentTurn },
+        messages: [
+            { role: 'assistant', content: 'Prior assistant text already stored' },
+            { role: 'user', content: studentTurn.content },
+            { role: 'assistant', content: [
+                { type: 'text', text: 'Tutor text from this turn' },
+                { type: 'tool-call', toolCallId: 'check', toolName: 'example', input: {} },
+            ] },
+            { role: 'tool', content: [{ type: 'tool-result', toolCallId: 'check', toolName: 'example', output: { type: 'text', value: 'Raw tool output' } }] },
+        ],
+    };
+    assert.deepEqual(getCurrentTutorTurn(options, studentTurn), [
+        { role: 'user', id: studentTurn.id, content: studentTurn.content },
+        { role: 'assistant', content: 'Tutor text from this turn' },
+    ]);
+    const startsAt = queries.length;
+    const history = await getTutorToolHistory(options);
+    assert.deepEqual(history, [
+        { role: 'user', content: 'Example' },
+        { role: 'user', content: studentTurn.content },
+        { role: 'assistant', content: 'Tutor text from this turn' },
+    ]);
+    assert.equal(queries.length, startsAt + 1);
+    assert.deepEqual(new PgDialect().sqlToQuery(queries[startsAt].where).params, ['id', thread.id, 'email', thread.email]);
+    const saved = { ...thread, thread: { messages: [{ role: 'user', ...studentTurn }] } };
+    assert.deepEqual(getContentHistory(saved, getCurrentTutorTurn(options, studentTurn)), history.slice(1));
+});
+
+test('content generation still verifies thread ownership before generating', async function () {
     const model = new MockLanguageModelV3({
         async doGenerate() {
             return {
-                content: [{ type: 'text', text: 'Checked' }],
+                content: [{ type: 'text', text: '<!DOCTYPE html><html><body>Example</body></html>' }],
                 finishReason: { unified: 'stop' },
                 usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
             };
@@ -247,23 +292,25 @@ test('explicit live and stored histories remain isolated without extra database 
     });
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     const startsAt = queries.length;
+    const options = { experimental_context: { threadId: thread.id, email: thread.email } };
     try {
-        await generateText('System', 'Check this', getContentHistory(thread, [{ role: 'user', content: 'Live student turn' }]), 'mock-provider/mock-text');
-        assert.equal(queries.length, startsAt);
-        assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Live student turn');
+        setThreadRows([]);
+        const result = await generateContentTool.execute({ type: 'mind-map', regenerate: true }, options);
+        assert.equal(result.status, 'error');
+        assert.match(result.message, /Thread not found/);
+        assert.equal(model.doGenerateCalls.length, 0);
+        assert.deepEqual(queries[startsAt].selection, { id: 'id' });
+        assert.deepEqual(new PgDialect().sqlToQuery(queries[startsAt].where).params, ['id', thread.id, 'email', thread.email]);
 
-        await generateText('System', 'Check this', getContentHistory(thread), 'mock-provider/mock-text');
-        assert.equal(queries.length, startsAt);
-        assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
-
-        await Promise.all(['Thread A', 'Thread B'].map(label =>
-            generateText('System', `Check ${label}`, [{ role: 'user', content: label }], 'mock-provider/mock-text')));
-        for (const label of ['Thread A', 'Thread B']) {
-            const call = model.doGenerateCalls.find(({ prompt }) => prompt.at(-1).content[0].text === `Check ${label}`);
-            assert.equal(call.prompt[1].content[0].text, label);
-        }
-        assert.equal(queries.length, startsAt);
+        setThreadRows([thread]);
+        const allowed = await generateContentTool.execute({ type: 'mind-map', regenerate: true }, options);
+        assert.equal(allowed.status, 'success');
+        assert.equal(model.doGenerateCalls.length, 1);
+        assert.equal(model.doGenerateCalls[0].prompt[1].content[0].text, 'Example');
+        assert.deepEqual(new PgDialect().sqlToQuery(queries[startsAt + 2].where).params, ['id', thread.id]);
+        assert.deepEqual(savedContent.at(-1), [thread.id, 'mind-map', allowed.content]);
     } finally {
+        setThreadRows([thread]);
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });

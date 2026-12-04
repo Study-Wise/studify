@@ -1,14 +1,14 @@
-import type { ModelMessage } from 'ai';
-
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { getContentHistory, type Thread } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateMindMap(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]) {
+export async function generateMindMap(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
+
     const mindMapPrompt =
 `${buildContentSystemPrompt('Mind Map', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
@@ -69,7 +69,7 @@ You may remove or modify sections as you see fit based on relevance to the topic
     const result = await generateText(
         mindMapPrompt,
         'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
-        getContentHistory(thread, liveHistory),
+        getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
         modules,
         config.contentGenerationExcludeTools,

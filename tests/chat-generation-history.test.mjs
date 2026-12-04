@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
 import { test } from 'node:test';
 
-test('tutor tools get the current conversation without persisting standalone output', async function () {
+test('the chat passes only the in-progress student turn without saving raw generator output', async function () {
     const state = {
         messages: [
             { role: 'user', content: 'Let x be 4.' },
@@ -78,11 +78,10 @@ test('tutor tools get the current conversation without persisting standalone out
         const events = await response.text();
         assert.match(events, /"type":"done"/);
         assert.doesNotMatch(events, /standalone working|standalone artifact/);
-        assert.deepEqual(state.toolContext.conversationHistory, [
-            ...state.messages,
-            { role: 'user', content: 'Check my next line.' },
-        ]);
+        assert.equal(state.toolContext.studentTurn.content, 'Check my next line.');
+        assert.equal(state.toolContext.conversationHistory, undefined);
         const saved = state.saved[0].thread.messages;
+        assert.equal(state.toolContext.studentTurn.id, saved[2].id);
         assert.deepEqual(saved.map(message => message.content), [
             'Let x be 4.', 'We can use x in the next step.', 'Check my next line.', 'The working is correct.',
         ]);

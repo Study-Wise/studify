@@ -1,7 +1,6 @@
 ---
-import { marked } from 'marked';
-
 import categories from '@/lib/modes';
+import renderMarkdown from '@/lib/render-markdown';
 import { getThreadByToken } from '@/lib/threads';
 import { getLatestPracticeQuestions } from '@/lib/content/latest/practice-questions';
 
@@ -11,8 +10,6 @@ import SelectableQuestions from '@/components/content/SelectableQuestions.astro'
 import Layout from '@/layouts/Layout.astro';
 import '@/styles/pages/content/globals.scss';
 import '@/styles/pages/content/practice-questions.scss';
-
-marked.setOptions({ breaks: true });
 
 const { category, mode, id } = Astro.params;
 
@@ -49,14 +46,14 @@ const practiceData = latestPracticeQuestions?.content;
                             <h4>Multiple Choice Questions</h4>
                             {practiceData.multipleChoice.map((item, index) => (
                                 <>
-                                    <p><strong>Question {index + 1}:</strong> <span set:html={marked.parseInline(item.question)} /></p>
+                                    <p><strong>Question {index + 1}:</strong> <span set:html={renderMarkdown(item.question, 'inline')} /></p>
                                     <ol type="A">
-                                        {item.options.map(option => <li set:html={marked.parseInline(option)} />)}
+                                        {item.options.map(option => <li set:html={renderMarkdown(option, 'inline')} />)}
                                     </ol>
                                     <details class="reveal">
                                         <summary>Reveal answer</summary>
                                         <p><em>Correct Answer: {String.fromCharCode(65 + item.correctIndex)}</em></p>
-                                        <p><em>Explanation:</em> <span set:html={marked.parseInline(item.explanation)} /></p>
+                                        <p><em>Explanation:</em> <span set:html={renderMarkdown(item.explanation, 'inline')} /></p>
                                     </details>
                                 </>
                             ))}
@@ -68,10 +65,10 @@ const practiceData = latestPracticeQuestions?.content;
                             <h4>Short Answer Questions</h4>
                             {practiceData.shortAnswer.map((item, index) => (
                                 <>
-                                    <p><strong>Question {index + 1}:</strong> <span set:html={marked.parseInline(item.question)} /></p>
+                                    <p><strong>Question {index + 1}:</strong> <span set:html={renderMarkdown(item.question, 'inline')} /></p>
                                     <details class="reveal">
                                         <summary>Reveal answer</summary>
-                                        <p><em>Sample Answer:</em> <span set:html={marked.parseInline(item.sampleAnswer)} /></p>
+                                        <p><em>Sample Answer:</em> <span set:html={renderMarkdown(item.sampleAnswer, 'inline')} /></p>
                                     </details>
                                 </>
                             ))}
@@ -83,7 +80,7 @@ const practiceData = latestPracticeQuestions?.content;
                             <h4>Problem-Solving Questions</h4>
                             {practiceData.problems.map((item, index) => (
                                 <>
-                                    <p><strong>Problem {index + 1}:</strong> <span set:html={marked.parseInline(item.problem)} /></p>
+                                    <p><strong>Problem {index + 1}:</strong> <span set:html={renderMarkdown(item.problem, 'inline')} /></p>
                                     <SelectableQuestions steps={item.steps} name={`problem-${index}`} />
                                 </>
                             ))}
@@ -109,17 +106,17 @@ const practiceData = latestPracticeQuestions?.content;
                             <h4>Challenge Questions</h4>
                             {practiceData.challenges.map((item, index) => (
                                 <>
-                                    <p><strong>Challenge {index + 1}:</strong> <span set:html={marked.parseInline(item.question)} /></p>
+                                    <p><strong>Challenge {index + 1}:</strong> <span set:html={renderMarkdown(item.question, 'inline')} /></p>
                                     <div class="reveals">
                                         <details class="reveal">
                                             <summary>Reveal {item.hints.length > 1 ? 'hints' : 'hint'}</summary>
                                             <ul>
-                                                {item.hints.map(hint => <li set:html={marked.parseInline(hint)} />)}
+                                                {item.hints.map(hint => <li set:html={renderMarkdown(hint, 'inline')} />)}
                                             </ul>
                                         </details>
                                         <details class="reveal">
                                             <summary>Reveal answer</summary>
-                                            <p><em>Solution Approach:</em> <span set:html={marked.parseInline(item.solutionApproach)} /></p>
+                                            <p><em>Solution Approach:</em> <span set:html={renderMarkdown(item.solutionApproach, 'inline')} /></p>
                                         </details>
                                     </div>
                                 </>

@@ -1,18 +1,18 @@
-import type { ModelMessage } from 'ai';
-
 import { generateImage, generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { getContentHistory, type Thread } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
 export async function generateInfographic(
-    thread: Thread,
+    threadId: string,
     userPrompt?: string,
-    liveHistory?: readonly ModelMessage[],
+    currentTurn?: readonly Message[],
     model?: string,
 ) {
+    const thread = await getContentThread(threadId);
+
     model ??= config.tiers[config.tier];
 
     const systemPrompt =
@@ -31,7 +31,7 @@ You may remove or modify elements as you see fit based on relevance to the topic
     const descriptionResult = await generateText(
         systemPrompt,
         'Now generate the infographic description based on the above conversation. Output ONLY the visual description for the infographic. Do not include any explanations, commentary, or conversation - just the infographic description.',
-        getContentHistory(thread, liveHistory),
+        getContentHistory(thread, currentTurn),
         model,
         {},
         config.contentGenerationExcludeTools,
