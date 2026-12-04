@@ -434,6 +434,23 @@ export async function generateImage(prompt: string, threadId: string) {
     try {
         image = (await ai.generateImage({ model: config.image.model, prompt, size: config.image.size })).image;
     } catch (error) {
+        const client = Sentry.getClient();
+        if (client && isProviderCreditError(error)) {
+            // Use a prebuilt event so request scope, provider errors, traces and attachments are never copied.
+            const { environment, release } = client.getOptions();
+            client.sendEvent({
+                type: undefined,
+                event_id: randomUUID().replaceAll('-', ''),
+                timestamp: Date.now() / 1000,
+                platform: 'node',
+                environment: environment ?? 'production',
+                release,
+                message: CREDIT_ALERT_MESSAGE,
+                level: 'error',
+                tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
+                fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
+            });
+        }
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
 

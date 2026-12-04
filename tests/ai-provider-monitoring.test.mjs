@@ -30,7 +30,7 @@ test('only identifies billing-specific SDK errors as credit exhaustion', functio
     assert.equal(isProviderCreditError({ statusCode: 500, responseBody: 'not JSON' }), false);
 });
 
-test('reports only generateText billing failures without sending sensitive context', async function () {
+test('reports text and image generation billing failures without sending sensitive context', async function () {
     const envelopes = [];
     Sentry.init({
         dsn: 'https://examplekey@example.invalid/1',
@@ -62,6 +62,7 @@ test('reports only generateText billing failures without sending sensitive conte
         Sentry.captureMessage('Ordinary synthetic event');
 
         let textFailure = error;
+        let imageFailure = error;
         const model = new MockLanguageModelV3({
             async doGenerate() {
                 throw textFailure;
@@ -72,7 +73,7 @@ test('reports only generateText billing failures without sending sensitive conte
         });
         const imageModel = new MockImageModelV3({
             async doGenerate() {
-                throw error;
+                throw imageFailure;
             },
         });
         const unavailableModel = new MockLanguageModelV3({
@@ -94,7 +95,13 @@ test('reports only generateText billing failures without sending sensitive conte
         circular.cause = circular;
 
         try {
-            await assert.rejects(generateImage('Example', 'example-thread'), observed => observed instanceof VendorError && observed.cause === error && observed.vendor === 'Vercel AI Gateway');
+            for (const failure of [error, rateLimit]) {
+                imageFailure = failure;
+                await assert.rejects(
+                    generateImage('Example', 'example-thread'),
+                    observed => observed instanceof VendorError && observed.cause === failure && observed.vendor === 'Vercel AI Gateway',
+                );
+            }
             for (const modelId of ['mock-stream', 'unavailable']) {
                 const stream = await streamText('Example system prompt', 'Example', [], modelId);
                 const errors = [];
@@ -115,14 +122,14 @@ test('reports only generateText billing failures without sending sensitive conte
     await Sentry.flush(1000);
 
     const creditEnvelopes = envelopes.filter(([, items]) => items.some(([header, event]) => header.type === 'event' && event.message === 'AI provider credits exhausted'));
-    assert.equal(creditEnvelopes.length, 2);
+    assert.equal(creditEnvelopes.length, 3);
     for (const envelope of creditEnvelopes) {
         assert.doesNotMatch(JSON.stringify(envelope), /confidential|private@example/);
         assert.equal(envelope[0].trace, undefined);
         assert.deepEqual(envelope[1].map(([header]) => header.type), ['event']);
     }
     const events = creditEnvelopes.flatMap(([, items]) => items.filter(([header]) => header.type === 'event').map(([, event]) => event));
-    assert.equal(events.length, 2);
+    assert.equal(events.length, 3);
     for (const event of events) {
         assert.equal(event.message, 'AI provider credits exhausted');
         assert.deepEqual(event.tags, { ai_provider_credits: 'exhausted' });
