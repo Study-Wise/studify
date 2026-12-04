@@ -417,7 +417,7 @@ export async function generateImage(prompt: string, threadId: string) {
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
 
-    const uploadResult = await uploadFile(new File([Buffer.from(image.uint8Array)], `generated-image-${thread.category}-${thread.mode}-${Date.now()}.png`, { type: 'image/png' }));
+    const uploadResult = await uploadFile(new File([new Uint8Array(image.uint8Array)],`generated-image-${thread.category}-${thread.mode}-${Date.now()}.png`, { type: 'image/png' }));
 
     if (!uploadResult.data) throw new VendorError('UploadThing', 'Failed to upload image - No data in upload result');
 
