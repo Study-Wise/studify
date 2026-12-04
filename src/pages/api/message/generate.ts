@@ -196,11 +196,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
         const visualFiles = (userData?.uploadedFiles ?? []).filter(file => file.type.startsWith('image/') || file.type === 'application/pdf');
 
-        convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
+        const studentTurn = { id: nanoid(), content: userPrompt };
+        convoHistory.push({ ...studentTurn, role: 'user' });
         const toolContext: ToolContext = {
             threadId: current_thread_id!,
             email: locals.user.email,
-            conversationHistory: convoHistory.flatMap(({ role, content }) => role === 'system' ? [] : [{ role, content }]),
+            studentTurn,
         };
 
         // The first turn consists of the system prompt and the new student message.

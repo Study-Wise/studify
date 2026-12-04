@@ -76,6 +76,7 @@ if (container) classList.push('container');
             <>
                 <script is:inline>
                     window.MathJax = {
+                        loader: { load: ["ui/safe"] },
                         tex: {
                             inlineMath: [
                                 ["$", "$"],
@@ -90,6 +91,10 @@ if (container) classList.push('container');
                         },
                         svg: { fontCache: "global" },
                         options: {
+                            safeOptions: {
+                                allow: { URLs: "safe", classes: "none", cssIDs: "none", styles: "none" },
+                                safeProtocols: { http: true, https: true, file: false },
+                            },
                             skipHtmlTags: [
                                 "script",
                                 "noscript",
@@ -185,7 +190,7 @@ if (container) classList.push('container');
                         } catch (error) {
                             console.error('Error parsing/setting Desmos graph data:', error);
                             console.error('Problematic LaTeX string:', graph.getAttribute('latex'));
-                            graph.innerHTML = `<p><i>Error loading graph. Check console for details.</i><pre>${error}</pre></p>`;
+                            graph.textContent = 'Error loading graph. Check console for details.';
                         }
                     }
                     else {

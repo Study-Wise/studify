@@ -1,4 +1,3 @@
-import type { ModelMessage } from 'ai';
 import cheerio from 'cheerio';
 import CryptoJS from 'crypto-js';
 import fm from 'front-matter';
@@ -9,7 +8,7 @@ import { dirname, join } from 'path';
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { getContentHistory, type JSONValue, type Thread } from '@/lib/threads';
+import { getContentHistory, getContentThread, type JSONValue, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
@@ -24,7 +23,9 @@ const node_require = createRequire(import.meta.url);
 const marked = node_require('slideshow-generator/node_modules/marked');
 const jade = node_require('jade');
 
-export async function generateSlideshow(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]) {
+export async function generateSlideshow(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
+
     const slideshowPrompt =
 `${buildContentSystemPrompt('Slideshow', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
@@ -57,7 +58,7 @@ REMEMBER: Output ONLY the markdown content. No quizzes, no practice questions, n
     const result = await generateText(
         slideshowPrompt,
         'Now generate the markdown slideshow based on the above conversation. Output ONLY the raw markdown. Do not include any explanations, commentary, or conversation - just the slideshow markdown content.',
-        getContentHistory(thread, liveHistory),
+        getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,

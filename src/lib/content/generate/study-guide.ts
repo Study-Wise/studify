@@ -1,15 +1,15 @@
-import type { ModelMessage } from 'ai';
-
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import categories from '@/lib/modes';
-import { getContentHistory, type Thread } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import desmosSection from '@/lib/prompt-templates/desmos';
 
-export async function generateStudyGuide(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]) {
+export async function generateStudyGuide(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
+
     const desmosContent = categories[thread.category]?.modes?.[thread.mode]?.desmos === true ? `\n${desmosSection}\n` : '';
 
     const studyGuidePrompt =
@@ -60,7 +60,7 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
     const result = await generateText(
         studyGuidePrompt,
         'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
-        getContentHistory(thread, liveHistory),
+        getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
