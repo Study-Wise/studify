@@ -77,7 +77,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(
             JSON.stringify({
                 status: 'success',
-                content: await generateReferenceSheet(threads[0], userPrompt)
+                content: await generateReferenceSheet(threadId, userPrompt)
             }),
             {
                 status: 200,

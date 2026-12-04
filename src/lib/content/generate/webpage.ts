@@ -1,15 +1,16 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-import type { ModelMessage } from 'ai';
 
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { getContentHistory, type Thread } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateWebpage(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]) {
+export async function generateWebpage(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
+
     const webpagePrompt =
 `${buildContentSystemPrompt('Webpage', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
@@ -46,7 +47,7 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
     const result = await generateText(
         webpagePrompt,
         'Now generate the webpage based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
-        getContentHistory(thread, liveHistory),
+        getContentHistory(thread, currentTurn),
         'anthropic/claude-haiku-4.5',
         modules,
         config.contentGenerationExcludeTools,

@@ -77,7 +77,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(
             JSON.stringify({
                 status: 'success',
-                content: await generateMindMap(threads[0], userPrompt)
+                content: await generateMindMap(threadId, userPrompt)
             }),
             {
                 status: 200,

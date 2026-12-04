@@ -5,7 +5,7 @@ import { and, eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
-import { getToolContext } from '@/lib/tools';
+import { getCurrentTutorTurn, getToolContext } from '@/lib/tools';
 
 const validTypes: [string, ...string[]] = [
     'study-guide',
@@ -43,30 +43,24 @@ const getContentTool = tool({
                 content: null
             };
         }
-        const { threadId, email, conversationHistory } = toolContext;
-
         try {
             const camel = type.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
             const pascalCase = camel.charAt(0).toUpperCase() + camel.slice(1);
 
-            const special = specialCases[type] || {};
-            const latestFnName = special.latestFn || `getLatest${pascalCase}`;
-            const generateFnName = special.generateFn || `generate${pascalCase}`;
-
             if (!regenerate) {
                 stage = `loading retrieval module for "${type}"`;
-                const getLatestFn = (await import(`../content/latest/${type}.ts`))[latestFnName];
+                const getLatestFn = (await import(`../content/latest/${type}.ts`))[specialCases[type]?.latestFn || 'getLatest' + pascalCase];
 
                 if (typeof getLatestFn !== 'function') {
                     return {
                         status: 'error',
-                        message: `Internal error: retrieval function "${latestFnName}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
+                        message: `Internal error: retrieval function "${specialCases[type]?.latestFn || 'getLatest' + pascalCase}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
                         content: null
                     };
                 }
 
-                stage = `retrieving existing "${type}" for thread "${threadId}"`;
-                const existingContent = await getLatestFn(threadId, { email });
+                stage = `retrieving existing "${type}" for thread "${toolContext.threadId}"`;
+                const existingContent = await getLatestFn(toolContext.threadId, { email: toolContext.email });
 
                 if (
                     typeof existingContent === 'object' &&
@@ -86,26 +80,26 @@ const getContentTool = tool({
             }
 
             stage = `loading generation module for "${type}"`;
-            const generateFn = (await import(`../content/generate/${type}.ts`))[generateFnName];
+            const generateFn = (await import(`../content/generate/${type}.ts`))[specialCases[type]?.generateFn || 'generate' + pascalCase];
 
             if (typeof generateFn !== 'function') {
                 return {
                     status: 'error',
-                    message: `Internal error: generation function "${generateFnName}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
+                    message: `Internal error: generation function "${specialCases[type]?.generateFn || 'generate' + pascalCase}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
                     content: null
                 };
             }
 
-            stage = `generating "${type}" for thread "${threadId}"`;
+            stage = `generating "${type}" for thread "${toolContext.threadId}"`;
 
-            const [thread] = await db.select().from(threadsTable).where(and(eq(threadsTable.id, threadId), eq(threadsTable.email, email)));
-            if (!thread) throw new Error('Thread not found');
-            const generatedContent = await generateFn(thread, regenerate ? userPrompt : undefined, conversationHistory);
+            const [ownedThread] = await db.select({ id: threadsTable.id }).from(threadsTable).where(and(eq(threadsTable.id, toolContext.threadId), eq(threadsTable.email, toolContext.email)));
+            if (!ownedThread) throw new Error('Thread not found');
+            const generatedContent = await generateFn(toolContext.threadId, regenerate ? userPrompt : undefined, getCurrentTutorTurn(options, toolContext.studentTurn));
 
             if (generatedContent === null || generatedContent === undefined) {
                 return {
                     status: 'error',
-                    message: `Generation of "${type}" completed but returned empty content for thread "${threadId}". The thread may have no messages, or an upstream AI/API call may have returned nothing.`,
+                    message: `Generation of "${type}" completed but returned empty content for thread "${toolContext.threadId}". The thread may have no messages, or an upstream AI/API call may have returned nothing.`,
                     content: null
                 };
             }

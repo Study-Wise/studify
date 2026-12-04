@@ -1,13 +1,13 @@
-import type { ModelMessage } from 'ai';
-
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { getContentHistory, type Thread } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateSummary(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]) {
+export async function generateSummary(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
+
     const summaryPrompt =
 `${buildContentSystemPrompt('Chat Summary', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
@@ -35,7 +35,7 @@ REMEMBER: Output ONLY the Chat Summary in markdown format. No other content type
     const result = await generateText(
         summaryPrompt,
         'Now generate a comprehensive summary based on the above conversation. Include only what was actually said in it; do not solve or add anything that was not. Output ONLY the summary content in markdown format. Do not include any explanations, commentary, or conversation - just the summary.',
-        getContentHistory(thread, liveHistory),
+        getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
