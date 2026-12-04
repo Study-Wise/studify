@@ -90,11 +90,7 @@ All commands are run from the root of the project:
 
 ### Rate-limit generation on Vercel
 
-Use [Vercel Firewall rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting)
-as an edge guard for chat and content generation. It complements the existing
-application limits rather than adding an account quota or a database table.
-Vercel counts by the source IP it observes; Studify does not read forwarded IP
-headers or store IPs for this limit.
+Use [Vercel Firewall rate limiting](https://vercel.com/docs/vercel-firewall/vercel-waf/rate-limiting) as an edge guard for chat and content generation. It complements the existing application limits rather than adding an account quota or a database table. Vercel counts by the source IP it observes; Studify does not read forwarded IP headers or store IPs for this limit.
 
 In the Studify Vercel project, open **Firewall → Configure** and add a rule:
 
@@ -108,12 +104,7 @@ In the Studify Vercel project, open **Firewall → Configure** and add a rule:
 | Initial threshold | 120 requests in 60 seconds |
 | Follow-up action | Log for rollout, then Default (429) |
 
-Use a single rule for all matching routes so the threshold covers the combined
-traffic from an IP. Check the Firewall traffic grouped by this rule in Log mode
-before enforcing: a school, campus, or library may share one public IP. Tune the
-threshold against normal peaks, then publish the 429 action. If legitimate
-users are blocked, return the rule to Log and adjust the threshold. The rule
-is project configuration and is **not enabled by merging or deploying this code**.
+Use a single rule for all matching routes so the threshold covers the combined traffic from an IP. Check the Firewall traffic grouped by this rule in Log mode before enforcing: a school, campus, or library may share one public IP. Tune the threshold against normal peaks, then publish the 429 action. If legitimate users are blocked, return the rule to Log and adjust the threshold. The rule is project configuration and is **not enabled by merging or deploying this code**.
 
 ## Environment Variables
 
