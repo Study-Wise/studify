@@ -20,6 +20,7 @@ import isValidEmail from '@/lib/validation';
 import { getUserRole } from '@/lib/auth/admin';
 
 const MATH_CLOSERS: Record<string, string> = { '$$': '$$', '$': '$', '\\(': '\\)', '\\[': '\\]' };
+const standaloneGenerationTools = new Set(['generate-content', 'generate-image', 'grade-explanation', 'hint-ladder', 'step-checker']);
 
 marked.setOptions({ breaks: true, gfm: true });
 marked.use({
@@ -196,13 +197,17 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
         const visualFiles = (userData?.uploadedFiles ?? []).filter(file => file.type.startsWith('image/') || file.type === 'application/pdf');
 
-        const toolContext: ToolContext = { threadId: current_thread_id!, email: locals.user.email };
+        convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
+        const toolContext: ToolContext = {
+            threadId: current_thread_id!,
+            email: locals.user.email,
+            conversationHistory: convoHistory.flatMap(({ role, content }) => role === 'system' ? [] : [{ role, content }]),
+        };
 
-        if (convoHistory.length === 1) {
+        // The first turn consists of the system prompt and the new student message.
+        if (convoHistory.length === 2) {
             const firstMessageState = { created: !thread_id, saved: false };
             try {
-                convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
-
                 const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
                 const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[tier || config.tier], tools, undefined, 25, requestId, toolContext, visualFiles)).text;
 
@@ -275,8 +280,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             }
         }
 
-        convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
-
         const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
         let streamResult: Awaited<ReturnType<typeof streamText>>;
         try {
@@ -345,7 +348,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
                     }
 
                     const [fullText, steps] = await Promise.all([streamResult.text, streamResult.steps]);
-                    const { clientToolCalls, toolCallLog } = extractToolData(steps);
+                    const { clientToolCalls, toolCallLog: completedToolCalls } = extractToolData(steps);
+                    // Keep the activity indicators, not the standalone generation payloads.
+                    const toolCallLog = completedToolCalls.map(entry => standaloneGenerationTools.has(entry.toolName)
+                        ? { ...entry, result: '' }
+                        : entry
+                    );
 
                     const assistantMessage: Message = { id: nanoid(), role: 'assistant', content: fullText };
                     if (toolCallLog.length > 0) assistantMessage.toolCallLog = toolCallLog;

@@ -77,7 +77,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         return new Response(
             JSON.stringify({
                 status: 'success',
-                infographic: await generateInfographic(threadId, userPrompt)
+                infographic: await generateInfographic(threads[0], userPrompt)
             }),
             {
                 status: 200,

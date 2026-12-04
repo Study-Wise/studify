@@ -69,7 +69,7 @@ export function isProviderCreditError<T>(error: T): boolean {
     return false;
 }
 
-export function reportProviderCreditError<T>(error: T): boolean {
+function reportProviderCreditError<T>(error: T): boolean {
     const client = Sentry.getClient();
     if (!client || !isProviderCreditError(error)) return false;
 
@@ -112,14 +112,17 @@ async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): P
 export async function generateText(
     systemPrompt: string,
     userPrompt: string,
-    convoHistory: ModelMessage[],
+    history: readonly ModelMessage[],
     model: string,
     tools: ToolSet = {},
-    excludeTools?: string[],
+    excludeTools?: readonly string[],
     maxSteps: number = 25,
     requestId: string = nanoid(),
     toolContext?: ToolContext,
-    files: UploadedFile[] = []
+    files: UploadedFile[] = [],
+    temperature?: number,
+    providerOptions?: Parameters<typeof ai.generateText>[0]['providerOptions'],
+    useExactModel = false,
 ): Promise<AIGenerationResult> {
 
     const resolvedTools = excludeTools
@@ -128,7 +131,7 @@ export async function generateText(
         )
         : tools;
 
-    convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
+    const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
         convoHistory.push({
@@ -137,7 +140,7 @@ export async function generateText(
         });
     }
 
-    const aiModel = await resolveModel(model);
+    const aiModel = useExactModel ? model : await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
@@ -149,6 +152,8 @@ export async function generateText(
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolContext,
+            temperature,
+            providerOptions,
         });
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);
@@ -439,12 +444,12 @@ IMPORTANT: Only output the paraphrased question, nothing else. Do not add any ex
 export async function generateObject<T>(
     systemPrompt: string,
     userPrompt: string,
-    convoHistory: ModelMessage[],
+    history: readonly ModelMessage[],
     model: string,
     schema: ZodSchema<T>,
-    requestId: string = nanoid()
+    requestId: string = nanoid(),
 ): Promise<T> {
-    convoHistory = convoHistory.filter(msg => msg.role !== 'system' && msg.content !== '');
+    const convoHistory = history.filter(msg => msg.role !== 'system' && msg.content !== '');
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
         convoHistory.push({

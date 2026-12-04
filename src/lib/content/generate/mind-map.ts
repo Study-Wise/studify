@@ -1,29 +1,17 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-import { generateText, stepCountIs } from 'ai';
+import type { ModelMessage } from 'ai';
 
-import { eq } from 'drizzle-orm';
-import db from '@/db';
-import { threadsTable } from '@/db/schema';
-
-import { reportProviderCreditError } from '@/lib/ai-service';
+import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, type Thread } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateMindMap(threadId: string, userPrompt?: string) {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
+export async function generateMindMap(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]) {
     const mindMapPrompt =
-`${buildContentSystemPrompt('Mind Map', buildUploadedFilesContext(threads[0].uploadedFiles ?? []))}
+`${buildContentSystemPrompt('Mind Map', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 Create a comprehensive visual representation of the concepts, relationships, and key ideas discussed.
 
@@ -79,34 +67,21 @@ Output a complete HTML document (including <!DOCTYPE html>, <html>, <head>, and 
 
 You may remove or modify sections as you see fit based on relevance to the topic.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
-    const result = await generateText({
-        model: 'anthropic/claude-haiku-4.5',
-        messages: [
-            {
-                role: 'system',
-                content: mindMapPrompt
-            },
-            ...messages.filter(msg => msg.role !== 'system' && msg.content !== ''),
-            {
-                role: 'user',
-                content: 'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.'
-            }
-        ],
-        tools: Object.fromEntries(
-            Object.entries(modules).filter(([key]) => !config.contentGenerationExcludeTools.includes(key))
-        ),
-        stopWhen: stepCountIs(5),
-        experimental_context: { threadId, email: threads[0].email },
-        temperature: 0.7,
-        providerOptions: {
-            gateway: {
-                models: ['openai/gpt-5.3-codex'],
-            } satisfies GatewayProviderOptions
-        }
-    }).catch(error => {
-        reportProviderCreditError(error);
-        throw error;
-    });
+    const result = await generateText(
+        mindMapPrompt,
+        'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
+        getContentHistory(thread, liveHistory),
+        'anthropic/claude-haiku-4.5',
+        modules,
+        config.contentGenerationExcludeTools,
+        5,
+        undefined,
+        thread.email ? { threadId: thread.id, email: thread.email } : undefined,
+        [],
+        0.7,
+        { gateway: { models: ['openai/gpt-5.3-codex'] } satisfies GatewayProviderOptions },
+        true,
+    );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated mind map is empty');
 
@@ -117,7 +92,7 @@ You may remove or modify sections as you see fit based on relevance to the topic
 
     const content = result.text.substring(htmlStart, htmlEnd + 7);
 
-    await saveContent(threadId, 'mind-map', content);
+    await saveContent(thread.id, 'mind-map', content);
 
     return content;
 }
