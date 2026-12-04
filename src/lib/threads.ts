@@ -71,6 +71,27 @@ export function getContentHistory(thread: Thread, currentTurn: readonly Message[
     return history;
 }
 
+export function getCurrentTutorTurn(messages: readonly ModelMessage[] | undefined, studentTurn?: Pick<Message, 'id' | 'content'>): Message[] {
+    if (!studentTurn) return [];
+    const currentTurn: Message[] = [{ role: 'user', id: studentTurn.id, content: studentTurn.content }];
+    if (!messages) return currentTurn;
+    const start = messages.map(message => message.role === 'user' && (
+        typeof message.content === 'string'
+            ? message.content === studentTurn.content
+            : message.content.some(part => part.type === 'text' && part.text === studentTurn.content)
+    )).lastIndexOf(true);
+    if (start < 0) return currentTurn;
+
+    messages.slice(start + 1).forEach(message => {
+        if (message.role !== 'assistant') return;
+        const content = typeof message.content === 'string'
+            ? message.content
+            : message.content.flatMap(part => part.type === 'text' ? [part.text] : []).join('');
+        if (content) currentTurn.push({ role: 'assistant', content });
+    });
+    return currentTurn;
+}
+
 async function getMessages(id: string, isAuthorized?: boolean | null) {
     try {
         const dbResponse: Thread[] = await db.select().from(threadsTable).where(eq(threadsTable.id, id));
