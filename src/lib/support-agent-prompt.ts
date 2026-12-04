@@ -41,6 +41,18 @@ export default function generateSupportAgentPrompt(name: string, role = 'a Suppo
         '{{staffGreeting}}': ' casually (Hey, Heya, Hiya, Howdy, Yo, etc.), using a casual group name (guys, y\'all, gang, squad, etc.)',
         '{{staffSignOff}}': ' a short playful sign-off (todaloo, cheerio, ciao for now, catch you later, over and out, etc.) and',
         '{{additionalInformation}}\n\n': additionalInformation ? `${additionalInformation}\n\n` : '',
+        '{{hostedImages}}': name === 'Margo A. Page'
+            ? `Choose from the hosted images listed below.\n\n${[
+                'regular/regular-1.jpeg',
+                'regular/regular-2.jpeg',
+                'cozy/cozy-1.jpeg',
+                'cozy/cozy-2.jpeg',
+                '_hidden/cozy-3.jpeg',
+                'cozy/cozy-4.jpeg',
+                'playful/playful-1.jpeg',
+                'playful/playful-2.jpeg',
+            ].map(path => `- ${new URL(`/assets/people/${name.split(' ')[0].toLowerCase()}/${path}`, appConfig.siteUrl)}`).join('\n')}`
+            : '',
         '{{appName}}': appConfig.name,
         '{{formerAppName}}': appConfig.formerName,
         '{{creators}}': appConfig.creators,
