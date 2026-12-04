@@ -1,7 +1,7 @@
 import { fromHtml } from 'hast-util-from-html';
 import { defaultSchema, sanitize, type Schema } from 'hast-util-sanitize';
 import { toHtml } from 'hast-util-to-html';
-import { marked, type TokenizerAndRendererExtension } from 'marked';
+import { marked, type TokenizerAndRendererExtension, type Tokens } from 'marked';
 import TurndownService from 'turndown';
 import { gfm } from 'turndown-plugin-gfm';
 
@@ -50,10 +50,9 @@ const studentInputSchema: Schema = {
     strip: ['script', 'style', 'iframe', 'object', 'embed', 'template', 'noscript'],
 };
 
-const studentRenderer = new marked.Renderer();
-studentRenderer.html = function (token) {
-    return token.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-};
+const studentRenderer = Object.assign(new marked.Renderer(), {
+    html: (token: Tokens.HTML | Tokens.Tag) => token.text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+});
 
 const turndown = new TurndownService({ headingStyle: 'atx', codeBlockStyle: 'fenced' });
 turndown.use(gfm);
