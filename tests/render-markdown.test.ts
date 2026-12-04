@@ -36,8 +36,8 @@ test('inline practice question formatting does not create block elements', () =>
     expect(html).toBe('Use <strong>two</strong> steps.');
 });
 
-test('student messages render Markdown but display pasted HTML literally', () => {
-    const pasted = '<strong>Literal tag</strong>';
+test('student messages render Markdown but display unsupported pasted HTML literally', () => {
+    const pasted = '<span>Literal tag</span>';
     const html = renderMarkdown('**Student note** and ' + pasted + '\n\n<div>Pasted block</div>', 'student');
     const fragment = fromHtml(html, { fragment: true });
 
@@ -54,6 +54,47 @@ test('student messages render Markdown but display pasted HTML literally', () =>
         value: expect.stringContaining('<div>Pasted block</div>'),
     }));
     expect(renderMarkdown(pasted)).toContain(pasted);
+});
+
+test('student messages convert pasted emphasis to Markdown formatting and preserve code', () => {
+    const html = renderMarkdown([
+        '<strong class="clipboard">Hello</strong> and <i>world</i>.',
+        '',
+        '**Markdown** and ' + '\x60<strong>inline code</strong>\x60',
+        '',
+        '\x60\x60\x60html\n<strong>fenced code</strong>\n\x60\x60\x60',
+    ].join('\n'), 'student');
+
+    const fragment = fromHtml(html, { fragment: true });
+    expect(html).toContain('<strong>Hello</strong> and <em>world</em>.');
+    expect(html).toContain('<strong>Markdown</strong>');
+    expect(html).not.toContain('clipboard');
+    expect(fragment.children).toContainEqual(expect.objectContaining({
+        type: 'element',
+        tagName: 'p',
+        children: expect.arrayContaining([expect.objectContaining({
+            type: 'element',
+            tagName: 'code',
+            children: [expect.objectContaining({ type: 'text', value: '<strong>inline code</strong>' })],
+        })]),
+    }));
+    expect(fragment.children).toContainEqual(expect.objectContaining({
+        type: 'element',
+        tagName: 'pre',
+        children: [expect.objectContaining({
+            type: 'element',
+            tagName: 'code',
+            children: [expect.objectContaining({ type: 'text', value: '<strong>fenced code</strong>\n' })],
+        })],
+    }));
+});
+
+test('student formatting tolerates quoted brackets and leaves oversized opening tags literal', () => {
+    const quoted = renderMarkdown('<b title="x > y">Hello</b>', 'student');
+    const oversized = renderMarkdown('<b title="' + 'x'.repeat(260) + '">Hello</b>', 'student');
+
+    expect(quoted).toContain('<strong>Hello</strong>');
+    expect(oversized).not.toContain('<strong>Hello</strong>');
 });
 
 test('only supported link schemes are kept', () => {
