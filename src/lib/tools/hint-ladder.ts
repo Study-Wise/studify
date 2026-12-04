@@ -1,7 +1,6 @@
-import { tool } from 'ai';
+import { generateText, tool } from 'ai';
 import { z } from 'zod';
 
-import { generateProviderText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 
@@ -20,7 +19,7 @@ const hintLadderTool = tool({
     }),
     execute: async ({ problem, studentWork, level }) => {
         try {
-            const { text } = await generateProviderText({
+            const { text } = await generateText({
                 model: await resolveModel(config.tiers[config.tier]),
                 messages: [
                     {

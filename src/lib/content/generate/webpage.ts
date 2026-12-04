@@ -1,11 +1,10 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-import { stepCountIs } from 'ai';
+import { generateText, stepCountIs } from 'ai';
 
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
-import { generateProviderText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import { parseThreadData } from '@/lib/threads';
@@ -55,7 +54,7 @@ You may remove or modify sections as you see fit based on relevance to the topic
 
 ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELSE BEFORE OR AFTER THE HTML.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
-    const result = await generateProviderText({
+    const result = await generateText({
         model: 'anthropic/claude-haiku-4.5',
         messages: [
             {

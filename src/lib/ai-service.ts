@@ -30,38 +30,6 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
 
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
 
-function reportProviderCreditError<T>(error: T) {
-    if (!isProviderCreditError(error)) return false;
-    const client = Sentry.getClient();
-    if (!client) return true;
-
-    // Use a prebuilt event so request scope, provider errors, traces and attachments are never copied.
-    const { environment, release } = client.getOptions();
-    client.sendEvent({
-        type: undefined,
-        event_id: randomUUID().replaceAll('-', ''),
-        timestamp: Date.now() / 1000,
-        platform: 'node',
-        environment: environment ?? 'production',
-        release,
-        message: CREDIT_ALERT_MESSAGE,
-        level: 'error',
-        tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
-        fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
-    });
-    return true;
-}
-
-// Generators and tools that supply SDK-specific options can call this without adapting errors.
-export const generateProviderText: typeof ai.generateText = async function (options) {
-    try {
-        return await ai.generateText(options);
-    } catch (error) {
-        reportProviderCreditError(error);
-        throw error;
-    }
-};
-
 async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
     convoHistory.splice(convoHistory.length - 1, 0, ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
         role: 'user',
@@ -114,7 +82,7 @@ export async function generateText(
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
     try {
-        const result = await generateProviderText({
+        const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
@@ -229,6 +197,23 @@ export async function generateText(
             toolCallLog,
         };
     } catch (error) {
+        const client = Sentry.getClient();
+        if (client && isProviderCreditError(error)) {
+            // Send only the billing signal; do not copy request or provider context.
+            const { environment, release } = client.getOptions();
+            client.sendEvent({
+                type: undefined,
+                event_id: randomUUID().replaceAll('-', ''),
+                timestamp: Date.now() / 1000,
+                platform: 'node',
+                environment: environment ?? 'production',
+                release,
+                message: CREDIT_ALERT_MESSAGE,
+                level: 'error',
+                tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
+                fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
+            });
+        }
         console.error(`❌ [${requestId}] AI generation failed after ${Date.now() - aiStartTime}ms:`, error);
         console.error(`❌ [${requestId}] AI error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
@@ -272,9 +257,6 @@ export async function streamText(
         tools: resolvedTools,
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolContext,
-        onError: ({ error }) => {
-            if (!reportProviderCreditError(error)) console.error(error);
-        },
     });
 }
 
@@ -344,7 +326,7 @@ export async function generateTitle(convoHistory: ModelMessage[], model: string)
 
     try {
         const titleStartTime = Date.now();
-        const { text: generatedText } = await generateProviderText({
+        const { text: generatedText } = await ai.generateText({
             model: await resolveModel(model),
             system: 'You are a helpful assistant that generates concise, descriptive titles for conversations.',
             messages: [
@@ -375,7 +357,7 @@ export async function paraphraseQuestion(question: string, category: string, mod
 
     try {
         const paraphraseStartTime = Date.now();
-        const { text } = await generateProviderText({
+        const { text } = await ai.generateText({
             model: await resolveModel(config.tiers[config.tier]),
             system:
 `You are a helpful assistant that paraphrases student questions to make them clearer and more concise while preserving their original meaning. The question is in the context of ${category} - ${mode}.
@@ -427,7 +409,7 @@ export async function generateObject<T>(
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
-        const result = await generateProviderText({
+        const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
@@ -452,7 +434,6 @@ export async function generateImage(prompt: string, threadId: string) {
     try {
         image = (await ai.generateImage({ model: config.image.model, prompt, size: config.image.size })).image;
     } catch (error) {
-        reportProviderCreditError(error);
         throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
     }
 
