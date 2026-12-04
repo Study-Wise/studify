@@ -7,6 +7,7 @@ import { z } from 'zod';
 
 import { PgDialect } from 'drizzle-orm/pg-core';
 
+import config from '../src/lib/ai.config.ts';
 import { VendorError } from '../src/lib/user-errors.ts';
 
 const toolModule = new URL('../src/lib/tools.ts', import.meta.url).href;
@@ -221,10 +222,10 @@ test('HTML generators pass the current tutor history without saving the request 
     try {
         for (const generate of [generateMindMap, generateWebpage]) {
             assert.equal(await generate(thread.id, 'Use simple examples', history), html);
-            assert.equal(selectedModel, 'anthropic/claude-haiku-4.5');
+            assert.equal(selectedModel, config.tiers[config.tier]);
             const call = model.doGenerateCalls.at(-1);
             assert.equal(call.temperature, 0.7);
-            assert.deepEqual(call.providerOptions?.gateway, { models: ['openai/gpt-5.3-codex'] });
+            assert.equal(call.providerOptions?.gateway, undefined);
             assert.match(call.prompt[0].content, /Use simple examples/);
             assert.deepEqual(call.prompt.slice(1, 5).map(message => [message.role, message.content[0].text]), [
                 ['user', 'Example'],
@@ -239,7 +240,7 @@ test('HTML generators pass the current tutor history without saving the request 
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 
-    assert.deepEqual(resolvedModels.slice(resolvedCount), []);
+    assert.deepEqual(resolvedModels.slice(resolvedCount), Array(3).fill(config.tiers[config.tier]));
     assert.equal(history.length, 3);
     assert.deepEqual(savedContent, [
         ['example-thread', 'mind-map', html],
