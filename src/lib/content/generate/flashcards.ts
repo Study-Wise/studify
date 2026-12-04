@@ -1,4 +1,4 @@
-import { zodSchema } from 'ai';
+import { type ModelMessage, zodSchema } from 'ai';
 
 import { generateObject } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
@@ -8,7 +8,7 @@ import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import { flashcardSchema, type FlashcardData } from '@/lib/content/latest/flashcards';
 
-export async function generateFlashcards(thread: Thread, userPrompt?: string): Promise<FlashcardData> {
+export async function generateFlashcards(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]): Promise<FlashcardData> {
     const flashcardPrompt = `${buildContentSystemPrompt('Flashcards', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 The flashcards should help the student review and memorize key concepts, formulas, definitions, and problem-solving techniques.
@@ -21,7 +21,7 @@ ${JSON.stringify(zodSchema(flashcardSchema).jsonSchema)}${userPrompt ? `\n\nADDI
     const generated = await generateObject(
         flashcardPrompt,
         'Now generate the flashcards based on the above conversation. Return ONLY the structured flashcard data with the text summary and questions array. Do not include any explanations or commentary.',
-        getContentHistory(thread),
+        getContentHistory(thread, liveHistory),
         config.tiers[config.tier],
         flashcardSchema,
     );

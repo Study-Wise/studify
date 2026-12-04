@@ -43,7 +43,7 @@ const getContentTool = tool({
                 content: null
             };
         }
-        const { threadId, email } = toolContext;
+        const { threadId, email, conversationHistory } = toolContext;
 
         try {
             const camel = type.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
@@ -100,7 +100,7 @@ const getContentTool = tool({
 
             const [thread] = await db.select().from(threadsTable).where(and(eq(threadsTable.id, threadId), eq(threadsTable.email, email)));
             if (!thread) throw new Error('Thread not found');
-            const generatedContent = await generateFn(thread, regenerate ? userPrompt : undefined);
+            const generatedContent = await generateFn(thread, regenerate ? userPrompt : undefined, conversationHistory);
 
             if (generatedContent === null || generatedContent === undefined) {
                 return {

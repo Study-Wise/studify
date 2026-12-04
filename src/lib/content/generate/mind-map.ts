@@ -1,4 +1,5 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
+import type { ModelMessage } from 'ai';
 
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
@@ -8,7 +9,7 @@ import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateMindMap(thread: Thread, userPrompt?: string) {
+export async function generateMindMap(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]) {
     const mindMapPrompt =
 `${buildContentSystemPrompt('Mind Map', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
@@ -69,7 +70,7 @@ You may remove or modify sections as you see fit based on relevance to the topic
     const result = await generateText(
         mindMapPrompt,
         'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
-        getContentHistory(thread),
+        getContentHistory(thread, liveHistory),
         'anthropic/claude-haiku-4.5',
         modules,
         config.contentGenerationExcludeTools,

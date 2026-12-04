@@ -53,8 +53,8 @@ export interface UploadedFile {
 
 export type Thread = InferSelectModel<typeof threadsTable>;
 
-export function getContentHistory(thread: Thread): readonly ModelMessage[] {
-    const history = parseThreadData(thread.thread).messages;
+export function getContentHistory(thread: Thread, liveHistory?: readonly ModelMessage[]): readonly ModelMessage[] {
+    const history = liveHistory ?? parseThreadData(thread.thread).messages;
     if (!history.length) throw new Error('No messages found in thread');
     return history;
 }

@@ -1,4 +1,4 @@
-import { zodSchema } from 'ai';
+import { type ModelMessage, zodSchema } from 'ai';
 
 import { generateObject } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
@@ -8,7 +8,7 @@ import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import { practiceQuestionSchema, type PracticeQuestionData } from '@/lib/content/latest/practice-questions';
 
-export async function generatePracticeQuestions(thread: Thread, userPrompt?: string): Promise<PracticeQuestionData> {
+export async function generatePracticeQuestions(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]): Promise<PracticeQuestionData> {
     const practiceQuestionsPrompt =
 `${buildContentSystemPrompt('Practice Questions', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
@@ -24,7 +24,7 @@ ${JSON.stringify(zodSchema(practiceQuestionSchema).jsonSchema)}${userPrompt ? `\
     const generated = await generateObject(
         practiceQuestionsPrompt,
         'Now generate the practice questions based on the above conversation. Return ONLY the structured practice question data. Do not include any explanations or commentary.',
-        getContentHistory(thread),
+        getContentHistory(thread, liveHistory),
         config.tiers[config.tier],
         practiceQuestionSchema,
     );

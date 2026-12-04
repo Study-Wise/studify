@@ -1,0 +1,97 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+
+test('tutor tools get the current conversation and retain existing tool logs', async function () {
+    const state = {
+        messages: [
+            { role: 'user', content: 'Let x be 4.' },
+            { role: 'assistant', content: 'We can use x in the next step.' },
+        ],
+        saved: [],
+    };
+    globalThis.studifyChatHistoryTest = state;
+    const route = new URL('../src/pages/api/message/generate.ts', import.meta.url).href;
+    const mocks = new Map([
+        ['@/db', `const state = globalThis.studifyChatHistoryTest;
+            export default {
+                select() { return this; },
+                from() { return this; },
+                where() { return [{ email: 'student@example.com', title: 'Algebra', thread: { messages: state.messages } }]; },
+                update() { return { set(values) { state.saved.push(values); return { where: async () => {} }; } }; },
+            };`],
+        ['@/db/schema', 'export const threadsTable = { id: "id" };'],
+        ['@/lib/ai-service', `const state = globalThis.studifyChatHistoryTest;
+            export function generateText() { throw new Error('Unexpected first message'); }
+            export function generateTitle() { throw new Error('Unexpected title'); }
+            export async function streamText(...args) {
+                state.toolContext = args[8];
+                return {
+                    fullStream: (async function* () { yield { type: 'text-delta', text: 'The working is correct.' }; })(),
+                    text: Promise.resolve('The working is correct.'),
+                    steps: Promise.resolve([]),
+                };
+            }
+            export function extractToolData() {
+                return {
+                    clientToolCalls: [],
+                    toolCallLog: [
+                        { toolName: 'step-checker', args: {}, result: 'standalone working', status: 'success' },
+                        { toolName: 'generate-content', args: {}, result: 'standalone artifact', status: 'success' },
+                        { toolName: 'search', args: {}, result: 'search output', status: 'success' },
+                    ],
+                };
+            }`],
+        ['@/lib/ai.config', 'export default { defaults: { category: "math", mode: "algebra" }, tiers: { sample: "example/model" }, tier: "sample" };'],
+        ['@/lib/app.config', 'export default { adminRole: "admin" };'],
+        ['@/lib/modes', 'export default { math: { modes: { algebra: {} } } };'],
+        ['@/lib/prompt-generator', 'export default () => "Tutor system prompt";'],
+        ['@/lib/threads', 'export function parseThreadData(data) { return structuredClone(data); }'],
+        ['@/lib/tools', 'export const modules = {};'],
+        ['@/lib/auth/admin', 'export const getUserRole = () => "admin";'],
+        ['@/lib/validation', 'export default () => true;'],
+    ]);
+    const hooks = registerHooks({
+        resolve(specifier, context, nextResolve) {
+            const mock = mocks.get(specifier);
+            if (mock) return { url: `data:text/javascript,${encodeURIComponent(mock)}`, shortCircuit: true };
+            if (specifier.startsWith('@/')) return nextResolve(new URL(`../src/${specifier.slice(2)}.ts`, import.meta.url).href, context);
+            return nextResolve(specifier, context);
+        },
+        load(url, context, nextLoad) {
+            const loaded = nextLoad(url, context);
+            if (url !== route) return loaded;
+            return { ...loaded, source: `import.meta.env = {};\n${loaded.source.toString()}` };
+        },
+    });
+
+    try {
+        const { POST } = await import(route);
+        const response = await POST({
+            request: new globalThis.Request('https://example.invalid/api/message/generate', {
+                method: 'POST',
+                body: JSON.stringify({ id: 'thread', text: 'Check my next line.' }),
+            }),
+            locals: { user: { email: 'student@example.com' } },
+        });
+        assert.equal(response.status, 200);
+        const events = await response.text();
+        assert.match(events, /"type":"done"/);
+        assert.match(events, /standalone working/);
+        assert.match(events, /standalone artifact/);
+        assert.deepEqual(state.toolContext.conversationHistory, [
+            ...state.messages,
+            { role: 'user', content: 'Check my next line.' },
+        ]);
+        const saved = state.saved[0].thread.messages;
+        assert.deepEqual(saved.map(message => message.content), [
+            'Let x be 4.', 'We can use x in the next step.', 'Check my next line.', 'The working is correct.',
+        ]);
+        assert.deepEqual(saved.at(-1).toolCallLog.map(entry => [entry.toolName, entry.result]), [
+            ['step-checker', 'standalone working'], ['generate-content', 'standalone artifact'], ['search', 'search output'],
+        ]);
+    } finally {
+        hooks.deregister();
+        delete globalThis.studifyChatHistoryTest;
+    }
+});

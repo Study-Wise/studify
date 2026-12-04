@@ -1,3 +1,5 @@
+import type { ModelMessage } from 'ai';
+
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
@@ -5,7 +7,7 @@ import { getContentHistory, type Thread } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateReferenceSheet(thread: Thread, userPrompt?: string) {
+export async function generateReferenceSheet(thread: Thread, userPrompt?: string, liveHistory?: readonly ModelMessage[]) {
     const referenceSheetPrompt =
 `${buildContentSystemPrompt('Reference Sheet', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
@@ -28,7 +30,7 @@ Math formatting: use \`$…$\` for displaying math formulas/equations inline and
     const result = await generateText(
         referenceSheetPrompt,
         'Now generate the reference sheet based on the above conversation. Output ONLY the reference sheet content in markdown format. Do not include any explanations, commentary, or conversation - just the reference sheet.',
-        getContentHistory(thread),
+        getContentHistory(thread, liveHistory),
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,

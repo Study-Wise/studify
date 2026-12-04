@@ -182,14 +182,13 @@ test('reports generation billing failures without sending sensitive context or c
     await Sentry.close(1000);
 });
 
-test('HTML generators use the authorized thread’s stored history without querying or writing chat', async function () {
+test('HTML generators pass the current tutor history without saving the request or result to chat', async function () {
     const html = '<!DOCTYPE html><html><body>Example study material</body></html>';
     const history = Object.freeze([
         { role: 'user', content: 'Earlier student message' },
         { role: 'assistant', content: 'Earlier tutor answer' },
-        { role: 'user', content: 'Latest saved student message' },
+        { role: 'user', content: 'Current unsaved student message' },
     ]);
-    const authorizedThread = { ...thread, thread: { messages: history } };
     let selectedModel;
     const model = new MockLanguageModelV3({
         async doGenerate() {
@@ -208,10 +207,9 @@ test('HTML generators use the authorized thread’s stored history without query
         },
     };
 
-    const startsAt = queries.length;
     try {
         for (const generate of [generateMindMap, generateWebpage]) {
-            assert.equal(await generate(authorizedThread, 'Use simple examples'), html);
+            assert.equal(await generate(thread, 'Use simple examples', history), html);
             assert.equal(selectedModel, 'anthropic/claude-haiku-4.5');
             const call = model.doGenerateCalls.at(-1);
             assert.equal(call.temperature, 0.7);
@@ -228,7 +226,6 @@ test('HTML generators use the authorized thread’s stored history without query
     }
 
     assert.deepEqual(resolvedModels.slice(resolvedCount), []);
-    assert.equal(queries.length, startsAt);
     assert.equal(history.length, 3);
     assert.deepEqual(savedContent, [
         ['example-thread', 'mind-map', html],
@@ -237,7 +234,7 @@ test('HTML generators use the authorized thread’s stored history without query
     ]);
 });
 
-test('authorized thread records keep stored histories separated without extra database reads', async function () {
+test('explicit live and stored histories remain isolated without extra database reads', async function () {
     const model = new MockLanguageModelV3({
         async doGenerate() {
             return {
@@ -250,14 +247,16 @@ test('authorized thread records keep stored histories separated without extra da
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     const startsAt = queries.length;
     try {
+        await generateText('System', 'Check this', getContentHistory(thread, [{ role: 'user', content: 'Live student turn' }]), 'mock-provider/mock-text');
+        assert.equal(queries.length, startsAt);
+        assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Live student turn');
+
         await generateText('System', 'Check this', getContentHistory(thread), 'mock-provider/mock-text');
         assert.equal(queries.length, startsAt);
         assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
 
-        await Promise.all(['Thread A', 'Thread B'].map(label => {
-            const authorizedThread = { ...thread, id: label, thread: { messages: [{ role: 'user', content: label }] } };
-            return generateText('System', `Check ${label}`, getContentHistory(authorizedThread), 'mock-provider/mock-text');
-        }));
+        await Promise.all(['Thread A', 'Thread B'].map(label =>
+            generateText('System', `Check ${label}`, [{ role: 'user', content: label }], 'mock-provider/mock-text')));
         for (const label of ['Thread A', 'Thread B']) {
             const call = model.doGenerateCalls.find(({ prompt }) => prompt.at(-1).content[0].text === `Check ${label}`);
             assert.equal(call.prompt[1].content[0].text, label);
