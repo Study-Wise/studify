@@ -8,14 +8,14 @@ import { z } from 'zod';
 import { VendorError } from '../src/lib/user-errors.ts';
 
 const mocks = new Map([
-    ['@/db', 'export default { select() { return this; }, from() { return this; }, where() { return [{ category: "general", mode: "general" }]; } };'],
+    ['@/db', 'export default { select() { return this; }, from() { return this; }, where() { return [{ category: "general", mode: "general", email: "owner@example.invalid" }]; } };'],
     ['@/db/schema', 'export const threadsTable = { id: "id", category: "category", mode: "mode" };'],
     ['@/lib/content', 'export function buildContentSystemPrompt() { return "Example system prompt"; }'],
-    ['@/lib/content/latest', 'export function saveContent() { throw new Error("Unexpected save"); }'],
+    ['@/lib/content/latest', 'export const savedContent = []; export function saveContent(...args) { savedContent.push(args); }'],
     ['@/lib/content/uploaded-files-context', 'export function buildUploadedFilesContext() { return ""; }'],
-    ['@/lib/models', 'export function resolveModel(model) { return model; }'],
+    ['@/lib/models', 'export const resolvedModels = []; export function resolveModel(model) { resolvedModels.push(model); return model; }'],
     ['@/lib/threads', 'export function parseThreadData() { return { messages: [{ role: "user", content: "Example" }] }; }'],
-    ['@/lib/tools', 'export const modules = {};'],
+    ['@/lib/tools', 'export const modules = {}; export function getToolContext(options) { return options.experimental_context ?? null; }'],
     ['@/lib/uploadthing', 'export function uploadFile() { throw new Error("Unexpected upload"); }'],
 ]);
 const hooks = registerHooks({
@@ -29,6 +29,8 @@ const hooks = registerHooks({
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
+const { savedContent } = await import('@/lib/content/latest');
+const { resolvedModels } = await import('@/lib/models');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
 const { default: stepChecker } = await import('../src/lib/tools/step-checker.ts');
@@ -133,8 +135,8 @@ test('reports generation billing failures without sending sensitive context or c
             await assert.rejects(generateTitle([], 'mock-provider/mock-text'), observed => observed === error);
             await assert.rejects(generateObject('Example system prompt', 'Example', [], 'mock-provider/mock-text', z.object({ title: z.string() })), observed => observed === error);
             assert.equal(await paraphraseQuestion('Example question', 'general', 'general'), 'Example question');
-            await assert.rejects(generateMindMap('example-thread'), observed => observed === error);
-            await assert.rejects(generateWebpage('example-thread'), observed => observed === error);
+            await assert.rejects(generateMindMap('example-thread'), observed => observed instanceof VendorError && observed.cause === error);
+            await assert.rejects(generateWebpage('example-thread'), observed => observed instanceof VendorError && observed.cause === error);
             const grading = await gradeExplanation.execute({ concept: 'Example', explanation: 'Example explanation' }, {});
             const hint = await hintLadder.execute({ problem: 'Example', level: 1 }, {});
             const step = await stepChecker.execute({ problem: 'Example', studentWork: 'Example work' }, {});
@@ -165,4 +167,56 @@ test('reports generation billing failures without sending sensitive context or c
     assert.match(JSON.stringify(ordinaryEnvelope), /private@example|confidential token/);
     assert.ok(ordinaryEnvelope[1].some(([header]) => header.type === 'attachment' && header.filename === 'example.txt'));
     await Sentry.close(1000);
+});
+
+test('HTML generators pass the current tutor history without saving the request or result to chat', async function () {
+    const html = '<!DOCTYPE html><html><body>Example study material</body></html>';
+    const history = Object.freeze([
+        { role: 'user', content: 'Earlier student message' },
+        { role: 'assistant', content: 'Earlier tutor answer' },
+        { role: 'user', content: 'Current unsaved student message' },
+    ]);
+    let selectedModel;
+    const model = new MockLanguageModelV3({
+        async doGenerate() {
+            return {
+                content: [{ type: 'text', text: html }],
+                finishReason: { unified: 'stop' },
+                usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+            };
+        },
+    });
+    const resolvedCount = resolvedModels.length;
+    globalThis.AI_SDK_DEFAULT_PROVIDER = {
+        languageModel(modelId) {
+            selectedModel = modelId;
+            return model;
+        },
+    };
+
+    try {
+        for (const generate of [generateMindMap, generateWebpage]) {
+            assert.equal(await generate('example-thread', 'Use simple examples', history), html);
+            assert.equal(selectedModel, 'anthropic/claude-haiku-4.5');
+            const call = model.doGenerateCalls.at(-1);
+            assert.equal(call.temperature, 0.7);
+            assert.deepEqual(call.providerOptions.gateway.models, ['openai/gpt-5.3-codex']);
+            assert.match(call.prompt[0].content, /Use simple examples/);
+            assert.deepEqual(call.prompt.slice(1, 4).map(message => [message.role, message.content[0].text]), history.map(message => [message.role, message.content]));
+            assert.equal(call.prompt.at(-1).role, 'user');
+            assert.match(call.prompt.at(-1).content[0].text, /^Now generate/);
+        }
+        assert.equal(await generateMindMap('example-thread'), html);
+        assert.equal(model.doGenerateCalls.at(-1).prompt[1].content[0].text, 'Example');
+    } finally {
+        delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+    }
+
+    assert.equal(resolvedModels.length, resolvedCount);
+    assert.equal(history.length, 3);
+    assert.deepEqual(savedContent, [
+        ['example-thread', 'mind-map', html],
+        ['example-thread', 'webpage', html],
+        ['example-thread', 'mind-map', html],
+    ]);
 });

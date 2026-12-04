@@ -1,4 +1,4 @@
-import { zodSchema } from 'ai';
+import { zodSchema, type ModelMessage } from 'ai';
 
 import { eq } from 'drizzle-orm';
 import db from '@/db';
@@ -12,12 +12,12 @@ import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import { practiceQuestionSchema, type PracticeQuestionData } from '@/lib/content/latest/practice-questions';
 
-export async function generatePracticeQuestions(threadId: string, userPrompt?: string): Promise<PracticeQuestionData> {
+export async function generatePracticeQuestions(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]): Promise<PracticeQuestionData> {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
 
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
+    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
 
     if (messages.length === 0) throw new Error('No messages found in thread');
 

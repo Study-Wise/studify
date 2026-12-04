@@ -1,3 +1,5 @@
+import type { ModelMessage } from 'ai';
+
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
@@ -12,6 +14,7 @@ import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context'
 export async function generateInfographic(
     threadId: string,
     userPrompt?: string,
+    conversationHistory?: readonly ModelMessage[],
     model?: string,
 ) {
     model ??= config.tiers[config.tier];
@@ -20,7 +23,7 @@ export async function generateInfographic(
 
     if (threads.length === 0) throw new Error('Thread not found');
 
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
+    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
 
     if (messages.length === 0) throw new Error('No messages found in thread');
 

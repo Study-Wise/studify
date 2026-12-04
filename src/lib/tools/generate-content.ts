@@ -98,7 +98,7 @@ const getContentTool = tool({
 
             stage = `generating "${type}" for thread "${threadId}"`;
 
-            generatedContent = await generateFn(threadId, promptToPass || null);
+            generatedContent = await generateFn(threadId, promptToPass || null, toolContext.conversationHistory);
 
             if (generatedContent === null || generatedContent === undefined) {
                 return {

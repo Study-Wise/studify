@@ -1,3 +1,4 @@
+import type { ModelMessage } from 'ai';
 import cheerio from 'cheerio';
 import CryptoJS from 'crypto-js';
 import fm from 'front-matter';
@@ -27,12 +28,12 @@ const node_require = createRequire(import.meta.url);
 const marked = node_require('slideshow-generator/node_modules/marked');
 const jade = node_require('jade');
 
-export async function generateSlideshow(threadId: string, userPrompt?: string) {
+export async function generateSlideshow(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]) {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
 
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
+    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
 
     if (messages.length === 0) throw new Error('No messages found in thread');
 

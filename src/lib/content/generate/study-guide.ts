@@ -1,3 +1,5 @@
+import type { ModelMessage } from 'ai';
+
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
@@ -11,12 +13,12 @@ import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import desmosSection from '@/lib/prompt-templates/desmos';
 
-export async function generateStudyGuide(threadId: string, userPrompt?: string) {
+export async function generateStudyGuide(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]) {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
 
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
+    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
 
     if (messages.length === 0) throw new Error('No messages found in thread');
 

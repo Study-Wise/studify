@@ -1,4 +1,4 @@
-import type { Tool } from 'ai';
+import { modelMessageSchema, type ModelMessage, type Tool } from 'ai';
 
 export interface ToolModule {
     default: Tool & { ready?: boolean; label?: string };
@@ -7,15 +7,22 @@ export interface ToolModule {
 export interface ToolContext {
     threadId: string;
     email: string;
+    conversationHistory?: readonly ModelMessage[];
 }
 
 export function getToolContext<T>(options: { experimental_context?: T }): ToolContext | null {
-    if (
-        options.experimental_context && typeof options.experimental_context === 'object' &&
-        'threadId' in options.experimental_context && typeof options.experimental_context.threadId === 'string' && options.experimental_context.threadId &&
-        'email' in options.experimental_context && typeof options.experimental_context.email === 'string' && options.experimental_context.email
-    ) return { threadId: options.experimental_context.threadId, email: options.experimental_context.email };
-    return null;
+    const context = options.experimental_context;
+    if (!context || typeof context !== 'object' || !('threadId' in context) || !('email' in context)) return null;
+    const { threadId, email } = context;
+    if (typeof threadId !== 'string' || !threadId || typeof email !== 'string' || !email) return null;
+
+    const history = 'conversationHistory' in context ? context.conversationHistory : undefined;
+    if (Array.isArray(history) && history.every(message => modelMessageSchema.safeParse(message).success)) return {
+        threadId,
+        email,
+        conversationHistory: history,
+    };
+    return { threadId, email };
 }
 
 export const modules: Record<string, Tool> = {};

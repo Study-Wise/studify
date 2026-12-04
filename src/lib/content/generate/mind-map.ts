@@ -1,11 +1,11 @@
 import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-import { generateText, stepCountIs } from 'ai';
+import type { ModelMessage } from 'ai';
 
 import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
-import { reportProviderCreditError } from '@/lib/ai-service';
+import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import { parseThreadData } from '@/lib/threads';
@@ -13,12 +13,12 @@ import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-export async function generateMindMap(threadId: string, userPrompt?: string) {
+export async function generateMindMap(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]) {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
 
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
+    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
 
     if (messages.length === 0) throw new Error('No messages found in thread');
 
@@ -79,34 +79,25 @@ Output a complete HTML document (including <!DOCTYPE html>, <html>, <head>, and 
 
 You may remove or modify sections as you see fit based on relevance to the topic.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
-    const result = await generateText({
-        model: 'anthropic/claude-haiku-4.5',
-        messages: [
-            {
-                role: 'system',
-                content: mindMapPrompt
+    const result = await generateText(
+        mindMapPrompt,
+        'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
+        messages,
+        'anthropic/claude-haiku-4.5',
+        modules,
+        config.contentGenerationExcludeTools,
+        5,
+        undefined,
+        threads[0].email ? { threadId, email: threads[0].email, conversationHistory: messages } : undefined,
+        undefined,
+        {
+            useExactModel: true,
+            temperature: 0.7,
+            providerOptions: {
+                gateway: { models: ['openai/gpt-5.3-codex'] } satisfies GatewayProviderOptions,
             },
-            ...messages.filter(msg => msg.role !== 'system' && msg.content !== ''),
-            {
-                role: 'user',
-                content: 'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.'
-            }
-        ],
-        tools: Object.fromEntries(
-            Object.entries(modules).filter(([key]) => !config.contentGenerationExcludeTools.includes(key))
-        ),
-        stopWhen: stepCountIs(5),
-        experimental_context: { threadId, email: threads[0].email },
-        temperature: 0.7,
-        providerOptions: {
-            gateway: {
-                models: ['openai/gpt-5.3-codex'],
-            } satisfies GatewayProviderOptions
-        }
-    }).catch(error => {
-        reportProviderCreditError(error);
-        throw error;
-    });
+        },
+    );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated mind map is empty');
 

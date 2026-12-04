@@ -1,3 +1,4 @@
+import type { ModelMessage } from 'ai';
 import Exa from 'exa-js';
 import { z } from 'zod';
 
@@ -41,12 +42,12 @@ interface ResourceCollection {
     generatedAt: string;
 }
 
-export async function generateResources(threadId: string, userPrompt?: string): Promise<string> {
+export async function generateResources(threadId: string, userPrompt?: string, conversationHistory?: readonly ModelMessage[]): Promise<string> {
     const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
     if (threads.length === 0) throw new Error('Thread not found');
 
-    const messages = parseThreadData(threads[0].thread)?.messages ?? [];
+    const messages = conversationHistory ? [...conversationHistory] : parseThreadData(threads[0].thread)?.messages ?? [];
 
     if (messages.length === 0) throw new Error('No messages found in thread');
 

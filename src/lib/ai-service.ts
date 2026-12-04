@@ -28,6 +28,10 @@ export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, nev
     toolCallLog: ToolCallLogEntry[];
 }
 
+interface TextGenerationOptions extends Pick<Parameters<typeof ai.generateText>[0], 'providerOptions' | 'temperature'> {
+    useExactModel?: boolean;
+}
+
 const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
 
 export function isProviderCreditError<T>(error: T): boolean {
@@ -67,7 +71,7 @@ export function isProviderCreditError<T>(error: T): boolean {
     return false;
 }
 
-export function reportProviderCreditError<T>(error: T): boolean {
+function reportProviderCreditError<T>(error: T): boolean {
     const client = Sentry.getClient();
     if (!client || !isProviderCreditError(error)) return false;
 
@@ -117,7 +121,8 @@ export async function generateText(
     maxSteps: number = 25,
     requestId: string = nanoid(),
     toolContext?: ToolContext,
-    files: UploadedFile[] = []
+    files: UploadedFile[] = [],
+    options?: TextGenerationOptions
 ): Promise<AIGenerationResult> {
 
     const resolvedTools = excludeTools
@@ -135,7 +140,7 @@ export async function generateText(
         });
     }
 
-    const aiModel = await resolveModel(model);
+    const aiModel = options?.useExactModel ? model : await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
@@ -147,6 +152,8 @@ export async function generateText(
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolContext,
+            providerOptions: options?.providerOptions,
+            temperature: options?.temperature,
         });
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);
