@@ -1,8 +1,7 @@
 import type { MiddlewareHandler } from 'astro';
 
-import { auth } from '@/lib/auth';
+import { auth, getUserRole } from '@/lib/auth';
 import { SENTRY_TUNNEL_PATH } from '@/lib/sentry';
-import { getUserRole } from '@/lib/auth/admin';
 import { isDev, getDevUser } from '@/lib/auth/dev';
 import { getUserDiscord } from '@/lib/auth/discord';
 import { getSafeReturnBackUrl } from '@/lib/auth/return-url';

@@ -9,6 +9,7 @@ import type { APIRoute } from 'astro';
 import { generateText, streamText, extractToolData, generateTitle } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
+import { getUserRole } from '@/lib/auth';
 import categories from '@/lib/modes';
 import generateModePrompt from '@/lib/prompt-generator';
 import renderMarkdown from '@/lib/render-markdown';
@@ -17,8 +18,6 @@ import { modules } from '@/lib/tools';
 import type { ToolContext } from '@/lib/tools';
 import { VendorError, getUserErrorMessage, THREAD_NOT_FOUND_MESSAGE } from '@/lib/user-errors';
 import isValidEmail from '@/lib/validation';
-import { getUserRole } from '@/lib/auth/admin';
-
 const MATH_CLOSERS: Record<string, string> = { '$$': '$$', '$': '$', '\\(': '\\)', '\\[': '\\]' };
 const standaloneGenerationTools = new Set(['generate-content', 'generate-image', 'grade-explanation', 'hint-ladder', 'step-checker']);
 

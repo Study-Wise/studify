@@ -48,7 +48,7 @@ test('the chat passes only the in-progress student turn without saving raw gener
         ['@/lib/prompt-generator', 'export default () => "Tutor system prompt";'],
         ['@/lib/threads', 'export function parseThreadData(data) { return structuredClone(data); }'],
         ['@/lib/tools', 'export const modules = {};'],
-        ['@/lib/auth/admin', 'export const getUserRole = () => "admin";'],
+        ['@/lib/auth', 'export const getUserRole = () => "admin";'],
         ['@/lib/validation', 'export default () => true;'],
     ]);
     const hooks = registerHooks({

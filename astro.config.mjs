@@ -64,7 +64,7 @@ export default defineConfig({
             manifest,
             workbox: {
                 globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
-                globIgnores: ['**/node_modules/**/*', 'assets/people/**/_hidden/**/*'],
+                globIgnores: ['**/node_modules/**/*', 'assets/people/**/_hidden/**/*', 'assets/people/**/_for-brand/**/*'],
                 navigateFallback: null,
                 runtimeCaching,
                 skipWaiting: true,

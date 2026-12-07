@@ -8,7 +8,7 @@ import type { APIRoute } from 'astro';
 
 import config from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
-import { getUserRole } from '@/lib/auth/admin';
+import { getUserRole } from '@/lib/auth';
 
 export const POST: APIRoute = async ({ request, locals }) => {
     try {
