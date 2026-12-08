@@ -21,18 +21,18 @@ import '@/styles/accessibility/touch-gestures.scss';
         }
 
         init() {
-            if (!this.isInstalledAppleMobileApp()) return;
+            // iPadOS can advertise a desktop Mac user agent.
+            if (
+                !/iPhone|iPad/.test(window.navigator.userAgent) &&
+                !(/Macintosh/.test(window.navigator.userAgent) && window.navigator.maxTouchPoints > 1)
+            ) return;
+            if (
+                !('standalone' in window.navigator && window.navigator.standalone === true) &&
+                !window.matchMedia('(display-mode: standalone)').matches
+            ) return;
 
             this.createRefreshIndicator();
             this.setupTouchEvents();
-        }
-
-        isInstalledAppleMobileApp() {
-            // iPadOS can advertise a desktop Mac user agent.
-            return (/iPhone|iPad/.test(window.navigator.userAgent) ||
-                (/Macintosh/.test(window.navigator.userAgent) && window.navigator.maxTouchPoints > 1)) &&
-                (('standalone' in window.navigator && window.navigator.standalone === true) ||
-                    window.matchMedia('(display-mode: standalone)').matches);
         }
 
         createRefreshIndicator() {
