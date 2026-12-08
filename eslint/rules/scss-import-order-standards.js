@@ -52,8 +52,7 @@ export default {
                 let highestSource = null;
 
                 for (const match of context.sourceCode.text.matchAll(/^@use\s+(['"])(.+?)\1[^;]*;/gm)) {
-                    if (highestSource !== null && compareUses(parseUse(highestSource), parseUse(match[2])) > 0) {
-                        context.report({
+                    if (highestSource !== null && compareUses(parseUse(highestSource), parseUse(match[2])) > 0) context.report({
                             node,
                             loc: {
                                 start: context.sourceCode.getLocFromIndex(match.index),
@@ -66,7 +65,6 @@ export default {
                                 return uses.map((use, index) => fixer.replaceTextRange([use.index, use.index + use[0].length], uses.toSorted((a, b) => compareUses(parseUse(a[2]), parseUse(b[2])))[index][0]));
                             }
                         });
-                    }
 
                     if (highestSource === null || compareUses(parseUse(highestSource), parseUse(match[2])) < 0) highestSource = match[2];
                 }

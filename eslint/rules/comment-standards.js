@@ -52,15 +52,11 @@ export default {
 
                 // Check 2: Duplicate consecutive comments
                 for (let i = 0; i < comments.length - 1; i++) {
-                    if (context.sourceCode.getText().substring(comments[i].range[1], comments[i + 1].range[0]).trim() === '') {
-                        if (comments[i].value === comments[i + 1].value) {
-                            context.report({
+                    if (context.sourceCode.getText().substring(comments[i].range[1], comments[i + 1].range[0]).trim() === '') if (comments[i].value === comments[i + 1].value) context.report({
                                 node: node,
                                 loc: comments[i + 1].loc,
                                 message: 'Duplicate consecutive comment found.',
                             });
-                        }
-                    }
                 }
 
                 // Check 3: Hard line breaks in single-line comments. A comment must not wrap across several // lines. Adjacent lines count as one wrapped-up comment, unless the first one ends a sentence or introduces a list (.!? :), which makes them separate comments

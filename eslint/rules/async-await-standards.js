@@ -32,12 +32,10 @@ export default {
                 }
 
                 // Flag chains with 2 or more promise methods
-                if (chainCount >= 2) {
-                    context.report({
+                if (chainCount >= 2) context.report({
                         node,
                         message: `Promise method chains (.then().catch().finally()) in server-side code found.`
                     });
-                }
             }
         };
     }

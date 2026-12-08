@@ -48,16 +48,10 @@ export default {
 
                 // Check for unused variables and imports (Astro files only)
                 if (context.filename.endsWith('.astro')) {
-                    if (context.sourceCode.scopeManager?.acquire?.(node)) {
-                        context.sourceCode.scopeManager?.acquire?.(node).variables.forEach(variable => {
-                            if (variable.defs.length > 0 && variable.references.length === 0 && !variable.name.startsWith('_')) {
-                                context.report({
+                    if (context.sourceCode.scopeManager?.acquire?.(node)) context.sourceCode.scopeManager?.acquire?.(node).variables.forEach(variable => { if (variable.defs.length > 0 && variable.references.length === 0 && !variable.name.startsWith('_')) context.report({
                                     loc: variable.defs[0].node.loc,
                                     message: `Variable '${variable.name}' defined without being used found. Prefix with '_' to ignore.`
-                                });
-                            }
-                        });
-                    }
+                                }); });
 
                     // Check for unused type imports
                     for (const match of context.sourceCode.getText().matchAll(/import\s+type\s+\{([^}]+)\}\s+from/g)) {
