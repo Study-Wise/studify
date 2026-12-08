@@ -5,7 +5,6 @@ import '@/styles/accessibility/touch-gestures.scss';
     class TouchGestures {
         startX: number;
         startY: number;
-        endX: number;
         endY: number;
         isPulling: boolean;
         pullThreshold: number;
@@ -14,7 +13,6 @@ import '@/styles/accessibility/touch-gestures.scss';
         constructor() {
             this.startX = 0;
             this.startY = 0;
-            this.endX = 0;
             this.endY = 0;
             this.isPulling = false;
             this.pullThreshold = 80;
@@ -23,19 +21,16 @@ import '@/styles/accessibility/touch-gestures.scss';
         }
 
         init() {
-            // Only initialize on touch-enabled devices
-            if (!this.isTouchDevice()) return;
+            // iPadOS can advertise a desktop Mac user agent.
+            if (
+                !/iPhone|iPad/.test(window.navigator.userAgent) &&
+                !(/Macintosh/.test(window.navigator.userAgent) && window.navigator.maxTouchPoints > 1) ||
+                !('standalone' in window.navigator && window.navigator.standalone === true) &&
+                !window.matchMedia('(display-mode: standalone)').matches
+            ) return;
 
             this.createRefreshIndicator();
             this.setupTouchEvents();
-        }
-
-        isTouchDevice() {
-            return (
-                'ontouchstart' in window ||
-                window.navigator.maxTouchPoints > 0 ||
-                (window.matchMedia && window.matchMedia('(hover: none) and (pointer: coarse)').matches)
-            );
         }
 
         createRefreshIndicator() {
@@ -51,38 +46,60 @@ import '@/styles/accessibility/touch-gestures.scss';
         }
 
         setupTouchEvents() {
-            document.addEventListener('touchstart', e => this.handleTouchStart(e), { passive: false });
+            document.addEventListener('touchstart', e => this.handleTouchStart(e), { passive: true });
             document.addEventListener('touchmove', e => this.handleTouchMove(e), { passive: false });
-            document.addEventListener('touchend', () => this.handleTouchEnd(), { passive: false });
+            document.addEventListener('touchend', () => this.handleTouchEnd(), { passive: true });
+            document.addEventListener('touchcancel', () => this.resetPull(), { passive: true });
         }
 
         handleTouchStart(e: TouchEvent) {
-            if (window.scrollY === 0) {
-                this.startX = e.touches[0].clientX;
-                this.startY = e.touches[0].clientY;
-                this.isPulling = true;
-            }
+            if (this.isPulling) this.resetPull();
+            if (window.scrollY !== 0 || e.touches.length !== 1) return;
+
+            // Scroll panes and form controls own their gestures.
+            if (!(e.target instanceof Element)) return;
+
+            if (e.target.closest('input, textarea, select, [contenteditable]')) return;
+            for (let element: Element | null = e.target; element && element !== document.body && element !== document.documentElement; element = element.parentElement) if (element.scrollHeight > element.clientHeight && /^(auto|scroll)$/.test(window.getComputedStyle(element).overflowY)) return;
+
+            this.startX = e.touches[0].clientX;
+            this.startY = e.touches[0].clientY;
+            this.endY = this.startY;
+            this.isPulling = true;
         }
 
         handleTouchMove(e: TouchEvent) {
-            if (!this.isPulling || window.scrollY > 0) return;
-
-            this.endX = e.touches[0].clientX;
-            this.endY = e.touches[0].clientY;
-
-            if (this.endY - this.startY > 0) {
-                e.preventDefault();
-                this.updateRefreshIndicator(Math.min((this.endY - this.startY) / this.pullThreshold, 1));
+            if (!this.isPulling) return;
+            if (e.touches.length !== 1 || window.scrollY > 0 || !e.cancelable) {
+                this.resetPull();
+                return;
             }
+
+            if (
+                e.touches[0].clientY <= this.startY ||
+                Math.abs(e.touches[0].clientX - this.startX) >= e.touches[0].clientY - this.startY
+            ) {
+                this.resetPull();
+                return;
+            }
+
+            this.endY = e.touches[0].clientY;
+            e.preventDefault();
+            this.updateRefreshIndicator(Math.min((e.touches[0].clientY - this.startY) / this.pullThreshold, 1));
         }
 
         handleTouchEnd() {
             if (!this.isPulling) return;
+            if (window.scrollY === 0 && this.endY - this.startY >= this.pullThreshold) {
+                this.isPulling = false;
+                this.triggerRefresh();
+            }
+            else this.resetPull();
+        }
 
-            if (this.endY - this.startY >= this.pullThreshold) this.triggerRefresh();
-            else this.hideRefreshIndicator();
-
+        resetPull() {
             this.isPulling = false;
+            this.hideRefreshIndicator();
         }
 
         updateRefreshIndicator(progress: number) {

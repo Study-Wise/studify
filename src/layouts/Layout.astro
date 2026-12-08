@@ -120,7 +120,7 @@ if (container) classList.push('container');
     <body data-hide-copyright={hideCopyright}>
         <OfflineSupport />
         <InstallPrompt />
-        <TouchGestures />
+        {!isChatArea && <TouchGestures />}
         <KeyboardNavigation />
         <ThemeSwitcher />
         <Dialog />
