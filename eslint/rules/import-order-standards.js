@@ -128,27 +128,23 @@ export default {
 
                     const group = getImportGroup(importNode.source.value);
 
-                    if (group < maxSeenGroup) {
-                        context.report({
-                            node: importNode,
-                            message: 'Import order other than external non-astro/drizzle, then drizzle/db, then astro, then lib imports, then remaining ts/tsx/cjs/mjs imports, then remaining non-(ts/js*/astro/scss) files, then astro/scss files found.',
-                        });
-                    }
+                    if (group < maxSeenGroup) context.report({
+                        node: importNode,
+                        message: 'Import order other than external non-astro/drizzle, then drizzle/db, then astro, then lib imports, then remaining ts/tsx/cjs/mjs imports, then remaining non-(ts/js*/astro/scss) files, then astro/scss files found.',
+                    });
 
                     if (group > maxSeenGroup) maxSeenGroup = group;
 
-                    if (previousNode && previousGroup !== null && ((previousGroup !== group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) < 2) || (previousGroup === group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) >= 2))) {
-                        context.report({
-                            node: importNode,
-                            message: `Blank line spacing between imports found. Previous: "${previousNode.source.value}" (group ${previousGroup}), Current: "${importNode.source.value}" (group ${group})`,
-                            fix: fixer => fixer.replaceTextRange(
-                                [previousNode.range[1], importNode.range[0]],
-                                previousGroup !== group
-                                    ? context.sourceCode.text.slice(previousNode.range[1], importNode.range[0]).replace(/\r?\n/, '\n\n')
-                                    : context.sourceCode.text.slice(previousNode.range[1], importNode.range[0]).replace(/(\r?\n)([ \t]*\r?\n)+/g, '$1')
-                            ),
-                        });
-                    }
+                    if (previousNode && previousGroup !== null && ((previousGroup !== group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) < 2) || (previousGroup === group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) >= 2))) context.report({
+                        node: importNode,
+                        message: `Blank line spacing between imports found. Previous: "${previousNode.source.value}" (group ${previousGroup}), Current: "${importNode.source.value}" (group ${group})`,
+                        fix: fixer => fixer.replaceTextRange(
+                            [previousNode.range[1], importNode.range[0]],
+                            previousGroup !== group
+                                ? context.sourceCode.text.slice(previousNode.range[1], importNode.range[0]).replace(/\r?\n/, '\n\n')
+                                : context.sourceCode.text.slice(previousNode.range[1], importNode.range[0]).replace(/(\r?\n)([ \t]*\r?\n)+/g, '$1')
+                        ),
+                    });
 
                     previousNode = importNode;
                     previousGroup = group;
@@ -194,12 +190,10 @@ export default {
                                     }
                                 }
 
-                                if (foundOtherImports) {
-                                    context.report({
-                                        node: libImports[i],
-                                        message: `Imports from lib "${libPath}" split apart found.`,
-                                    });
-                                }
+                                if (foundOtherImports) context.report({
+                                    node: libImports[i],
+                                    message: `Imports from lib "${libPath}" split apart found.`,
+                                });
                             }
                         }
                     }
@@ -235,16 +229,14 @@ export default {
                     let highestImport = run[0];
 
                     for (const importNode of run.slice(1)) {
-                        if (compareImportSources(highestImport.source.value, importNode.source.value) > 0) {
-                            context.report({
-                                node: importNode,
-                                message: `Import "${importNode.source.value}" after "${highestImport.source.value}" found.`,
-                                fix: fixer => fixer.replaceTextRange(
-                                    [run[0].range[0], run[run.length - 1].range[1]],
-                                    sortedRun.map(sortedImport => context.sourceCode.text.slice(sortedImport.range[0], sortedImport.range[1])).join(context.sourceCode.text.slice(run[0].range[1], run[1].range[0]))
-                                )
-                            });
-                        }
+                        if (compareImportSources(highestImport.source.value, importNode.source.value) > 0) context.report({
+                            node: importNode,
+                            message: `Import "${importNode.source.value}" after "${highestImport.source.value}" found.`,
+                            fix: fixer => fixer.replaceTextRange(
+                                [run[0].range[0], run[run.length - 1].range[1]],
+                                sortedRun.map(sortedImport => context.sourceCode.text.slice(sortedImport.range[0], sortedImport.range[1])).join(context.sourceCode.text.slice(run[0].range[1], run[1].range[0]))
+                            )
+                        });
                         else highestImport = importNode;
                     }
                 }

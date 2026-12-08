@@ -27,32 +27,28 @@ export default {
                 if (!context.filename.endsWith('.astro')) return;
 
                 // Check 1: Unnecessary parentheses around a single arrow parameter across the whole file, covering frontmatter, scripts and markup in one pass
-                for (const match of context.sourceCode.getText().matchAll(/\(\s*[\w$]+\s*\)\s*=>/g)) {
-                    context.report({
-                        loc: context.sourceCode.getLocFromIndex(match.index),
-                        message: 'Parentheses around a single arrow function parameter found',
-                        fix(fixer) {
-                            return fixer.replaceTextRange([match.index, match.index + match[0].length], match[0].replace(/\(\s*([\w$]+)\s*\)/, '$1'));
-                        }
-                    });
-                }
+                for (const match of context.sourceCode.getText().matchAll(/\(\s*[\w$]+\s*\)\s*=>/g)) context.report({
+                    loc: context.sourceCode.getLocFromIndex(match.index),
+                    message: 'Parentheses around a single arrow function parameter found',
+                    fix(fixer) {
+                        return fixer.replaceTextRange([match.index, match.index + match[0].length], match[0].replace(/\(\s*([\w$]+)\s*\)/, '$1'));
+                    }
+                });
             },
             ArrowFunctionExpression(node) {
                 // Check 2: Arrow function definitions
-                if ((!node.parent || !(node.parent.type === 'CallExpression' || node.parent.type === 'NewExpression') || !Array.isArray(node.parent.arguments) || !node.parent.arguments.includes(node)) && (!node.parent || node.parent.type !== 'CallExpression' || node.parent.callee !== node) && (!context.filename.includes('/pages/api/') || !node.parent || node.parent.type !== 'VariableDeclarator' || !['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].includes(node.parent.id?.name)) && (!node.parent || node.parent.type !== 'Property' || node.parent.key.type !== 'Identifier' || node.parent.key.name !== 'execute') && (!node.parent || node.parent.type !== 'Property') && (!node.parent || node.parent.type !== 'AssignmentExpression' || node.parent.right !== node || node.parent.left.type !== 'MemberExpression' || node.parent.left.object.type !== 'Identifier' || node.parent.left.object.name !== 'window') && !/\b(this|arguments|super)\b/.test(context.sourceCode.getText(node))) {
-                    context.report({
-                        node,
-                        fix(fixer) {
-                            const params = context.sourceCode.getText().slice(node.range[0], context.sourceCode.getTokenBefore(node.body, { filter: token => token.value === '=>' }).range[0]).trim().replace(/^async\s+/, '');
-                            const definition = `${node.async ? 'async ' : ''}function ${params.startsWith('(') ? params : `(${params})`} ${node.body.type === 'BlockStatement' ? context.sourceCode.getText(node.body) : `{ return ${context.sourceCode.getText(node.body)} }`}`;
+                if ((!node.parent || !(node.parent.type === 'CallExpression' || node.parent.type === 'NewExpression') || !Array.isArray(node.parent.arguments) || !node.parent.arguments.includes(node)) && (!node.parent || node.parent.type !== 'CallExpression' || node.parent.callee !== node) && (!context.filename.includes('/pages/api/') || !node.parent || node.parent.type !== 'VariableDeclarator' || !['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].includes(node.parent.id?.name)) && (!node.parent || node.parent.type !== 'Property' || node.parent.key.type !== 'Identifier' || node.parent.key.name !== 'execute') && (!node.parent || node.parent.type !== 'Property') && (!node.parent || node.parent.type !== 'AssignmentExpression' || node.parent.right !== node || node.parent.left.type !== 'MemberExpression' || node.parent.left.object.type !== 'Identifier' || node.parent.left.object.name !== 'window') && !/\b(this|arguments|super)\b/.test(context.sourceCode.getText(node))) context.report({
+                    node,
+                    fix(fixer) {
+                        const params = context.sourceCode.getText().slice(node.range[0], context.sourceCode.getTokenBefore(node.body, { filter: token => token.value === '=>' }).range[0]).trim().replace(/^async\s+/, '');
+                        const definition = `${node.async ? 'async ' : ''}function ${params.startsWith('(') ? params : `(${params})`} ${node.body.type === 'BlockStatement' ? context.sourceCode.getText(node.body) : `{ return ${context.sourceCode.getText(node.body)} }`}`;
 
-                            if (node.parent.type === 'VariableDeclarator' && node.parent.id.type === 'Identifier' && !node.parent.id.typeAnnotation && node.parent.parent.declarations.length === 1) return fixer.replaceText(node.parent.parent, definition.replace('function ', `function ${node.parent.id.name}`));
+                        if (node.parent.type === 'VariableDeclarator' && node.parent.id.type === 'Identifier' && !node.parent.id.typeAnnotation && node.parent.parent.declarations.length === 1) return fixer.replaceText(node.parent.parent, definition.replace('function ', `function ${node.parent.id.name}`));
 
-                            return fixer.replaceText(node, definition);
-                        },
-                        message: `Arrow function definition '${!node.parent ? 'anonymous' : node.parent.type === 'VariableDeclarator' && node.parent.id.type === 'Identifier' ? node.parent.id.name : node.parent.type === 'AssignmentExpression' && node.parent.left.type === 'Identifier' ? node.parent.left.name : node.parent.type === 'Property' && node.parent.key.type === 'Identifier' ? node.parent.key.name : 'anonymous'}' found.`,
-                    });
-                }
+                        return fixer.replaceText(node, definition);
+                    },
+                    message: `Arrow function definition '${!node.parent ? 'anonymous' : node.parent.type === 'VariableDeclarator' && node.parent.id.type === 'Identifier' ? node.parent.id.name : node.parent.type === 'AssignmentExpression' && node.parent.left.type === 'Identifier' ? node.parent.left.name : node.parent.type === 'Property' && node.parent.key.type === 'Identifier' ? node.parent.key.name : 'anonymous'}' found.`,
+                });
             },
             ConditionalExpression(node) {
                 // Check 3: Unnecessary parentheses around ternary condition test
@@ -68,20 +64,16 @@ export default {
                     context.sourceCode.text.slice(tokenAfterTestStart, tokenAfterTestEnd) === ')' &&
                     tokenBeforeTestEnd === node.test.range[0] &&
                     tokenAfterTestStart === node.test.range[1]
-                ) {
-                    if (!hasAwaitOrAsync(node.test) && !(node.test.type !== 'Identifier' && node.test.type !== 'Literal' && node.test.type !== 'TemplateLiteral' && node.test.type !== 'MemberExpression')) {
-                        context.report({
+                ) if (!hasAwaitOrAsync(node.test) && !(node.test.type !== 'Identifier' && node.test.type !== 'Literal' && node.test.type !== 'TemplateLiteral' && node.test.type !== 'MemberExpression')) context.report({
                             node,
                             message: 'Parentheses around a simple ternary condition found',
                             fix(fixer) {
                                 return fixer.replaceTextRange(
-                                    [tokenBeforeTestStart, tokenAfterTestEnd],
-                                    context.sourceCode.getText(node.test)
-                                );
+                                        [tokenBeforeTestStart, tokenAfterTestEnd],
+                                        context.sourceCode.getText(node.test)
+                                    );
                             }
                         });
-                    }
-                }
             }
         };
     }
