@@ -20,8 +20,7 @@ export async function getLatestFlashcards(threadId: string, user: User | null): 
     const content = await getLatestContent(threadId, 'flashcards');
 
     if (content) {
-        if (typeof content === 'object' && content !== null && 'text' in content && typeof content.text === 'string' && 'questions' in content && Array.isArray(content.questions)) {
-            return {
+        if (typeof content === 'object' && content !== null && 'text' in content && typeof content.text === 'string' && 'questions' in content && Array.isArray(content.questions)) return {
                 content: {
                     text: content.text,
                     questions: content.questions.flatMap(question => {
@@ -30,7 +29,6 @@ export async function getLatestFlashcards(threadId: string, user: User | null): 
                     })
                 }
             };
-        }
         if (typeof content === 'string') return { content };
     }
 

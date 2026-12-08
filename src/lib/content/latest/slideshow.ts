@@ -13,14 +13,10 @@ export async function getLatestSlideshow(threadId: string, user: User | null): P
 
     const content = await getLatestContent(threadId, 'slideshow');
 
-    if (typeof content === 'object' && content !== null && 'content' in content && typeof content.content === 'string') {
-        if (content.content) {
-            return {
+    if (typeof content === 'object' && content !== null && 'content' in content && typeof content.content === 'string') if (content.content) return {
                 content: content.content,
                 html: 'html' in content && typeof content.html === 'string' ? content.html : null
             };
-        }
-    }
 
     return {
         content: null,
