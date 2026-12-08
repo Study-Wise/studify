@@ -29,6 +29,27 @@ new RuleTester().run('brace-block-standards', rule, {
     ],
     invalid: [
         {
+            filename: 'mixed-scripts.astro',
+            languageOptions: { parser: parsers.astroParser },
+            code: '<script>\nif (first) { start(); }\n</script>\n<script type="speculationrules">{"prerender": []}</script>\n<script TYPE=module>\nif (last) { finish(); }\n</script>',
+            output: '<script>\nif (first) start();\n</script>\n<script type="speculationrules">{"prerender": []}</script>\n<script TYPE=module>\nif (last) finish();\n</script>',
+            errors: [{ message: 'Single statement in a block found', line: 2 }, { message: 'Single statement in a block found', line: 6 }],
+        },
+        {
+            filename: 'data-scripts.astro',
+            languageOptions: { parser: parsers.astroParser },
+            code: '<script type="application/ld+json" set:html={structuredData} />\n<script type="importmap">{"imports": {}}</script>\n<script type="text/JavaScript">\nif (ready) { render(); }\n</script>',
+            output: '<script type="application/ld+json" set:html={structuredData} />\n<script type="importmap">{"imports": {}}</script>\n<script type="text/JavaScript">\nif (ready) render();\n</script>',
+            errors: [{ message: 'Single statement in a block found', line: 4 }],
+        },
+        {
+            filename: 'script-offset.astro',
+            languageOptions: { parser: parsers.astroParser },
+            code: '<p>É 🐈</p>\r\n<script data-example="type=speculationrules > text">\r\nif (ready) { render(); }\r\n</script>',
+            output: '<p>É 🐈</p>\r\n<script data-example="type=speculationrules > text">\r\nif (ready) render();\r\n</script>',
+            errors: [{ message: 'Single statement in a block found', line: 3 }],
+        },
+        {
             code: 'if (\n    ready() &&\n    allowed()\n) returnValue();',
             output: 'if (ready() && allowed()) returnValue();',
             errors: [{ message: 'Wrapped condition with a single-statement body found' }],
