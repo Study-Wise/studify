@@ -14,11 +14,12 @@ function getCompactCode(tokens, sourceCode) {
     for (let index = 1; index < tokens.length; index++) {
         const gap = sourceCode.text.slice(tokens[index - 1].range[1], tokens[index].range[0]);
 
-        if (gap.includes('\n')) {
-            if (!['(', '[', '{', ',', '.', '?.', '&&', '||', '??'].includes(tokens[index - 1].value) && ![')', ']', '}', ',', '.', '?.', '&&', '||', '??'].includes(tokens[index].value)) return null;
-            if (!['(', '[', '.', '?.'].includes(tokens[index - 1].value) && ![')', ']', ',', '.', '?.'].includes(tokens[index].value)) compact += ' ';
+        if (!gap.includes('\n')) compact += gap;
+        else if (!['(', '[', '.', '?.'].includes(tokens[index - 1].value) && ![')', ']', ',', '.', '?.'].includes(tokens[index].value)) {
+            // Keep line breaks that could affect automatic semicolon insertion.
+            if (!['{', ',', '&&', '||', '??'].includes(tokens[index - 1].value) && !['}', '&&', '||', '??'].includes(tokens[index].value)) return null;
+            compact += ' ';
         }
-        else compact += gap;
 
         compact += sourceCode.getText(tokens[index]);
     }
