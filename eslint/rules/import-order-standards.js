@@ -135,7 +135,7 @@ export default {
 
                     if (group > maxSeenGroup) maxSeenGroup = group;
 
-                    if (previousNode && previousGroup !== null && ((previousGroup !== group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) < 2) || (previousGroup === group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) >= 2))) context.report({
+                    if (previousNode && (importNode.loc.start.line - previousNode.loc.end.line >= 2) !== (previousGroup !== group)) context.report({
                         node: importNode,
                         message: `Blank line spacing between imports found. Previous: "${previousNode.source.value}" (group ${previousGroup}), Current: "${importNode.source.value}" (group ${group})`,
                         fix: fixer => fixer.replaceTextRange(
