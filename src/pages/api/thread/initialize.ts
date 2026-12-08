@@ -14,32 +14,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
     try {
         const { category, mode, isPublic } = await request.json();
 
-        if (!locals.user) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Authentication required' }),
-                {
+        if (!locals.user) return new Response(JSON.stringify({ status: 'error', error: 'Authentication required' }), {
                     status: 401,
                     headers: { 'Content-Type': 'application/json' },
-                }
-            );
-        }
+                });
 
         if ((await getUserRole(locals.user.email)) !== appConfig.adminRole) {
             if (
                 (await db.select().from(threadsTable).where(eq(threadsTable.email, locals.user.email))).length
                 >= config.freeLimits.threadsPerUser
-            ) {
-                return new Response(
-                    JSON.stringify({
+            ) return new Response(JSON.stringify({
                         status: 'error',
                         error: `You have reached the maximum limit of ${config.freeLimits.threadsPerUser} threads. Please delete some threads before creating new ones.`
-                    }),
-                    {
+                    }), {
                         status: 400,
                         headers: { 'Content-Type': 'application/json' },
-                    }
-                );
-            }
+                    });
         }
 
         const newThreadId = nanoid();
