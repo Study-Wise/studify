@@ -57,12 +57,7 @@ export default {
                 const tokenAfterTestStart = context.sourceCode.getTokenAfter(node.test)?.range[0];
                 const tokenAfterTestEnd = context.sourceCode.getTokenAfter(node.test)?.range[1];
 
-                if (
-                    context.sourceCode.text.slice(tokenBeforeTestStart, tokenBeforeTestEnd) === '(' &&
-                    context.sourceCode.text.slice(tokenAfterTestStart, tokenAfterTestEnd) === ')' &&
-                    tokenBeforeTestEnd === node.test.range[0] &&
-                    tokenAfterTestStart === node.test.range[1]
-                ) if (!hasAwaitOrAsync(node.test) && !(node.test.type !== 'Identifier' && node.test.type !== 'Literal' && node.test.type !== 'TemplateLiteral' && node.test.type !== 'MemberExpression')) context.report({ node, message: 'Parentheses around a simple ternary condition found', fix(fixer) {
+                if (context.sourceCode.text.slice(tokenBeforeTestStart, tokenBeforeTestEnd) === '(' && context.sourceCode.text.slice(tokenAfterTestStart, tokenAfterTestEnd) === ')' && tokenBeforeTestEnd === node.test.range[0] && tokenAfterTestStart === node.test.range[1]) if (!hasAwaitOrAsync(node.test) && !(node.test.type !== 'Identifier' && node.test.type !== 'Literal' && node.test.type !== 'TemplateLiteral' && node.test.type !== 'MemberExpression')) context.report({ node, message: 'Parentheses around a simple ternary condition found', fix(fixer) {
                     return fixer.replaceTextRange([tokenBeforeTestStart, tokenAfterTestEnd], context.sourceCode.getText(node.test));
                 } });
             }

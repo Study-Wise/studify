@@ -2,11 +2,7 @@ import fs from 'fs-extra';
 import path from 'path';
 
 function getImportGroup(source) {
-    if (
-        source === 'drizzle-orm' ||
-        source.startsWith('drizzle-orm/') ||
-        ((source.startsWith('.') || source.startsWith('@/')) && /(^|\/)db(\/|$)/.test(source.replaceAll('\\', '/')))
-    ) return 2;
+    if (source === 'drizzle-orm' || source.startsWith('drizzle-orm/') || ((source.startsWith('.') || source.startsWith('@/')) && /(^|\/)db(\/|$)/.test(source.replaceAll('\\', '/')))) return 2;
 
     if (source === 'astro' || source.startsWith('astro/') || source === '@astrojs' || source.startsWith('@astrojs/')) return 3;
 

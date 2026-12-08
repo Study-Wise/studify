@@ -9,6 +9,28 @@ function getCallDepth(node, visitorKeys) {
     return childDepth + (node.type === 'CallExpression' ? 1 : 0);
 }
 
+function getCompactCode(tokens, sourceCode) {
+    if (tokens.length === 0 || tokens.some(token => token.type === 'Line' || token.type === 'Block')) return null;
+    let compact = sourceCode.getText(tokens[0]);
+
+    for (let index = 1; index < tokens.length; index++) {
+        const previous = tokens[index - 1];
+        const token = tokens[index];
+        const gap = sourceCode.text.slice(previous.range[1], token.range[0]);
+
+        if (gap.includes('\n')) {
+            // Only join at safe delimiters; don't touch line breaks that could affect ASI.
+            if (!['(', '[', '{', ',', '.', '?.', '&&', '||', '??'].includes(previous.value) && ![')', ']', '}', ',', '.', '?.', '&&', '||', '??'].includes(token.value)) return null;
+            if (!['(', '[', '.', '?.'].includes(previous.value) && ![')', ']', ',', '.', '?.'].includes(token.value)) compact += ' ';
+        }
+        else compact += gap;
+
+        compact += sourceCode.getText(token);
+    }
+
+    return /[\r\n]/.test(compact) ? null : compact;
+}
+
 function getInlineBlockStatement(node, blockNode, context) {
     if (blockNode?.type !== 'BlockStatement' || blockNode.body.length !== 1) return null;
     if (context.sourceCode.getTokenBefore(blockNode).loc.end.line !== blockNode.loc.start.line) return null;
@@ -22,25 +44,7 @@ function getInlineBlockStatement(node, blockNode, context) {
     if (callDepth > 2) return null;
     if (statement.loc.start.line === statement.loc.end.line) return context.sourceCode.getText(statement);
 
-    const tokens = context.sourceCode.getTokens(statement);
-    let compact = context.sourceCode.getText(tokens[0]);
-
-    for (let index = 1; index < tokens.length; index++) {
-        const previous = tokens[index - 1];
-        const token = tokens[index];
-        const gap = context.sourceCode.text.slice(previous.range[1], token.range[0]);
-
-        if (gap.includes('\n')) {
-            // Only join at safe delimiters; don't touch line breaks that could affect ASI.
-            if (!['(', '[', '{', ',', '.', '?.'].includes(previous.value) && ![')', ']', '}', ',', '.', '?.'].includes(token.value)) return null;
-            if (!['(', '[', '.', '?.'].includes(previous.value) && ![')', ']', ',', '.', '?.'].includes(token.value)) compact += ' ';
-        }
-        else compact += gap;
-
-        compact += context.sourceCode.getText(token);
-    }
-
-    return /[\r\n]/.test(compact) ? null : compact;
+    return getCompactCode(context.sourceCode.getTokens(statement), context.sourceCode);
 }
 
 export default {
@@ -56,10 +60,7 @@ export default {
     create(context) {
         return {
             Program(node) {
-                if (
-                    !context.filename.endsWith('.astro') ||
-                    node.body.length > 0
-                ) return;
+                if (!context.filename.endsWith('.astro') || node.body.length > 0) return;
 
                 const frontmatter = context.sourceCode.text.match(/^---\r?\n[\s\S]*?\r?\n---/);
                 if (!frontmatter) return;
@@ -97,6 +98,26 @@ export default {
                 }
             },
             'IfStatement, WhileStatement'(node) {
+                const body = node.consequent ?? node.body;
+                const open = context.sourceCode.getTokenAfter(context.sourceCode.getFirstToken(node));
+                const close = context.sourceCode.getTokenBefore(body);
+
+                if (
+                    open.loc.start.line !== close.loc.end.line &&
+                    body.type !== 'EmptyStatement' &&
+                    (body.type !== 'BlockStatement' || body.body.length === 1) &&
+                    getCallDepth(node.test, context.sourceCode.visitorKeys) <= 2
+                ) {
+                    const inline = getCompactCode(context.sourceCode.getTokensBetween(open, close, { includeComments: true }), context.sourceCode);
+                    if (inline !== null) {
+                        context.report({
+                            node,
+                            message: 'Wrapped condition with a single-statement body found',
+                            fix: fixer => fixer.replaceTextRange([open.range[1], close.range[0]], inline)
+                        });
+                        return;
+                    }
+                }
                 // Check 5: A condition spanning several lines starts on its own line after "(" and closes on its own line before ")"
                 if (node.test.loc.start.line === node.test.loc.end.line) return;
 

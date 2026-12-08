@@ -9,6 +9,9 @@ RuleTester.it = it;
 
 new RuleTester().run('brace-block-standards', rule, {
     valid: [
+        'if (\n    ready() && allowed()\n) {\n    reset();\n    returnValue();\n}',
+        'if (\n    check(format(parse(input)))\n) returnValue();',
+        'if (\n    /* preserve this comment */ ready()\n) returnValue();',
         'if (ready) {\n    render(format(parse(input)));\n}',
         'if (ready) {\n    render(\n        format(parse(input))\n    );\n}',
         'while (ready) {\n    source.load().parse().render();\n}',
@@ -25,6 +28,21 @@ new RuleTester().run('brace-block-standards', rule, {
         },
     ],
     invalid: [
+        {
+            code: 'if (\n    ready() &&\n    allowed()\n) returnValue();',
+            output: 'if (ready() && allowed()) returnValue();',
+            errors: [{ message: 'Wrapped condition with a single-statement body found' }],
+        },
+        {
+            code: 'while (\n    check(\n        parse(input)\n    )\n) step();',
+            output: 'while (check(parse(input))) step();',
+            errors: [{ message: 'Wrapped condition with a single-statement body found' }],
+        },
+        {
+            code: 'if (\n    a || (b && ready())\n) {\n    const a = snapshot();\n}',
+            output: 'if (a || (b && ready())) {\n    const a = snapshot();\n}',
+            errors: [{ message: 'Wrapped condition with a single-statement body found' }],
+        },
         {
             code: 'if (ready) {\n    values = [\n        one,\n        two\n    ];\n}',
             output: 'if (ready) values = [one, two];',

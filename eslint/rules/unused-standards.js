@@ -76,13 +76,7 @@ export default {
                         if (variable.defs[0].type !== 'Variable' && variable.defs[0].type !== 'FunctionName') return;
 
                         if (/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*$/.test(variable.name)) return;
-                        if (
-                            variable.defs[0].parent?.type?.startsWith('Export') ||
-                            variable.defs[0].parent?.parent?.type?.startsWith('Export') ||
-                            variable.defs[0].node.parent?.type?.startsWith('Export') ||
-                            variable.defs[0].node.parent?.parent?.type?.startsWith('Export') ||
-                            exportNames.has(variable.name)
-                        ) return;
+                        if (variable.defs[0].parent?.type?.startsWith('Export') || variable.defs[0].parent?.parent?.type?.startsWith('Export') || variable.defs[0].node.parent?.type?.startsWith('Export') || variable.defs[0].node.parent?.parent?.type?.startsWith('Export') || exportNames.has(variable.name)) return;
                         if (variable.defs[0].parent?.parent?.type === 'ForOfStatement' || variable.defs[0].parent?.parent?.type === 'ForInStatement') return;
                         if (variable.defs[0].parent?.parent?.type === 'ForStatement') return;
 

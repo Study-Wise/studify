@@ -14,12 +14,7 @@ export default {
 
         return {
             TSAsExpression(node) {
-                if (
-                    context.filename.endsWith('.astro') &&
-                    node.typeAnnotation?.type === 'TSTypeReference' &&
-                    node.typeAnnotation.typeName?.type === 'Identifier' &&
-                    ['HTMLElement', 'HTMLFormElement'].includes(node.typeAnnotation.typeName.name)
-                ) return;
+                if (context.filename.endsWith('.astro') && node.typeAnnotation?.type === 'TSTypeReference' && node.typeAnnotation.typeName?.type === 'Identifier' && ['HTMLElement', 'HTMLFormElement'].includes(node.typeAnnotation.typeName.name)) return;
                 if (node.typeAnnotation?.type === 'TSTypeOperator' && node.typeAnnotation.operator === 'keyof') return;
                 if (node.typeAnnotation?.type === 'TSUnionType' && node.typeAnnotation.types?.some(t => t.type === 'TSTypeQuery') && node.typeAnnotation.types?.some(t => t.type === 'TSLiteralType' && (t.literal === 'honeypot' || t.literal?.value === 'honeypot'))) return;
 
@@ -47,13 +42,7 @@ export default {
                 });
             },
             CallExpression(node) {
-                if (
-                    node.callee.type === 'MemberExpression' &&
-                    node.callee.object.type === 'Identifier' &&
-                    node.callee.object.name === 'z' &&
-                    node.callee.property.type === 'Identifier' &&
-                    (node.callee.property.name === 'any' || node.callee.property.name === 'unknown')
-                ) context.report({ node, message: `z.${node.callee.property.name}() found.` });
+                if (node.callee.type === 'MemberExpression' && node.callee.object.type === 'Identifier' && node.callee.object.name === 'z' && node.callee.property.type === 'Identifier' && (node.callee.property.name === 'any' || node.callee.property.name === 'unknown')) context.report({ node, message: `z.${node.callee.property.name}() found.` });
             }
         };
     }
