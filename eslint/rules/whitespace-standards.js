@@ -39,9 +39,16 @@ export default {
                             }
                         }
                     }
-                    if (/[ \t]+$/.test(line)) context.report({ loc: { line: i + 1, column: line.length - line.trimEnd().length + 1 }, message: 'Trailing whitespace found.', fix(fixer) {
-                        return fixer.replaceText(node, context.sourceCode.getText().replace(/[ \t]+$/gm, ''));
-                    } });
+                    if (/[ \t]+$/.test(line)) context.report({
+                            loc: {
+                                line: i + 1,
+                                column: line.length - line.trimEnd().length + 1
+                            },
+                            message: 'Trailing whitespace found.',
+                            fix(fixer) {
+                                return fixer.replaceText(node, context.sourceCode.getText().replace(/[ \t]+$/gm, ''));
+                            }
+                        });
                 });
 
                 // Check 2: Excessive newlines (3 or more consecutive)

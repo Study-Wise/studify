@@ -2,7 +2,11 @@ import fs from 'fs-extra';
 import path from 'path';
 
 function getImportGroup(source) {
-    if (source === 'drizzle-orm' || source.startsWith('drizzle-orm/') || ((source.startsWith('.') || source.startsWith('@/')) && /(^|\/)db(\/|$)/.test(source.replaceAll('\\', '/')))) return 2;
+    if (
+        source === 'drizzle-orm' ||
+        source.startsWith('drizzle-orm/') ||
+        ((source.startsWith('.') || source.startsWith('@/')) && /(^|\/)db(\/|$)/.test(source.replaceAll('\\', '/')))
+    ) return 2;
 
     if (source === 'astro' || source.startsWith('astro/') || source === '@astrojs' || source.startsWith('@astrojs/')) return 3;
 
@@ -128,8 +132,7 @@ export default {
 
                     if (group > maxSeenGroup) maxSeenGroup = group;
 
-                    if (previousNode && previousGroup !== null && ((previousGroup !== group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) < 2) || (previousGroup === group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) >= 2))) {
-                        context.report({
+                    if (previousNode && previousGroup !== null && ((previousGroup !== group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) < 2) || (previousGroup === group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) >= 2))) context.report({
                             node: importNode,
                             message: `Blank line spacing between imports found. Previous: "${previousNode.source.value}" (group ${previousGroup}), Current: "${importNode.source.value}" (group ${group})`,
                             fix: fixer => fixer.replaceTextRange(
@@ -139,7 +142,6 @@ export default {
                                     : context.sourceCode.text.slice(previousNode.range[1], importNode.range[0]).replace(/(\r?\n)([ \t]*\r?\n)+/g, '$1')
                             ),
                         });
-                    }
 
                     previousNode = importNode;
                     previousGroup = group;

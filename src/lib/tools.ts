@@ -13,7 +13,11 @@ export interface ToolContext {
 }
 
 export function getToolContext(options: Pick<ToolExecutionOptions, 'experimental_context'>): ToolContext | null {
-    if (!options.experimental_context || typeof options.experimental_context !== 'object' || !('threadId' in options.experimental_context) || typeof options.experimental_context.threadId !== 'string' || !options.experimental_context.threadId || !('email' in options.experimental_context) || typeof options.experimental_context.email !== 'string' || !options.experimental_context.email) return null;
+    if (
+        !options.experimental_context || typeof options.experimental_context !== 'object' ||
+        !('threadId' in options.experimental_context) || typeof options.experimental_context.threadId !== 'string' || !options.experimental_context.threadId ||
+        !('email' in options.experimental_context) || typeof options.experimental_context.email !== 'string' || !options.experimental_context.email
+    ) return null;
 
     const turn = 'studentTurn' in options.experimental_context ? options.experimental_context.studentTurn : undefined;
     return {

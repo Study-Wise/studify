@@ -48,7 +48,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const upload = chunkedUploads.get(uploadId);
         if (!upload || upload.email !== locals.user?.email) return new Response(JSON.stringify({ status: 'error', error: 'Upload not found or expired' }), { status: 404 });
 
-        if (upload.receivedChunks !== upload.totalChunks) return new Response(JSON.stringify({ status: 'error', error: `Missing chunks: received ${upload.receivedChunks}/${upload.totalChunks}` }), { status: 400 });
+        if (upload.receivedChunks !== upload.totalChunks) return new Response(JSON.stringify({
+                    status: 'error',
+                    error: `Missing chunks: received ${upload.receivedChunks}/${upload.totalChunks}`
+                }), { status: 400 });
 
         if (!allowedTypes.includes(upload.fileType)) {
             chunkedUploads.delete(uploadId);

@@ -129,7 +129,12 @@ export const POST: APIRoute = async ({ request, locals }) => {
                         );
                     }
 
-                    if (userData.thread && typeof userData.thread === 'object' && 'messages' in userData.thread && Array.isArray(userData.thread.messages)) convoHistory = parseThreadData(userData.thread).messages;
+                    if (
+                        userData.thread &&
+                        typeof userData.thread === 'object' &&
+                        'messages' in userData.thread &&
+                        Array.isArray(userData.thread.messages)
+                    ) convoHistory = parseThreadData(userData.thread).messages;
                     else console.warn(`⚠️ [${requestId}] No valid conversation history found in thread data, keeping system message only`);
                 }
                 else {

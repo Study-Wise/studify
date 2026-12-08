@@ -25,14 +25,33 @@ export const POST: APIRoute = async ({ request, locals }) => {
         const fileSizeValue = formData.get('fileSize');
         const fileSize = typeof fileSizeValue === 'string' ? Number.parseInt(fileSizeValue, 10) : Number.NaN;
 
-        if (!(chunk instanceof File) || typeof uploadId !== 'string' || Number.isNaN(chunkIndex) || Number.isNaN(totalChunks) || typeof fileName !== 'string' || typeof fileType !== 'string' || Number.isNaN(fileSize) || typeof threadId !== 'string') return new Response(JSON.stringify({ status: 'error', error: 'Missing required fields' }), { status: 400 });
+        if (
+            !(chunk instanceof File) ||
+            typeof uploadId !== 'string' ||
+            Number.isNaN(chunkIndex) ||
+            Number.isNaN(totalChunks) ||
+            typeof fileName !== 'string' ||
+            typeof fileType !== 'string' ||
+            Number.isNaN(fileSize) ||
+            typeof threadId !== 'string'
+        ) return new Response(JSON.stringify({ status: 'error', error: 'Missing required fields' }), { status: 400 });
 
         if (fileSize > 10 * 1024 * 1024) return new Response(JSON.stringify({ status: 'error', error: 'File size exceeds 10MB limit' }), { status: 400 });
 
         const chunkBuffer = new Uint8Array(await chunk.arrayBuffer());
 
         // The first chunk creates the upload record; later chunks reuse it.
-        if (!chunkedUploads.has(uploadId)) chunkedUploads.set(uploadId, { chunks: new Array(totalChunks), totalChunks, receivedChunks: 0, fileName, fileType, fileSize, threadId, email, createdAt: Date.now() });
+        if (!chunkedUploads.has(uploadId)) chunkedUploads.set(uploadId, {
+                chunks: new Array(totalChunks),
+                totalChunks,
+                receivedChunks: 0,
+                fileName,
+                fileType,
+                fileSize,
+                threadId,
+                email,
+                createdAt: Date.now()
+            });
 
         const upload = chunkedUploads.get(uploadId);
         if (!upload) return new Response(JSON.stringify({ status: 'error', error: 'Upload not found or unauthorized' }), { status: 403 });

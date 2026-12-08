@@ -32,11 +32,17 @@ const socialProviders: SocialProviderConfig = {};
 
 const googleClientId = getEnvVar('GOOGLE_CLIENT_ID');
 const googleClientSecret = getEnvVar('GOOGLE_CLIENT_SECRET');
-if (googleClientId && googleClientSecret) socialProviders.google = { clientId: googleClientId, clientSecret: googleClientSecret, };
+if (googleClientId && googleClientSecret) socialProviders.google = {
+        clientId: googleClientId,
+        clientSecret: googleClientSecret,
+    };
 
 const githubClientId = getEnvVar('GITHUB_CLIENT_ID');
 const githubClientSecret = getEnvVar('GITHUB_CLIENT_SECRET');
-if (githubClientId && githubClientSecret) socialProviders.github = { clientId: githubClientId, clientSecret: githubClientSecret, };
+if (githubClientId && githubClientSecret) socialProviders.github = {
+        clientId: githubClientId,
+        clientSecret: githubClientSecret,
+    };
 
 const baseURL = getEnvVar('BETTER_AUTH_URL') || 'http://localhost:4321';
 

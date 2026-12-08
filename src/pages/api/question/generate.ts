@@ -35,7 +35,17 @@ export const POST: APIRoute = async ({ request }) => {
 
         const existingQuestions = await db.select().from(questionTable).where(eq(questionTable.id, questionId));
 
-        if (existingQuestions.length > 0) return new Response(JSON.stringify({ id: questionId, question: existingQuestions[0].question, answer: existingQuestions[0].answer, category: existingQuestions[0].category, mode: existingQuestions[0].mode, exists: true }), { status: 200, headers: { 'Content-Type': 'application/json' }, });
+        if (existingQuestions.length > 0) return new Response(JSON.stringify({
+                    id: questionId,
+                    question: existingQuestions[0].question,
+                    answer: existingQuestions[0].answer,
+                    category: existingQuestions[0].category,
+                    mode: existingQuestions[0].mode,
+                    exists: true
+                }), {
+                    status: 200,
+                    headers: { 'Content-Type': 'application/json' },
+                });
 
         const systemPrompt = `You are an educational AI assistant specializing in ${category} - ${mode}.
 Provide a comprehensive, well-structured answer to the following question.

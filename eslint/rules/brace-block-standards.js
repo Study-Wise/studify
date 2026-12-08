@@ -1,30 +1,48 @@
-function getCallDepth(node, visitorKeys) {
-    if (!node || ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(node.type)) return 0;
+function hasDeepChain(node, visitorKeys, type = 'CallExpression') {
+    const pending = [[node, 0]];
+    while (pending.length > 0) {
+        const [current, depth] = pending.pop();
+        if (!current || ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(current.type)) continue;
+        if (type === 'LogicalExpression' && current.type !== type) continue;
+        if (current.type === type && depth === 2) return true;
 
-    let childDepth = 0;
-    for (const key of visitorKeys[node.type] ?? []) for (const child of Array.isArray(node[key]) ? node[key] : [node[key]]) childDepth = Math.max(childDepth, getCallDepth(child, visitorKeys));
+        for (const key of visitorKeys[current.type] ?? []) for (const child of Array.isArray(current[key]) ? current[key] : [current[key]]) pending.push([child, depth + (current.type === type ? 1 : 0)]);
+    }
 
-    return childDepth + (node.type === 'CallExpression' ? 1 : 0);
+    return false;
 }
 
 function getCompactCode(tokens, sourceCode) {
-    if (tokens.length === 0 || tokens.some(token => token.type === 'Line' || token.type === 'Block')) return null;
-    let compact = sourceCode.getText(tokens[0]);
+    if (tokens.length === 0) return null;
+    let compact = '';
 
-    for (let index = 1; index < tokens.length; index++) {
-        const gap = sourceCode.text.slice(tokens[index - 1].range[1], tokens[index].range[0]);
+    for (let index = 0; index < tokens.length; index++) {
+        if (tokens[index].type === 'Line' || tokens[index].type === 'Block') return null;
 
-        if (!gap.includes('\n')) compact += gap;
-        else if (!['(', '[', '.', '?.'].includes(tokens[index - 1].value) && ![')', ']', ',', '.', '?.'].includes(tokens[index].value)) {
-            // Keep line breaks that could affect automatic semicolon insertion.
-            if (!['{', ',', '&&', '||', '??'].includes(tokens[index - 1].value) && !['}', '&&', '||', '??'].includes(tokens[index].value)) return null;
-            compact += ' ';
+        if (index > 0) {
+            const gap = sourceCode.text.slice(tokens[index - 1].range[1], tokens[index].range[0]);
+            if (!gap.includes('\n')) compact += gap;
+            else if (!['(', '[', '.', '?.'].includes(tokens[index - 1].value) && ![')', ']', ',', '.', '?.'].includes(tokens[index].value)) {
+                // Keep line breaks that could affect automatic semicolon insertion.
+                if (!['{', ',', '&&', '||', '??'].includes(tokens[index - 1].value) && !['}', '&&', '||', '??'].includes(tokens[index].value)) return null;
+                compact += ' ';
+            }
         }
 
+        if (tokens[index].value === '{') {
+            const object = sourceCode.getNodeByRangeIndex(tokens[index].range[0]);
+            if (object?.type === 'ObjectExpression' && object.range[0] === tokens[index].range[0]) {
+                compact += sourceCode.getText(object);
+                while (tokens[index].range[1] < object.range[1]) index++;
+                continue;
+            }
+        }
+
+        if (/[\r\n]/.test(sourceCode.getText(tokens[index]))) return null;
         compact += sourceCode.getText(tokens[index]);
     }
 
-    return /[\r\n]/.test(compact) ? null : compact;
+    return compact;
 }
 
 function getInlineBlockStatement(node, blockNode, context) {
@@ -32,13 +50,13 @@ function getInlineBlockStatement(node, blockNode, context) {
     if (context.sourceCode.getTokenBefore(blockNode).loc.end.line !== blockNode.loc.start.line) return null;
     if (['ClassDeclaration', 'FunctionDeclaration', 'TryStatement'].includes(blockNode.body[0].type)) return null;
     if (blockNode.body[0].type === 'VariableDeclaration' && blockNode.body[0].kind !== 'var') return null;
-    if (context.sourceCode.getCommentsInside(blockNode).length > 0) return null;
+    if (context.sourceCode.getCommentsInside(blockNode).some(comment => comment.range[0] < blockNode.body[0].range[0] || comment.range[1] > blockNode.body[0].range[1])) return null;
     if (node.type === 'IfStatement' && node.consequent === blockNode && node.alternate && blockNode.body[0].type === 'IfStatement' && !blockNode.body[0].alternate) return null;
 
-    if (getCallDepth(blockNode.body[0], context.sourceCode.visitorKeys) > 2) return null;
+    if (hasDeepChain(blockNode.body[0], context.sourceCode.visitorKeys)) return null;
     if (blockNode.body[0].loc.start.line === blockNode.body[0].loc.end.line) return context.sourceCode.getText(blockNode.body[0]);
 
-    return getCompactCode(context.sourceCode.getTokens(blockNode.body[0]), context.sourceCode);
+    return getCompactCode(context.sourceCode.getTokens(blockNode.body[0], { includeComments: true }), context.sourceCode);
 }
 
 export default {
@@ -58,9 +76,7 @@ export default {
                 if (node.alternate) {
                     const elseToken = context.sourceCode.getTokenAfter(context.sourceCode.getLastToken(node.consequent));
 
-                    if (elseToken && elseToken.value === 'else' && context.sourceCode.getLastToken(node.consequent).loc.end.line === elseToken.loc.start.line) context.report({ node: elseToken, message: 'Closing curly brace on the same line as the subsequent else block found', fix(fixer) {
-                        return fixer.replaceTextRange([context.sourceCode.getLastToken(node.consequent).range[1], elseToken.range[0]], '\n');
-                    } });
+                    if (elseToken && elseToken.value === 'else' && context.sourceCode.getLastToken(node.consequent).loc.end.line === elseToken.loc.start.line) context.report({ node: elseToken, message: 'Closing curly brace on the same line as the subsequent else block found', fix: fixer => fixer.replaceTextRange([context.sourceCode.getLastToken(node.consequent).range[1], elseToken.range[0]], '\n') });
                 }
             },
             'IfStatement, WhileStatement'(node) {
@@ -71,11 +87,12 @@ export default {
                     open.loc.start.line !== close.loc.end.line &&
                     (node.consequent ?? node.body).type !== 'EmptyStatement' &&
                     ((node.consequent ?? node.body).type !== 'BlockStatement' || (node.consequent ?? node.body).body.length === 1) &&
-                    getCallDepth(node.test, context.sourceCode.visitorKeys) <= 2
+                    !hasDeepChain(node.test, context.sourceCode.visitorKeys) &&
+                    !hasDeepChain(node.test, context.sourceCode.visitorKeys, 'LogicalExpression')
                 ) {
                     const inline = getCompactCode(context.sourceCode.getTokensBetween(open, close, { includeComments: true }), context.sourceCode);
                     if (inline !== null) {
-                        context.report({
+                        if (inline !== context.sourceCode.text.slice(open.range[1], close.range[0])) context.report({
                             node,
                             message: 'Wrapped condition with a single-statement body found',
                             fix: fixer => fixer.replaceTextRange([open.range[1], close.range[0]], inline)
@@ -94,7 +111,7 @@ export default {
                 context.report({
                     node,
                     message: 'Multi-line condition not on its own lines inside the parentheses found',
-                    fix(fixer) {
+                    fix: fixer => {
                         const indentation = context.sourceCode.lines[node.loc.start.line - 1].match(/^\s*/)[0];
                         const lines = context.sourceCode.text.slice(openParenEnd, closeParenStart).trim().split(/\r?\n/).filter(line => line.trim());
 
@@ -116,7 +133,7 @@ export default {
                     context.report({
                         node: owner,
                         message: 'Single statement in a block found',
-                        fix(fixer) {
+                        fix: fixer => {
                             const beforeBrace = context.sourceCode.text[context.sourceCode.getFirstToken(body).range[0] - 1];
                             return fixer.replaceTextRange(
                                 [context.sourceCode.getFirstToken(body).range[0], context.sourceCode.getLastToken(body).range[1]],
@@ -131,24 +148,18 @@ export default {
                 if (node.handler) {
                     const catchToken = context.sourceCode.getTokenAfter(context.sourceCode.getLastToken(node.block));
 
-                    if (catchToken && catchToken.value === 'catch' && context.sourceCode.getLastToken(node.block).loc.end.line !== catchToken.loc.start.line) context.report({ node: catchToken, message: 'Catch block on a different line from the closing brace found', fix(fixer) {
-                        return fixer.replaceTextRange([context.sourceCode.getLastToken(node.block).range[1], catchToken.range[0]], ' ');
-                    } });
+                    if (catchToken && catchToken.value === 'catch' && context.sourceCode.getLastToken(node.block).loc.end.line !== catchToken.loc.start.line) context.report({ node: catchToken, message: 'Catch block on a different line from the closing brace found', fix: fixer => fixer.replaceTextRange([context.sourceCode.getLastToken(node.block).range[1], catchToken.range[0]], ' ') });
 
                     if (node.finalizer) {
                         const finallyToken = context.sourceCode.getTokenAfter(context.sourceCode.getLastToken(node.handler.body));
 
-                        if (finallyToken && finallyToken.value === 'finally' && context.sourceCode.getLastToken(node.handler.body).loc.end.line !== finallyToken.loc.start.line) context.report({ node: finallyToken, message: 'Finally block on a different line from the closing brace found', fix(fixer) {
-                            return fixer.replaceTextRange([context.sourceCode.getLastToken(node.handler.body).range[1], finallyToken.range[0]], ' ');
-                        } });
+                        if (finallyToken && finallyToken.value === 'finally' && context.sourceCode.getLastToken(node.handler.body).loc.end.line !== finallyToken.loc.start.line) context.report({ node: finallyToken, message: 'Finally block on a different line from the closing brace found', fix: fixer => fixer.replaceTextRange([context.sourceCode.getLastToken(node.handler.body).range[1], finallyToken.range[0]], ' ') });
                     }
                 }
                 else if (node.finalizer) {
                     const finallyToken = context.sourceCode.getTokenAfter(context.sourceCode.getLastToken(node.block));
 
-                    if (finallyToken && finallyToken.value === 'finally' && context.sourceCode.getLastToken(node.block).loc.end.line !== finallyToken.loc.start.line) context.report({ node: finallyToken, message: 'Finally block on a different line from the closing brace found', fix(fixer) {
-                        return fixer.replaceTextRange([context.sourceCode.getLastToken(node.block).range[1], finallyToken.range[0]], ' ');
-                    } });
+                    if (finallyToken && finallyToken.value === 'finally' && context.sourceCode.getLastToken(node.block).loc.end.line !== finallyToken.loc.start.line) context.report({ node: finallyToken, message: 'Finally block on a different line from the closing brace found', fix: fixer => fixer.replaceTextRange([context.sourceCode.getLastToken(node.block).range[1], finallyToken.range[0]], ' ') });
                 }
             },
             BlockStatement(node) {
@@ -160,7 +171,7 @@ export default {
                 context.report({
                     node,
                     message: 'Single-line block with required braces found',
-                    fix(fixer) {
+                    fix: fixer => {
                         const indentation = context.sourceCode.lines[node.loc.start.line - 1].match(/^\s*/)[0];
 
                         return fixer.replaceTextRange(
@@ -175,7 +186,7 @@ export default {
                 if (node.body.loc?.start?.line === node.body.loc?.end?.line) return;
                 if (context.sourceCode.getCommentsInside(node.body).length > 0) return;
                 if (!node.body.body[0].loc || node.body.body[0].loc.start.line !== node.body.body[0].loc.end.line) return;
-                if (getCallDepth(node.body.body[0], context.sourceCode.visitorKeys) > 2) return;
+                if (hasDeepChain(node.body.body[0], context.sourceCode.visitorKeys)) return;
 
                 let replacement;
                 if (node.body.body[0].type === 'ExpressionStatement') replacement = context.sourceCode.getText(node.body.body[0].expression);
@@ -185,9 +196,7 @@ export default {
                 context.report({
                     node,
                     message: 'Block around a single statement found',
-                    fix(fixer) {
-                        return fixer.replaceTextRange([node.body.range[0], node.body.range[1]], replacement);
-                    }
+                    fix: fixer => fixer.replaceTextRange([node.body.range[0], node.body.range[1]], replacement)
                 });
             }
         };

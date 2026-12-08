@@ -9,6 +9,9 @@ RuleTester.it = it;
 
 new RuleTester().run('brace-block-standards', rule, {
     valid: [
+        'if (ready) render({\n    foo: bar,\n});',
+        'if (validate({\n    foo: bar,\n})) proceed();',
+        'if (\n    first ||\n    second ||\n    ((third || fourth) && check(value))\n) returnValue();',
         'if (\n    ready() && allowed()\n) {\n    reset();\n    returnValue();\n}',
         'if (\n    check(format(parse(input)))\n) returnValue();',
         'if (\n    /* preserve this comment */ ready()\n) returnValue();',
@@ -28,6 +31,21 @@ new RuleTester().run('brace-block-standards', rule, {
         },
     ],
     invalid: [
+        {
+            code: 'if (ready) {\n    render(\n        {\n            // Keep this with the property.\n            foo: bar,\n        }\n    );\n}',
+            output: 'if (ready) render({\n            // Keep this with the property.\n            foo: bar,\n        });',
+            errors: [{ message: 'Single statement in a block found' }],
+        },
+        {
+            code: 'function run() {\n    if (ready) {\n        return {\n            foo: bar,\n        };\n    }\n}',
+            output: 'function run() {\n    if (ready) return {\n            foo: bar,\n        };\n}',
+            errors: [{ message: 'Single statement in a block found' }],
+        },
+        {
+            code: 'if (\n    validate({\n        foo: bar,\n    })\n) proceed();',
+            output: 'if (validate({\n        foo: bar,\n    })) proceed();',
+            errors: [{ message: 'Wrapped condition with a single-statement body found' }],
+        },
         {
             filename: 'mixed-scripts.astro',
             languageOptions: { parser: parsers.astroParser },

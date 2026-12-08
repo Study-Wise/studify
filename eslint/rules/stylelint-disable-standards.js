@@ -12,7 +12,14 @@ export default {
             Program(node) {
                 if (!context.filename.endsWith('.scss')) return;
 
-                for (const match of context.sourceCode.text.matchAll(/(?:\/\/|\/\*)[^\n]*?\bstylelint-(?:disable|enable)(?:-line|-next-line)?\b/g)) context.report({ node, loc: { start: context.sourceCode.getLocFromIndex(match.index), end: context.sourceCode.getLocFromIndex(match.index + match[0].length) }, message: 'Inline stylelint-disable and stylelint-enable comments found. Exceptions can be added to the overrides in .stylelintrc.json.' });
+                for (const match of context.sourceCode.text.matchAll(/(?:\/\/|\/\*)[^\n]*?\bstylelint-(?:disable|enable)(?:-line|-next-line)?\b/g)) context.report({
+                        node,
+                        loc: {
+                            start: context.sourceCode.getLocFromIndex(match.index),
+                            end: context.sourceCode.getLocFromIndex(match.index + match[0].length)
+                        },
+                        message: 'Inline stylelint-disable and stylelint-enable comments found. Exceptions can be added to the overrides in .stylelintrc.json.'
+                    });
             }
         };
     }
