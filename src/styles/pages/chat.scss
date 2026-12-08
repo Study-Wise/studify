@@ -133,6 +133,7 @@ footer, .chat-toolbar {
     flex-direction: column;
     gap: $spacing-medium;
     overflow-y: auto;
+    overscroll-behavior-y: contain;
     display: flex;
 
     @supports (scrollbar-gutter: stable) {
