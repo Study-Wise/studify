@@ -24,9 +24,7 @@ import '@/styles/accessibility/touch-gestures.scss';
             // iPadOS can advertise a desktop Mac user agent.
             if (
                 !/iPhone|iPad/.test(window.navigator.userAgent) &&
-                !(/Macintosh/.test(window.navigator.userAgent) && window.navigator.maxTouchPoints > 1)
-            ) return;
-            if (
+                !(/Macintosh/.test(window.navigator.userAgent) && window.navigator.maxTouchPoints > 1) ||
                 !('standalone' in window.navigator && window.navigator.standalone === true) &&
                 !window.matchMedia('(display-mode: standalone)').matches
             ) return;
