@@ -13,6 +13,10 @@ function setup(userAgent, maxTouchPoints, standalone = false, displayMode = fals
     class Element {
         style = {};
 
+        closest() {
+            return null;
+        }
+
         querySelector() {
             return null;
         }
@@ -36,9 +40,10 @@ function setup(userAgent, maxTouchPoints, standalone = false, displayMode = fals
     return {
         active: handlers.has('touchmove'),
         reloads: () => reloads,
-        touch(type, x, y) {
+        touch(type, x, y, hasElementTarget = true) {
             let prevented = false;
             handlers.get(type)?.({
+                target: hasElementTarget ? new Element() : null,
                 touches: [{ clientX: x, clientY: y }],
                 cancelable: true,
                 preventDefault: () => { prevented = true; },
@@ -81,4 +86,12 @@ test('an eligible downward gesture refreshes, while sideways and canceled gestur
     assert.equal(page.touch('touchmove', 0, 210), true);
     page.touch('touchend', 0, 210);
     assert.equal(page.reloads(), 1);
+});
+
+test('a gesture without an element target cannot refresh', () => {
+    const page = setup('iPhone', 5, true);
+    page.touch('touchstart', 0, 100, false);
+    assert.equal(page.touch('touchmove', 0, 210, false), false);
+    page.touch('touchend', 0, 210, false);
+    assert.equal(page.reloads(), 0);
 });

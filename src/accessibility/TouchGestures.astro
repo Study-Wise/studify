@@ -59,11 +59,15 @@ import '@/styles/accessibility/touch-gestures.scss';
             if (window.scrollY !== 0 || e.touches.length !== 1) return;
 
             // Scroll panes and form controls own their gestures.
-            let element = e.target instanceof Element ? e.target : null;
-            if (element?.closest('input, textarea, select, [contenteditable]')) return;
-            while (element && element !== document.body && element !== document.documentElement) {
+            if (!(e.target instanceof Element)) return;
+
+            let element = e.target;
+            if (element.closest('input, textarea, select, [contenteditable]')) return;
+            while (element !== document.body && element !== document.documentElement) {
                 if (element.scrollHeight > element.clientHeight && /^(auto|scroll)$/.test(window.getComputedStyle(element).overflowY)) return;
-                element = element.parentElement;
+                const parent = element.parentElement;
+                if (!parent) break;
+                element = parent;
             }
 
             this.startX = e.touches[0].clientX;
