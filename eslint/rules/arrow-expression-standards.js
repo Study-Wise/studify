@@ -35,7 +35,26 @@ export default {
             },
             ArrowFunctionExpression(node) {
                 // Check 2: Arrow function definitions
-                if ((!node.parent || !(node.parent.type === 'CallExpression' || node.parent.type === 'NewExpression') || !Array.isArray(node.parent.arguments) || !node.parent.arguments.includes(node)) && (!node.parent || node.parent.type !== 'CallExpression' || node.parent.callee !== node) && (!context.filename.includes('/pages/api/') || !node.parent || node.parent.type !== 'VariableDeclarator' || !['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].includes(node.parent.id?.name)) && (!node.parent || node.parent.type !== 'Property' || node.parent.key.type !== 'Identifier' || node.parent.key.name !== 'execute') && (!node.parent || node.parent.type !== 'Property') && (!node.parent || node.parent.type !== 'AssignmentExpression' || node.parent.right !== node || node.parent.left.type !== 'MemberExpression' || node.parent.left.object.type !== 'Identifier' || node.parent.left.object.name !== 'window') && !/\b(this|arguments|super)\b/.test(context.sourceCode.getText(node))) context.report({
+                switch (node.parent?.type) {
+                case 'CallExpression':
+                    if (node.parent.callee === node) return;
+                    // falls through
+                case 'NewExpression':
+                    if (node.parent.arguments.includes(node)) return;
+                    break;
+                case 'VariableDeclarator':
+                    if (context.filename.includes('/pages/api/') && ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].includes(node.parent.id?.name)) return;
+                    break;
+                case 'Property':
+                    return;
+                case 'AssignmentExpression':
+                    if (node.parent.right === node && node.parent.left.type === 'MemberExpression' && node.parent.left.object.type === 'Identifier' && node.parent.left.object.name === 'window') return;
+                    break;
+                }
+
+                if (/\b(this|arguments|super)\b/.test(context.sourceCode.getText(node))) return;
+
+                context.report({
                     node,
                     fix: fixer => {
                         const params = context.sourceCode.getText().slice(node.range[0], context.sourceCode.getTokenBefore(node.body, { filter: token => token.value === '=>' }).range[0]).trim().replace(/^async\s+/, '');
