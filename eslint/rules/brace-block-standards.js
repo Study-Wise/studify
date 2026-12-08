@@ -45,20 +45,6 @@ function getCompactCode(tokens, sourceCode) {
     return compact;
 }
 
-function getInlineBlockStatement(node, blockNode, context) {
-    if (blockNode?.type !== 'BlockStatement' || blockNode.body.length !== 1) return null;
-    if (context.sourceCode.getTokenBefore(blockNode).loc.end.line !== blockNode.loc.start.line) return null;
-    if (['ClassDeclaration', 'FunctionDeclaration', 'TryStatement'].includes(blockNode.body[0].type)) return null;
-    if (blockNode.body[0].type === 'VariableDeclaration' && blockNode.body[0].kind !== 'var') return null;
-    if (context.sourceCode.getCommentsInside(blockNode).some(comment => comment.range[0] < blockNode.body[0].range[0] || comment.range[1] > blockNode.body[0].range[1])) return null;
-    if (node.type === 'IfStatement' && node.consequent === blockNode && node.alternate && blockNode.body[0].type === 'IfStatement' && !blockNode.body[0].alternate) return null;
-
-    if (hasDeepChain(blockNode.body[0], context.sourceCode.visitorKeys)) return null;
-    if (blockNode.body[0].loc.start.line === blockNode.body[0].loc.end.line) return context.sourceCode.getText(blockNode.body[0]);
-
-    return getCompactCode(context.sourceCode.getTokens(blockNode.body[0], { includeComments: true }), context.sourceCode);
-}
-
 export default {
     meta: {
         type: 'problem',
@@ -123,15 +109,25 @@ export default {
                 });
             },
             'IfStatement, ForStatement, ForInStatement, ForOfStatement, WhileStatement'(node) {
-                // Check 3: Single statement blocks and multi-line conditions in if/else and loops
-                for (const [owner, body] of [[node, node.consequent ?? node.body], [node.alternate, node.alternate]]) {
-                    if (!body || (owner !== node && body.type === 'IfStatement')) continue;
+                // Check 3: Remove optional braces from single-statement if/else and loop bodies
+                for (const body of [node.consequent ?? node.body, node.alternate]) {
+                    if (body?.type !== 'BlockStatement' || body.body.length !== 1) continue;
+                    if (context.sourceCode.getTokenBefore(body).loc.end.line !== body.loc.start.line) continue;
 
-                    const inline = getInlineBlockStatement(owner, body, context);
+                    const statement = body.body[0];
+                    if (['ClassDeclaration', 'FunctionDeclaration', 'TryStatement'].includes(statement.type)) continue;
+                    if (statement.type === 'VariableDeclaration' && statement.kind !== 'var') continue;
+                    if (context.sourceCode.getCommentsInside(body).some(comment => comment.range[0] < statement.range[0] || comment.range[1] > statement.range[1])) continue;
+                    if (node.consequent === body && node.alternate && statement.type === 'IfStatement' && !statement.alternate) continue;
+                    if (hasDeepChain(statement, context.sourceCode.visitorKeys)) continue;
+
+                    const inline = statement.loc.start.line === statement.loc.end.line
+                        ? context.sourceCode.getText(statement)
+                        : getCompactCode(context.sourceCode.getTokens(statement, { includeComments: true }), context.sourceCode);
                     if (!inline) continue;
 
                     context.report({
-                        node: owner,
+                        node: body === node.alternate ? body : node,
                         message: 'Single statement in a block found',
                         fix: fixer => {
                             const beforeBrace = context.sourceCode.text[context.sourceCode.getFirstToken(body).range[0] - 1];
@@ -161,25 +157,6 @@ export default {
 
                     if (finallyToken && finallyToken.value === 'finally' && context.sourceCode.getLastToken(node.block).loc.end.line !== finallyToken.loc.start.line) context.report({ node: finallyToken, message: 'Finally block on a different line from the closing brace found', fix: fixer => fixer.replaceTextRange([context.sourceCode.getLastToken(node.block).range[1], finallyToken.range[0]], ' ') });
                 }
-            },
-            BlockStatement(node) {
-                // Check 4: Blocks that need their braces must not sit on a single line
-                if (node.body.length === 0 || node.loc.start.line !== node.loc.end.line || context.sourceCode.getCommentsInside(node).length > 0) return;
-                if (['IfStatement', 'ForStatement', 'ForInStatement', 'ForOfStatement', 'WhileStatement'].includes(node.parent.type) && getInlineBlockStatement(node.parent.type === 'IfStatement' && node.parent.alternate === node ? node : node.parent, node, context)) return;
-                if (node.parent.type === 'ArrowFunctionExpression' && node.body.length === 1 && (node.body[0].type === 'ExpressionStatement' || (node.body[0].type === 'ReturnStatement' && node.body[0].argument))) return;
-
-                context.report({
-                    node,
-                    message: 'Single-line block with required braces found',
-                    fix: fixer => {
-                        const indentation = context.sourceCode.lines[node.loc.start.line - 1].match(/^\s*/)[0];
-
-                        return fixer.replaceTextRange(
-                            [node.range[0] + 1, node.range[1] - 1],
-                            `\n${indentation}    ${node.body.map(statement => context.sourceCode.getText(statement)).join(`\n${indentation}    `)}\n${indentation}`
-                        );
-                    }
-                });
             },
             ArrowFunctionExpression(node) {
                 if (!node.body || node.body.type !== 'BlockStatement' || node.body.body.length !== 1) return;

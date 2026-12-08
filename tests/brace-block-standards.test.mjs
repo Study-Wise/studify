@@ -9,6 +9,12 @@ RuleTester.it = it;
 
 new RuleTester().run('brace-block-standards', rule, {
     valid: [
+        'if (ready) { const value = snapshot(); }',
+        'if (ready) { first(); second(); }',
+        'if (ready) { render(format(parse(input))); }',
+        'if (ready) { /* Keep this note. */ render(); }',
+        'if (outer) { if (inner) proceed(); }\nelse recover();',
+        'function run() { const value = snapshot(); return value; }',
         'if (ready) render({\n    foo: bar,\n});',
         'if (validate({\n    foo: bar,\n})) proceed();',
         'if (\n    first ||\n    second ||\n    ((third || fourth) && check(value))\n) returnValue();',
@@ -31,6 +37,11 @@ new RuleTester().run('brace-block-standards', rule, {
         },
     ],
     invalid: [
+        {
+            code: 'if (ready) proceed();\nelse { recover(); }',
+            output: 'if (ready) proceed();\nelse recover();',
+            errors: [{ message: 'Single statement in a block found', line: 2 }],
+        },
         {
             code: 'if (ready) {\n    render(\n        {\n            // Keep this with the property.\n            foo: bar,\n        }\n    );\n}',
             output: 'if (ready) render({\n            // Keep this with the property.\n            foo: bar,\n        });',
