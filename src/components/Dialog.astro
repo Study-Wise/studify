@@ -128,11 +128,9 @@ import '@/styles/components/dialog.scss';
                 if (!(e.relatedTarget instanceof Node && element.contains(e.relatedTarget))) startDismissTimer();
             });
         }
-        else {
-            element.addEventListener('click', e => {
-                if (e.target === element) element.close();
-            });
-        }
+        else element.addEventListener('click', e => {
+            if (e.target === element) element.close();
+        });
         element.addEventListener('close', stopDismissTimer);
         if (options.onClose) element.addEventListener('close', options.onClose);
         setContent(options);

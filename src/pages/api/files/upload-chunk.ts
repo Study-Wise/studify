@@ -6,12 +6,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
     try {
         // Use the authenticated session user, never a client-supplied email
         const email = locals.user?.email;
-        if (!email) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Authentication required' }),
-                { status: 401 }
-            );
-        }
+        if (!email) return new Response(JSON.stringify({ status: 'error', error: 'Authentication required' }), { status: 401 });
 
         const formData = await request.formData();
 
@@ -39,59 +34,22 @@ export const POST: APIRoute = async ({ request, locals }) => {
             typeof fileType !== 'string' ||
             Number.isNaN(fileSize) ||
             typeof threadId !== 'string'
-        ) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Missing required fields' }),
-                { status: 400 }
-            );
-        }
+        ) return new Response(JSON.stringify({ status: 'error', error: 'Missing required fields' }), { status: 400 });
 
-        if (fileSize > 10 * 1024 * 1024) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'File size exceeds 10MB limit' }),
-                { status: 400 }
-            );
-        }
+        if (fileSize > 10 * 1024 * 1024) return new Response(JSON.stringify({ status: 'error', error: 'File size exceeds 10MB limit' }), { status: 400 });
 
         const chunkBuffer = new Uint8Array(await chunk.arrayBuffer());
 
         // The first chunk creates the upload record; later chunks reuse it.
-        if (!chunkedUploads.has(uploadId)) {
-            chunkedUploads.set(uploadId, {
-                chunks: new Array(totalChunks),
-                totalChunks,
-                receivedChunks: 0,
-                fileName,
-                fileType,
-                fileSize,
-                threadId,
-                email,
-                createdAt: Date.now()
-            });
-        }
+        if (!chunkedUploads.has(uploadId)) chunkedUploads.set(uploadId, { chunks: new Array(totalChunks), totalChunks, receivedChunks: 0, fileName, fileType, fileSize, threadId, email, createdAt: Date.now() });
 
         const upload = chunkedUploads.get(uploadId);
-        if (!upload) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Upload not found or unauthorized' }),
-                { status: 403 }
-            );
-        }
+        if (!upload) return new Response(JSON.stringify({ status: 'error', error: 'Upload not found or unauthorized' }), { status: 403 });
 
         // Keep each upload bound to its original user and thread.
-        if (upload.email !== email || upload.threadId !== threadId) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Upload not found or unauthorized' }),
-                { status: 403 }
-            );
-        }
+        if (upload.email !== email || upload.threadId !== threadId) return new Response(JSON.stringify({ status: 'error', error: 'Upload not found or unauthorized' }), { status: 403 });
 
-        if (chunkIndex < 0 || chunkIndex >= upload.totalChunks) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Invalid chunk index' }),
-                { status: 400 }
-            );
-        }
+        if (chunkIndex < 0 || chunkIndex >= upload.totalChunks) return new Response(JSON.stringify({ status: 'error', error: 'Invalid chunk index' }), { status: 400 });
 
         if (!upload.chunks[chunkIndex]) {
             upload.chunks[chunkIndex] = chunkBuffer;

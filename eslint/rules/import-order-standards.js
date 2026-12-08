@@ -128,12 +128,7 @@ export default {
 
                     const group = getImportGroup(importNode.source.value);
 
-                    if (group < maxSeenGroup) {
-                        context.report({
-                            node: importNode,
-                            message: 'Import order other than external non-astro/drizzle, then drizzle/db, then astro, then lib imports, then remaining ts/tsx/cjs/mjs imports, then remaining non-(ts/js*/astro/scss) files, then astro/scss files found.',
-                        });
-                    }
+                    if (group < maxSeenGroup) context.report({ node: importNode, message: 'Import order other than external non-astro/drizzle, then drizzle/db, then astro, then lib imports, then remaining ts/tsx/cjs/mjs imports, then remaining non-(ts/js*/astro/scss) files, then astro/scss files found.', });
 
                     if (group > maxSeenGroup) maxSeenGroup = group;
 
@@ -194,12 +189,7 @@ export default {
                                     }
                                 }
 
-                                if (foundOtherImports) {
-                                    context.report({
-                                        node: libImports[i],
-                                        message: `Imports from lib "${libPath}" split apart found.`,
-                                    });
-                                }
+                                if (foundOtherImports) context.report({ node: libImports[i], message: `Imports from lib "${libPath}" split apart found.`, });
                             }
                         }
                     }
@@ -235,16 +225,7 @@ export default {
                     let highestImport = run[0];
 
                     for (const importNode of run.slice(1)) {
-                        if (compareImportSources(highestImport.source.value, importNode.source.value) > 0) {
-                            context.report({
-                                node: importNode,
-                                message: `Import "${importNode.source.value}" after "${highestImport.source.value}" found.`,
-                                fix: fixer => fixer.replaceTextRange(
-                                    [run[0].range[0], run[run.length - 1].range[1]],
-                                    sortedRun.map(sortedImport => context.sourceCode.text.slice(sortedImport.range[0], sortedImport.range[1])).join(context.sourceCode.text.slice(run[0].range[1], run[1].range[0]))
-                                )
-                            });
-                        }
+                        if (compareImportSources(highestImport.source.value, importNode.source.value) > 0) context.report({ node: importNode, message: `Import "${importNode.source.value}" after "${highestImport.source.value}" found.`, fix: fixer => fixer.replaceTextRange([run[0].range[0], run[run.length - 1].range[1]], sortedRun.map(sortedImport => context.sourceCode.text.slice(sortedImport.range[0], sortedImport.range[1])).join(context.sourceCode.text.slice(run[0].range[1], run[1].range[0]))) });
                         else highestImport = importNode;
                     }
                 }

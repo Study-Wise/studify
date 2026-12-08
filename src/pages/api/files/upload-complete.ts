@@ -37,41 +37,18 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     try {
         // Use the authenticated session user, never a client-supplied email
-        if (!locals.user?.email) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Authentication required' }),
-                { status: 401 }
-            );
-        }
+        if (!locals.user?.email) return new Response(JSON.stringify({ status: 'error', error: 'Authentication required' }), { status: 401 });
 
         cleanupStaleUploads();
 
         const { uploadId } = await request.json();
 
-        if (!uploadId) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Missing uploadId' }),
-                { status: 400 }
-            );
-        }
+        if (!uploadId) return new Response(JSON.stringify({ status: 'error', error: 'Missing uploadId' }), { status: 400 });
 
         const upload = chunkedUploads.get(uploadId);
-        if (!upload || upload.email !== locals.user?.email) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Upload not found or expired' }),
-                { status: 404 }
-            );
-        }
+        if (!upload || upload.email !== locals.user?.email) return new Response(JSON.stringify({ status: 'error', error: 'Upload not found or expired' }), { status: 404 });
 
-        if (upload.receivedChunks !== upload.totalChunks) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: `Missing chunks: received ${upload.receivedChunks}/${upload.totalChunks}`
-                }),
-                { status: 400 }
-            );
-        }
+        if (upload.receivedChunks !== upload.totalChunks) return new Response(JSON.stringify({ status: 'error', error: `Missing chunks: received ${upload.receivedChunks}/${upload.totalChunks}` }), { status: 400 });
 
         if (!allowedTypes.includes(upload.fileType)) {
             chunkedUploads.delete(uploadId);

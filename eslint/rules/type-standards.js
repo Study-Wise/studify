@@ -9,13 +9,7 @@ export default {
     },
     create(context) {
         (context.sourceCode.getAllComments?.() || context.sourceCode.getComments?.() || []).forEach(comment => {
-            if (/@ts-(ignore|nocheck|expect-error)/.test(comment.value)) {
-                context.report({
-                    node: { type: 'Program' },
-                    loc: comment.loc,
-                    message: '@ts-ignore, @ts-nocheck, and @ts-expect-error comments found.'
-                });
-            }
+            if (/@ts-(ignore|nocheck|expect-error)/.test(comment.value)) context.report({ node: { type: 'Program' }, loc: comment.loc, message: '@ts-ignore, @ts-nocheck, and @ts-expect-error comments found.' });
         });
 
         return {
@@ -59,12 +53,7 @@ export default {
                     node.callee.object.name === 'z' &&
                     node.callee.property.type === 'Identifier' &&
                     (node.callee.property.name === 'any' || node.callee.property.name === 'unknown')
-                ) {
-                    context.report({
-                        node,
-                        message: `z.${node.callee.property.name}() found.`
-                    });
-                }
+                ) context.report({ node, message: `z.${node.callee.property.name}() found.` });
             }
         };
     }

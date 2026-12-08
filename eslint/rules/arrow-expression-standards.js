@@ -27,15 +27,9 @@ export default {
                 if (!context.filename.endsWith('.astro')) return;
 
                 // Check 1: Unnecessary parentheses around a single arrow parameter across the whole file, covering frontmatter, scripts and markup in one pass
-                for (const match of context.sourceCode.getText().matchAll(/\(\s*[\w$]+\s*\)\s*=>/g)) {
-                    context.report({
-                        loc: context.sourceCode.getLocFromIndex(match.index),
-                        message: 'Parentheses around a single arrow function parameter found',
-                        fix(fixer) {
-                            return fixer.replaceTextRange([match.index, match.index + match[0].length], match[0].replace(/\(\s*([\w$]+)\s*\)/, '$1'));
-                        }
-                    });
-                }
+                for (const match of context.sourceCode.getText().matchAll(/\(\s*[\w$]+\s*\)\s*=>/g)) context.report({ loc: context.sourceCode.getLocFromIndex(match.index), message: 'Parentheses around a single arrow function parameter found', fix(fixer) {
+                    return fixer.replaceTextRange([match.index, match.index + match[0].length], match[0].replace(/\(\s*([\w$]+)\s*\)/, '$1'));
+                } });
             },
             ArrowFunctionExpression(node) {
                 // Check 2: Arrow function definitions
@@ -68,20 +62,9 @@ export default {
                     context.sourceCode.text.slice(tokenAfterTestStart, tokenAfterTestEnd) === ')' &&
                     tokenBeforeTestEnd === node.test.range[0] &&
                     tokenAfterTestStart === node.test.range[1]
-                ) {
-                    if (!hasAwaitOrAsync(node.test) && !(node.test.type !== 'Identifier' && node.test.type !== 'Literal' && node.test.type !== 'TemplateLiteral' && node.test.type !== 'MemberExpression')) {
-                        context.report({
-                            node,
-                            message: 'Parentheses around a simple ternary condition found',
-                            fix(fixer) {
-                                return fixer.replaceTextRange(
-                                    [tokenBeforeTestStart, tokenAfterTestEnd],
-                                    context.sourceCode.getText(node.test)
-                                );
-                            }
-                        });
-                    }
-                }
+                ) if (!hasAwaitOrAsync(node.test) && !(node.test.type !== 'Identifier' && node.test.type !== 'Literal' && node.test.type !== 'TemplateLiteral' && node.test.type !== 'MemberExpression')) context.report({ node, message: 'Parentheses around a simple ternary condition found', fix(fixer) {
+                    return fixer.replaceTextRange([tokenBeforeTestStart, tokenAfterTestEnd], context.sourceCode.getText(node.test));
+                } });
             }
         };
     }

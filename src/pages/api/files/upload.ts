@@ -17,37 +17,16 @@ export const POST: APIRoute = async ({ request, locals }) => {
     try {
         // Use the authenticated session user, never a client-supplied email
         const email = locals.user?.email;
-        if (!email) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Authentication required' }),
-                { status: 401 }
-            );
-        }
+        if (!email) return new Response(JSON.stringify({ status: 'error', error: 'Authentication required' }), { status: 401 });
 
         const formData = await request.formData();
         const file = formData.get('file');
         const threadId = formData.get('threadId');
 
-        if (!(file instanceof File) || typeof threadId !== 'string' || !threadId) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: 'Missing required fields'
-                }),
-                { status: 400 }
-            );
-        }
+        if (!(file instanceof File) || typeof threadId !== 'string' || !threadId) return new Response(JSON.stringify({ status: 'error', error: 'Missing required fields' }), { status: 400 });
 
         const MAX_SIZE = 10 * 1024 * 1024;
-        if (file.size > MAX_SIZE) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: 'File size exceeds 10MB limit'
-                }),
-                { status: 400 }
-            );
-        }
+        if (file.size > MAX_SIZE) return new Response(JSON.stringify({ status: 'error', error: 'File size exceeds 10MB limit' }), { status: 400 });
 
         const allowedTypes = [
             // Images
@@ -77,15 +56,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             'text/plain', 'text/csv', 'text/html', 'text/markdown'
         ];
 
-        if (!allowedTypes.includes(file.type)) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: 'File type not supported'
-                }),
-                { status: 400 }
-            );
-        }
+        if (!allowedTypes.includes(file.type)) return new Response(JSON.stringify({ status: 'error', error: 'File type not supported' }), { status: 400 });
 
         const thread = await db
             .select()
@@ -93,15 +64,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
             .where(eq(threadsTable.id, threadId))
             .limit(1);
 
-        if (!thread.length || thread[0].email !== email) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: 'Thread not found or unauthorized'
-                }),
-                { status: 403 }
-            );
-        }
+        if (!thread.length || thread[0].email !== email) return new Response(JSON.stringify({ status: 'error', error: 'Thread not found or unauthorized' }), { status: 403 });
 
         const extractedText = await extractTextFromFile(file);
 

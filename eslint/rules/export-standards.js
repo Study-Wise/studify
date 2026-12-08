@@ -11,12 +11,7 @@ export default {
     create(context) {
         return {
             ExportNamedDeclaration(node) {
-                if (node.source) {
-                    context.report({
-                        node,
-                        message: `Direct re-export from "${node.source.value}" found.`
-                    });
-                }
+                if (node.source) context.report({ node, message: `Direct re-export from "${node.source.value}" found.` });
             },
             ExportAllDeclaration(node) {
                 context.report({

@@ -11,12 +11,7 @@ export default {
     create(context) {
         return {
             ImportDeclaration(node) {
-                if (typeof node.source.value === 'string' && /(^|\/)\.\.?$/.test(node.source.value)) {
-                    context.report({
-                        node,
-                        message: 'Import from a path ending in "." or ".." found.',
-                    });
-                }
+                if (typeof node.source.value === 'string' && /(^|\/)\.\.?$/.test(node.source.value)) context.report({ node, message: 'Import from a path ending in "." or ".." found.', });
             }
         };
     }
