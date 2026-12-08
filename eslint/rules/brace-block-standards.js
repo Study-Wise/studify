@@ -1,5 +1,3 @@
-import parseAstro from '../parsers/astro-parser.js';
-
 function getCallDepth(node, visitorKeys) {
     if (!node || ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(node.type)) return 0;
 
@@ -14,18 +12,15 @@ function getCompactCode(tokens, sourceCode) {
     let compact = sourceCode.getText(tokens[0]);
 
     for (let index = 1; index < tokens.length; index++) {
-        const previous = tokens[index - 1];
-        const token = tokens[index];
-        const gap = sourceCode.text.slice(previous.range[1], token.range[0]);
+        const gap = sourceCode.text.slice(tokens[index - 1].range[1], tokens[index].range[0]);
 
         if (gap.includes('\n')) {
-            // Only join at safe delimiters; don't touch line breaks that could affect ASI.
-            if (!['(', '[', '{', ',', '.', '?.', '&&', '||', '??'].includes(previous.value) && ![')', ']', '}', ',', '.', '?.', '&&', '||', '??'].includes(token.value)) return null;
-            if (!['(', '[', '.', '?.'].includes(previous.value) && ![')', ']', ',', '.', '?.'].includes(token.value)) compact += ' ';
+            if (!['(', '[', '{', ',', '.', '?.', '&&', '||', '??'].includes(tokens[index - 1].value) && ![')', ']', '}', ',', '.', '?.', '&&', '||', '??'].includes(tokens[index].value)) return null;
+            if (!['(', '[', '.', '?.'].includes(tokens[index - 1].value) && ![')', ']', ',', '.', '?.'].includes(tokens[index].value)) compact += ' ';
         }
         else compact += gap;
 
-        compact += sourceCode.getText(token);
+        compact += sourceCode.getText(tokens[index]);
     }
 
     return /[\r\n]/.test(compact) ? null : compact;
@@ -39,12 +34,10 @@ function getInlineBlockStatement(node, blockNode, context) {
     if (context.sourceCode.getCommentsInside(blockNode).length > 0) return null;
     if (node.type === 'IfStatement' && node.consequent === blockNode && node.alternate && blockNode.body[0].type === 'IfStatement' && !blockNode.body[0].alternate) return null;
 
-    const statement = blockNode.body[0];
-    const callDepth = getCallDepth(statement, context.sourceCode.visitorKeys);
-    if (callDepth > 2) return null;
-    if (statement.loc.start.line === statement.loc.end.line) return context.sourceCode.getText(statement);
+    if (getCallDepth(blockNode.body[0], context.sourceCode.visitorKeys) > 2) return null;
+    if (blockNode.body[0].loc.start.line === blockNode.body[0].loc.end.line) return context.sourceCode.getText(blockNode.body[0]);
 
-    return getCompactCode(context.sourceCode.getTokens(statement), context.sourceCode);
+    return getCompactCode(context.sourceCode.getTokens(blockNode.body[0]), context.sourceCode);
 }
 
 export default {
@@ -59,34 +52,6 @@ export default {
     },
     create(context) {
         return {
-            Program(node) {
-                if (!context.filename.endsWith('.astro') || node.body.length > 0) return;
-
-                const frontmatter = context.sourceCode.text.match(/^---\r?\n[\s\S]*?\r?\n---/);
-                if (!frontmatter) return;
-
-                for (const match of frontmatter[0].matchAll(
-                    /\bif\s*\(([^()\r\n]*(?:\([^()\r\n]*\)[^()\r\n]*)*)\)\s*\{\s*([^;{}\r\n]*;)\s*\}/g
-                )) {
-                    const parsed = parseAstro(`<script>async function* check() { ${match[2]} }</script>`);
-                    const statement = parsed.ast.body[0]?.body?.body[0];
-                    if (!statement || getCallDepth(statement, parsed.visitorKeys) > 2) continue;
-                    context.report({
-                        node,
-                        loc: {
-                            start: context.sourceCode.getLocFromIndex(match.index),
-                            end: context.sourceCode.getLocFromIndex(match.index + match[0].length)
-                        },
-                        message: 'Curly braces around a single-statement if block found',
-                        fix(fixer) {
-                            return fixer.replaceTextRange(
-                                [match.index, match.index + match[0].length],
-                                `if (${match[1]}) ${match[2]}`
-                            );
-                        }
-                    });
-                }
-            },
             IfStatement(node) {
                 // Check 1: If/else brace placement
                 if (node.alternate) {
@@ -98,14 +63,13 @@ export default {
                 }
             },
             'IfStatement, WhileStatement'(node) {
-                const body = node.consequent ?? node.body;
                 const open = context.sourceCode.getTokenAfter(context.sourceCode.getFirstToken(node));
-                const close = context.sourceCode.getTokenBefore(body);
+                const close = context.sourceCode.getTokenBefore(node.consequent ?? node.body);
 
                 if (
                     open.loc.start.line !== close.loc.end.line &&
-                    body.type !== 'EmptyStatement' &&
-                    (body.type !== 'BlockStatement' || body.body.length === 1) &&
+                    (node.consequent ?? node.body).type !== 'EmptyStatement' &&
+                    ((node.consequent ?? node.body).type !== 'BlockStatement' || (node.consequent ?? node.body).body.length === 1) &&
                     getCallDepth(node.test, context.sourceCode.visitorKeys) <= 2
                 ) {
                     const inline = getCompactCode(context.sourceCode.getTokensBetween(open, close, { includeComments: true }), context.sourceCode);
