@@ -2,15 +2,17 @@ import { betterAuth } from 'better-auth';
 import { drizzleAdapter } from 'better-auth/adapters/drizzle';
 import { magicLink } from 'better-auth/plugins';
 
+import { eq } from 'drizzle-orm';
 import db from '@/db';
 import { user, session, account, verification } from '@/db/auth-schema';
 
 import appConfig from '@/lib/app.config';
-import type { SocialProviderConfig } from '@/lib/auth/types';
+import type { SocialProviderConfig, UserRole } from '@/lib/auth/types';
 
 const ADMIN_EMAILS = [
     'adarshravikumar2@gmail.com',
     'riengupta@gmail.com',
+    'margoavapage@gmail.com',
     'admin@studywise.onl'
 ];
 
@@ -102,3 +104,23 @@ export const auth = betterAuth({
     baseURL: baseURL,
     trustedOrigins: [baseURL, import.meta.env.SITE, ...[getEnvVar('VERCEL_URL'), getEnvVar('VERCEL_BRANCH_URL'), getEnvVar('VERCEL_PROJECT_PRODUCTION_URL')].filter(Boolean).map(host => `https://${host}`)],
 });
+
+export async function getUserRole(email: string): Promise<UserRole> {
+    try {
+        return (await db
+            .select({ role: user.role })
+            .from(user)
+            .where(eq(user.email, email))
+            .limit(1))[0]?.role || 'user';
+    } catch (error) {
+        console.error('Error getting user role:', error);
+        return 'user';
+    }
+}
+
+// export async function updateUserRole(email: string, newRole: UserRole): Promise<void> {
+//     await db
+//         .update(user)
+//         .set({ role: newRole })
+//         .where(eq(user.email, email));
+// }

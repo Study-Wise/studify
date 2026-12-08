@@ -127,7 +127,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
         // Hide the mode and category sections that have no matching chats left
         document.querySelectorAll('.my-chats__mode, .my-chats__category').forEach(section => section.hidden = !section.querySelector('.my-chats__thread:not([hidden])'));
 
-        document.getElementById('no-results').hidden = Boolean(document.querySelector('.my-chats__thread:not([hidden])'));
+        document.getElementById('no-results').hidden = document.querySelector('.my-chats__thread:not([hidden])');
     }
 
     searchInput?.addEventListener('input', applyFilters);

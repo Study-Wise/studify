@@ -141,7 +141,7 @@ Route access control in `src/lib/auth/check-thread-access.ts` validates thread o
 
 **Better Auth Configuration:**
 
-- Server: `src/lib/auth.ts` - Better Auth instance with Drizzle adapter
+- Server: `src/lib/auth/index.ts` - Better Auth instance with Drizzle adapter
 - Client: `src/lib/auth/client.ts` - Client-side auth utilities
 - API Handler: `src/pages/api/auth/[...all].ts` - Handles all auth requests
 - Database Schema: `src/db/auth-schema.ts` - User, session, account, and verification tables
@@ -341,7 +341,7 @@ PWA settings in `astro.config.mjs`:
 4. After authentication, users return to original URL
 5. User email from Better Auth used for thread ownership
 6. Thread access validated in API routes before operations
-7. Admin users identified via email whitelist in `src/lib/auth/admin.ts`
+7. Admin users identified by the `role` on their user record, set from an email whitelist at sign-up and read with `getUserRole()`, both in `src/lib/auth/index.ts`
 
 ### CRITICAL: Tool Usage Rules
 

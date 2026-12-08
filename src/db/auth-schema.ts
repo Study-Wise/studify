@@ -3,13 +3,15 @@ import { pgTable, pgEnum, text, timestamp, boolean, index, jsonb } from 'drizzle
 import { userRoleSchema } from '@/lib/auth/types';
 import type { UserDiscord } from '@/lib/auth/types';
 
+export const userRole = pgEnum('user_role', userRoleSchema.options);
+
 export const user = pgTable('user', {
     id: text('id').primaryKey(),
     name: text('name').notNull(),
     email: text('email').notNull().unique(),
     emailVerified: boolean('email_verified').default(false).notNull(),
     image: text('image'),
-    role: pgEnum('user_role', userRoleSchema.options)('role').default('user').notNull(),
+    role: userRole('role').default('user').notNull(),
     discord: jsonb('discord').$type<UserDiscord>(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at')

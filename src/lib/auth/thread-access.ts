@@ -5,7 +5,7 @@ import db from '@/db';
 import { threadsTable } from '@/db/schema';
 
 import appConfig from '@/lib/app.config';
-import { getUserRole } from '@/lib/auth/admin';
+import { getUserRole } from '@/lib/auth';
 import { isDev, getDevUser } from '@/lib/auth/dev';
 
 export interface ThreadAccessResult {
@@ -21,24 +21,8 @@ export async function getThreadAccess(
 ): Promise<ThreadAccessResult> {
     let threadOwner: string | null = null;
     let isPublicThread = false;
-    let isUserAdminFlag = false;
 
     const userEmail = (user ?? (isDev ? await getDevUser() : null))?.email;
-
-    if (userEmail) {
-        try {
-            isUserAdminFlag = (await getUserRole(userEmail)) === appConfig.adminRole;
-        } catch (error) {
-            console.error('Error checking admin status:', error);
-        }
-    }
-    else if (isDev) {
-        try {
-            isUserAdminFlag = (await getDevUser())?.role === appConfig.adminRole;
-        } catch (error) {
-            console.error('Error checking dev admin status:', error);
-        }
-    }
 
     if (threadId) {
         try {
@@ -78,10 +62,8 @@ export async function getThreadAccess(
         }
     }
 
-    const isAuthorized = Boolean(
-        threadId &&
-        ((threadOwner && threadOwner === userEmail) || !threadOwner || isUserAdminFlag)
-    );
+    const isAuthorized = !!threadId &&
+        ((!!threadOwner && threadOwner === userEmail) || !threadOwner || (isDev ? (await getDevUser())?.role : (userEmail ? await getUserRole(userEmail) : null)) === appConfig.adminRole);
 
     return {
         isAuthorized: isAuthorized,

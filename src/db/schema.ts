@@ -1,7 +1,7 @@
 import { pgTable, varchar, timestamp, jsonb, boolean, text } from 'drizzle-orm/pg-core';
 
 import config from '@/lib/ai.config';
-import type { ThreadData, UploadedFile } from '@/lib/threads';
+import type { JSONValue, ThreadData, UploadedFile } from '@/lib/threads';
 import type { ThreadContent } from '@/lib/content/latest/index';
 
 const threadsTable = pgTable('threads', {
@@ -32,4 +32,11 @@ const questionTable = pgTable('questions', {
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 });
 
-export { threadsTable, questionTable };
+const teamPfpsTable = pgTable('teamPfps', {
+    username: text('username').primaryKey(),
+    images: jsonb('images').$type<Record<string, JSONValue>>().notNull().default({}),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+    updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+});
+
+export { threadsTable, questionTable, teamPfpsTable };
