@@ -17,22 +17,18 @@ const openContentTool = tool({
     }),
     execute: async ({ type, category, mode }, options) => {
         const toolContext = getToolContext(options);
-        if (!toolContext) {
-            return JSON.stringify({
-                error: true,
-                message: 'Opening content is only available inside a chat thread.'
-            });
-        }
+        if (!toolContext) return JSON.stringify({
+            error: true,
+            message: 'Opening content is only available inside a chat thread.'
+        });
         const { threadId } = toolContext;
 
         const content = await getLatestContent(threadId, type);
 
-        if (!content) {
-            return JSON.stringify({
-                error: true,
-                message: `No ${type.replace(/-/g, ' ')} has been generated yet for this thread. Please use the 'generate-content' tool to generate it first.`
-            });
-        }
+        if (!content) return JSON.stringify({
+            error: true,
+            message: `No ${type.replace(/-/g, ' ')} has been generated yet for this thread. Please use the 'generate-content' tool to generate it first.`
+        });
 
         const url = `/${category}/${mode}/${type}/${threadId}`;
 
