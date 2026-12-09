@@ -34,7 +34,7 @@ if (container) classList.push('container');
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <script is:inline>
             const userTheme = localStorage.getItem('user-theme');
-            if (['light', 'dark', 'system'].includes(userTheme)) document.documentElement.dataset.theme = userTheme;
+            if (userTheme !== null) document.documentElement.dataset.theme = userTheme;
         </script>
         <link rel="stylesheet" href="/view-transitions.css" />
 
