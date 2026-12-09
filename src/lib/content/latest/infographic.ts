@@ -15,12 +15,12 @@ export async function getLatestInfographic(threadId: string, user: User | null):
 
     const content = await getLatestContent(threadId, 'infographic');
     if (typeof content === 'object' && content !== null && 'imageUrl' in content && typeof content.imageUrl === 'string' && 'description' in content && typeof content.description === 'string' && 'generatedAt' in content && typeof content.generatedAt === 'string' && 'fileKey' in content && typeof content.fileKey === 'string') return {
-            content: {
-                imageUrl: content.imageUrl,
-                description: content.description,
-                generatedAt: content.generatedAt,
-                fileKey: content.fileKey,
-            },
-        };
+        content: {
+            imageUrl: content.imageUrl,
+            description: content.description,
+            generatedAt: content.generatedAt,
+            fileKey: content.fileKey,
+        },
+    };
     return { content: null };
 }
