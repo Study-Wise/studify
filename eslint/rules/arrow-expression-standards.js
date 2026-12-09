@@ -30,9 +30,7 @@ export default {
                 for (const match of context.sourceCode.getText().matchAll(/\(\s*[\w$]+\s*\)\s*=>/g)) context.report({
                     loc: context.sourceCode.getLocFromIndex(match.index),
                     message: 'Parentheses around a single arrow function parameter found',
-                    fix(fixer) {
-                        return fixer.replaceTextRange([match.index, match.index + match[0].length], match[0].replace(/\(\s*([\w$]+)\s*\)/, '$1'));
-                    }
+                    fix: fixer => fixer.replaceTextRange([match.index, match.index + match[0].length], match[0].replace(/\(\s*([\w$]+)\s*\)/, '$1'))
                 });
             },
             ArrowFunctionExpression(node) {
@@ -59,7 +57,7 @@ export default {
 
                 context.report({
                     node,
-                    fix(fixer) {
+                    fix: fixer => {
                         const params = context.sourceCode.getText().slice(node.range[0], context.sourceCode.getTokenBefore(node.body, { filter: token => token.value === '=>' }).range[0]).trim().replace(/^async\s+/, '');
                         const definition = `${node.async ? 'async ' : ''}function ${params.startsWith('(') ? params : `(${params})`} ${node.body.type === 'BlockStatement' ? context.sourceCode.getText(node.body) : `{ return ${context.sourceCode.getText(node.body)} }`}`;
 
@@ -87,12 +85,10 @@ export default {
                 ) if (!hasAwaitOrAsync(node.test) && !(node.test.type !== 'Identifier' && node.test.type !== 'Literal' && node.test.type !== 'TemplateLiteral' && node.test.type !== 'MemberExpression')) context.report({
                             node,
                             message: 'Parentheses around a simple ternary condition found',
-                            fix(fixer) {
-                                return fixer.replaceTextRange(
-                                        [tokenBeforeTestStart, tokenAfterTestEnd],
-                                        context.sourceCode.getText(node.test)
-                                    );
-                            }
+                            fix: fixer => fixer.replaceTextRange(
+                                    [tokenBeforeTestStart, tokenAfterTestEnd],
+                                    context.sourceCode.getText(node.test)
+                                )
                         });
             }
         };
