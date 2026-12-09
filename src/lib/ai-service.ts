@@ -200,11 +200,11 @@ export async function generateText(
 
                     if (
                         typeof parsed === 'object' && parsed !== null &&
-                        'action' in parsed && parsed.action === 'open-content' &&
-                        'type' in parsed && typeof parsed.type === 'string' &&
-                        'threadId' in parsed && typeof parsed.threadId === 'string' &&
-                        'category' in parsed && typeof parsed.category === 'string' &&
-                        'mode' in parsed && typeof parsed.mode === 'string'
+                        parsed.action === 'open-content' &&
+                        typeof parsed.type === 'string' &&
+                        typeof parsed.threadId === 'string' &&
+                        typeof parsed.category === 'string' &&
+                        typeof parsed.mode === 'string'
                     ) clientToolCalls.push({
                         toolName: 'open-content',
                         toolCallId: toolResult.toolCallId,
@@ -213,7 +213,7 @@ export async function generateText(
                             threadId: parsed.threadId,
                             category: parsed.category,
                             mode: parsed.mode,
-                            url: 'url' in parsed && typeof parsed.url === 'string' ? parsed.url : undefined,
+                            url: typeof parsed.url === 'string' ? parsed.url : undefined,
                         },
                     });
                 } catch {
@@ -237,11 +237,11 @@ export async function generateText(
 
                             if (
                                 typeof parsed === 'object' && parsed !== null &&
-                                'action' in parsed && parsed.action === 'open-content' &&
-                                'type' in parsed && typeof parsed.type === 'string' &&
-                                'threadId' in parsed && typeof parsed.threadId === 'string' &&
-                                'category' in parsed && typeof parsed.category === 'string' &&
-                                'mode' in parsed && typeof parsed.mode === 'string'
+                                parsed.action === 'open-content' &&
+                                typeof parsed.type === 'string' &&
+                                typeof parsed.threadId === 'string' &&
+                                typeof parsed.category === 'string' &&
+                                typeof parsed.mode === 'string'
                             ) clientToolCalls.push({
                                 toolName: 'open-content',
                                 toolCallId: toolResult.toolCallId,
@@ -250,7 +250,7 @@ export async function generateText(
                                     threadId: parsed.threadId,
                                     category: parsed.category,
                                     mode: parsed.mode,
-                                    url: 'url' in parsed && typeof parsed.url === 'string' ? parsed.url : undefined,
+                                    url: typeof parsed.url === 'string' ? parsed.url : undefined,
                                 },
                             });
                         } catch {
