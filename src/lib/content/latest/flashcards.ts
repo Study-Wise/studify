@@ -14,23 +14,17 @@ export const flashcardSchema = z.object({
 
 export type FlashcardData = z.infer<typeof flashcardSchema>;
 
+const savedFlashcardSchema = flashcardSchema.extend({
+    questions: z.array(flashcardSchema.shape.questions.element.nullable().catch(null)).transform(questions => questions.filter(question => question !== null)),
+});
+
 export async function getLatestFlashcards(threadId: string, user: User | null): Promise<{ content: FlashcardData | string | null } | null> {
     if (!await checkThreadAccess(threadId, user)) return null;
 
     const content = await getLatestContent(threadId, 'flashcards');
 
-    if (content) {
-        if (typeof content === 'object' && 'text' in content && typeof content.text === 'string' && 'questions' in content && Array.isArray(content.questions)) return {
-            content: {
-                text: content.text,
-                questions: content.questions.flatMap(question => {
-                    if (typeof question === 'object' && question !== null && !Array.isArray(question) && 'front' in question && typeof question.front === 'string' && 'back' in question && typeof question.back === 'string') return [{ front: question.front, back: question.back }];
-                    return [];
-                })
-            }
-        };
-        if (typeof content === 'string') return { content };
-    }
+    if (typeof content === 'string') return { content: content || null };
 
-    return { content: null };
+    const parsed = savedFlashcardSchema.safeParse(content);
+    return { content: parsed.success ? parsed.data : null };
 }

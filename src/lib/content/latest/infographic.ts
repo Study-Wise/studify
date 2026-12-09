@@ -1,32 +1,21 @@
 import type { User } from 'better-auth';
+import { z } from 'zod';
 
 import { checkThreadAccess } from '@/lib/auth/thread-access';
 import { getLatestContent } from '@/lib/content/latest/';
 
-export interface InfographicData {
-    imageUrl: string;
-    description: string;
-    generatedAt: string;
-    fileKey: string;
-}
+const infographicSchema = z.object({
+    imageUrl: z.string(),
+    description: z.string(),
+    generatedAt: z.string(),
+    fileKey: z.string(),
+});
+
+export type InfographicData = z.infer<typeof infographicSchema>;
 
 export async function getLatestInfographic(threadId: string, user: User | null): Promise<{ content: InfographicData | null } | null> {
     if (!await checkThreadAccess(threadId, user)) return null;
 
-    const content = await getLatestContent(threadId, 'infographic');
-    if (
-        content && typeof content === 'object' &&
-        'imageUrl' in content && typeof content.imageUrl === 'string' &&
-        'description' in content && typeof content.description === 'string' &&
-        'generatedAt' in content && typeof content.generatedAt === 'string' &&
-        'fileKey' in content && typeof content.fileKey === 'string'
-    ) return {
-        content: {
-            imageUrl: content.imageUrl,
-            description: content.description,
-            generatedAt: content.generatedAt,
-            fileKey: content.fileKey,
-        },
-    };
-    return { content: null };
+    const parsed = infographicSchema.safeParse(await getLatestContent(threadId, 'infographic'));
+    return { content: parsed.success ? parsed.data : null };
 }
