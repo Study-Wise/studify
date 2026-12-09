@@ -1,25 +1,19 @@
 import type { User } from 'better-auth';
+import { z } from 'zod';
 
 import { checkThreadAccess } from '@/lib/auth/thread-access';
 import { getLatestContent } from '@/lib/content/latest/';
 
-export interface SlideshowData {
-    content: string;
-    html: string;
-}
+const slideshowSchema = z.object({
+    content: z.string().min(1),
+    html: z.string().nullable().catch(null),
+});
+
+export type SlideshowData = z.infer<typeof slideshowSchema>;
 
 export async function getLatestSlideshow(threadId: string, user: User | null): Promise<{ content: string | null; html: string | null } | null> {
     if (!await checkThreadAccess(threadId, user)) return null;
 
-    const content = await getLatestContent(threadId, 'slideshow');
-
-    if (typeof content === 'object' && content !== null && 'content' in content && typeof content.content === 'string') if (content.content) return {
-        content: content.content,
-        html: 'html' in content && typeof content.html === 'string' ? content.html : null
-    };
-
-    return {
-        content: null,
-        html: null
-    };
+    const parsed = slideshowSchema.safeParse(await getLatestContent(threadId, 'slideshow'));
+    return parsed.success ? parsed.data : { content: null, html: null };
 }
