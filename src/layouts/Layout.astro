@@ -1,19 +1,19 @@
 ---
+import 'dotenv/config';
+
 import appConfig from '@/lib/app.config';
 
-import Header from '@/components/Header.astro';
-import Footer from '@/components/Footer.astro';
-import OfflineSupport from '@/components/OfflineSupport.astro';
-import InstallPrompt from '@/components/InstallPrompt.astro';
-import TouchGestures from '@/accessibility/TouchGestures.astro';
 import KeyboardNavigation from '@/accessibility/KeyboardNavigation.astro';
 import ThemeSwitcher from '@/accessibility/ThemeSwitcher.astro';
+import TouchGestures from '@/accessibility/TouchGestures.astro';
 import Dialog from '@/components/Dialog.astro';
+import Footer from '@/components/Footer.astro';
+import Header from '@/components/Header.astro';
+import InstallPrompt from '@/components/InstallPrompt.astro';
+import OfflineSupport from '@/components/OfflineSupport.astro';
 import TawkTo from '@/components/TawkTo.astro';
 import '@/styles/globals.scss';
 import '@/styles/accessibility/globals.scss';
-
-import 'dotenv/config';
 
 const { title, description, hideCopyright, isChatArea, mathjax = false, desmos = false } = Astro.props;
 var { className, container } = Astro.props;
@@ -34,9 +34,7 @@ if (container) classList.push('container');
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <script is:inline>
             const userTheme = localStorage.getItem('user-theme');
-            if (userTheme === 'light' || userTheme === 'dark' || userTheme === 'system') {
-                document.documentElement.dataset.theme = userTheme;
-            }
+            if (userTheme === 'light' || userTheme === 'dark' || userTheme === 'system') document.documentElement.dataset.theme = userTheme;
         </script>
         <link rel="stylesheet" href="/view-transitions.css" />
 
@@ -108,7 +106,7 @@ if (container) classList.push('container');
                         },
                         startup: {
                             ready: () => {
-                                MathJax.startup.defaultReady();
+                                window.MathJax.startup.defaultReady();
                             },
                         },
                     };
@@ -133,9 +131,7 @@ if (container) classList.push('container');
         <script is:inline>
             window.activateLocalStorageInput = function(name) {
                 const input = document.querySelector(`:is(input, select, textarea)[name="${name}"]`);
-                if (input) {
-                    input.value = localStorage.getItem(name) || '';
-                }
+                if (input) input.value = localStorage.getItem(name) || '';
                 input.addEventListener('change', e => {
                     localStorage.setItem(name, e.target.value);
                 });
@@ -168,19 +164,15 @@ if (container) classList.push('container');
                     if (LaTeX) {
                         try {
                             LaTeX = JSON.parse(LaTeX);
-                            const calculator = Desmos.GraphingCalculator(graph, {
+                            const calculator = window.Desmos.GraphingCalculator(graph, {
                                 expressionsCollapsed: true,
                                 showResetButtonOnGraphpaper: true,
                             });
 
                             if (Array.isArray(LaTeX)) {
                                 LaTeX.forEach((l, i) => {
-                                    if (typeof l === 'string') {
-                                        calculator.setExpression({ id: `exp${i + 1}`, latex: l });
-                                    }
-                                    else {
-                                        console.warn(`Desmos expression at index ${i} is not a string:`, l);
-                                    }
+                                    if (typeof l === 'string') calculator.setExpression({ id: `exp${i + 1}`, latex: l });
+                                    else console.warn(`Desmos expression at index ${i} is not a string:`, l);
                                 });
                             }
 
@@ -204,7 +196,7 @@ if (container) classList.push('container');
                 window.loadDesmos().then(() => renderDesmosGraphs(graphs)).catch(error => console.warn(error.message));
             }
 
-            const desmosObserver = new IntersectionObserver(entries => {
+            const desmosObserver = new window.IntersectionObserver(entries => {
                 const visible = entries.filter(entry => entry.isIntersecting).map(entry => entry.target);
                 visible.forEach(graph => desmosObserver.unobserve(graph));
                 if (visible.length > 0) showDesmosGraphs(visible);
@@ -219,12 +211,8 @@ if (container) classList.push('container');
                 if (window.loadDesmos) showDesmosGraphs(document.querySelectorAll('.desmos-graph:not([done])'));
             });
 
-            if (document.readyState === 'loading') {
-                document.addEventListener('DOMContentLoaded', activateDesmos);
-            }
-            else {
-                activateDesmos();
-            }
+            if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', activateDesmos);
+            else activateDesmos();
         </script>
         {desmos && <script is:inline define:vars={{ desmosApiKey }}>
             let desmosLoading;
@@ -233,7 +221,7 @@ if (container) classList.push('container');
                     const script = document.createElement('script');
                     script.src = `https://www.desmos.com/api/v1.10/calculator.js?apiKey=${desmosApiKey}`;
                     script.onload = resolve;
-                    script.onerror = () => {
+                    script.onerror = function() {
                         desmosLoading = null;
                         reject(new Error('Desmos calculator failed to load.'));
                     };

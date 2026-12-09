@@ -333,11 +333,9 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                         if (doneData.clientToolCalls) await executeClientToolCalls(doneData.clientToolCalls);
 
                         const isNewChat = id === 'new';
-                        if (doneData.id && !threadId) {
-                            window.dispatchEvent(new CustomEvent('thread-created', {
-                                detail: { id: doneData.id, source: 'messages' }
-                            }));
-                        }
+                        if (doneData.id && !threadId) window.dispatchEvent(new CustomEvent('thread-created', {
+                            detail: { id: doneData.id, source: 'messages' }
+                        }));
                         if (isNewChat && doneData.id && category && mode) window.location.href = `/${category}/${mode}/chat/${doneData.id}`;
                         else if (doneData.id) threadId = doneData.id;
                     }
