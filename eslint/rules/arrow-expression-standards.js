@@ -48,6 +48,7 @@ export default {
                     if (context.filename.includes('/pages/api/') && ['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].includes(node.parent.id?.name)) return;
                     break;
                 case 'Property':
+                case 'PropertyDefinition':
                     return;
                 case 'AssignmentExpression':
                     if (node.parent.right === node && node.parent.left.type === 'MemberExpression' && node.parent.left.object.type === 'Identifier' && node.parent.left.object.name === 'window') return;

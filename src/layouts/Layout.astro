@@ -105,9 +105,7 @@ if (container) classList.push('container');
                             processHtmlClass: "tex2jax_process",
                         },
                         startup: {
-                            ready() {
-                                window.MathJax.startup.defaultReady();
-                            },
+                            ready: () => void window.MathJax.startup.defaultReady(),
                         },
                     };
                 </script>
@@ -139,16 +137,13 @@ if (container) classList.push('container');
                 get: cName => {
                     return document.cookie.split('; ').find(row => row.startsWith(`${cName}=`))?.split('=')[1];
                 },
-                set(cName, value) {
-                    document.cookie = `${cName}=${value}; path=/`;
-                },
-                delete(cName) {
-                    document.cookie = `${cName}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-                }
+                set: (cName, value) => void (document.cookie = `${cName}=${value}; path=/`),
+                delete: cName => void (document.cookie = `${cName}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`)
             }
 
-            function showDesmosGraphs(graphs) {
-                window.loadDesmos().then(() => {
+            async function showDesmosGraphs(graphs) {
+                try {
+                    await window.loadDesmos();
                     graphs.forEach(graph => {
                         if (!graph) {
                             console.warn('Desmos graph element not valid.');
@@ -175,8 +170,7 @@ if (container) classList.push('container');
                                     });
                                 }
 
-                                const newDefaultState = calculator.getState();
-                                calculator.setDefaultState(newDefaultState);
+                                calculator.setDefaultState(calculator.getState());
                                 graph.setAttribute('done', true);
                             } catch (error) {
                                 console.error('Error parsing/setting Desmos graph data:', error);
@@ -189,7 +183,9 @@ if (container) classList.push('container');
                             graph.innerHTML = '<p><i>No graph data provided.</i></p>';
                         }
                     });
-                }).catch(error => console.warn(error.message));
+                } catch (error) {
+                    console.warn(error.message);
+                }
             }
 
             const desmosObserver = new window.IntersectionObserver(entries => {
