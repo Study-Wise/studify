@@ -66,9 +66,9 @@ export async function checkDevThreadAccess(
     urlMode?: string
 ): Promise<ThreadAccessResult> {
     if (!isDev) return {
-            isAuthorized: false,
-            isPublic: false,
-        };
+        isAuthorized: false,
+        isPublic: false,
+    };
 
     const devUser = await getDevUser();
     let threadOwner: string | null = null;

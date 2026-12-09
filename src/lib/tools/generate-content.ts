@@ -38,10 +38,10 @@ const getContentTool = tool({
 
         const toolContext = getToolContext(options);
         if (!toolContext) return {
-                status: 'error',
-                message: 'Content generation is only available inside a chat thread.',
-                content: null
-            };
+            status: 'error',
+            message: 'Content generation is only available inside a chat thread.',
+            content: null
+        };
         try {
             const camel = type.replace(/-([a-z])/g, (_, c) => c.toUpperCase());
             const pascalCase = camel.charAt(0).toUpperCase() + camel.slice(1);
@@ -51,10 +51,10 @@ const getContentTool = tool({
                 const getLatestFn = (await import(`../content/latest/${type}.ts`))[specialCases[type]?.latestFn || 'getLatest' + pascalCase];
 
                 if (typeof getLatestFn !== 'function') return {
-                        status: 'error',
-                        message: `Internal error: retrieval function "${specialCases[type]?.latestFn || 'getLatest' + pascalCase}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
-                        content: null
-                    };
+                    status: 'error',
+                    message: `Internal error: retrieval function "${specialCases[type]?.latestFn || 'getLatest' + pascalCase}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
+                    content: null
+                };
 
                 stage = `retrieving existing "${type}" for thread "${toolContext.threadId}"`;
                 const existingContent = await getLatestFn(toolContext.threadId, { email: toolContext.email });
@@ -65,23 +65,23 @@ const getContentTool = tool({
                         ? 'content' in existingContent ? existingContent.content !== null : 'imageUrl' in existingContent
                         : existingContent !== null
                 ) return {
-                        status: 'success',
-                        message: `Retrieved existing ${type}`,
-                        content: typeof existingContent === 'object' && 'content' in existingContent
-                            ? existingContent.content
-                            : existingContent,
-                        generated: false
-                    };
+                    status: 'success',
+                    message: `Retrieved existing ${type}`,
+                    content: typeof existingContent === 'object' && 'content' in existingContent
+                        ? existingContent.content
+                        : existingContent,
+                    generated: false
+                };
             }
 
             stage = `loading generation module for "${type}"`;
             const generateFn = (await import(`../content/generate/${type}.ts`))[specialCases[type]?.generateFn || 'generate' + pascalCase];
 
             if (typeof generateFn !== 'function') return {
-                    status: 'error',
-                    message: `Internal error: generation function "${specialCases[type]?.generateFn || 'generate' + pascalCase}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
-                    content: null
-                };
+                status: 'error',
+                message: `Internal error: generation function "${specialCases[type]?.generateFn || 'generate' + pascalCase}" not found in module for type "${type}". This is a bug — the content module may be missing or incorrectly named.`,
+                content: null
+            };
 
             stage = `generating "${type}" for thread "${toolContext.threadId}"`;
 
@@ -90,10 +90,10 @@ const getContentTool = tool({
             const generatedContent = await generateFn(toolContext.threadId, regenerate ? userPrompt : undefined, getCurrentTutorTurn(options.messages, toolContext.studentTurn));
 
             if (generatedContent === null || generatedContent === undefined) return {
-                    status: 'error',
-                    message: `Generation of "${type}" completed but returned empty content for thread "${toolContext.threadId}". The thread may have no messages, or an upstream AI/API call may have returned nothing.`,
-                    content: null
-                };
+                status: 'error',
+                message: `Generation of "${type}" completed but returned empty content for thread "${toolContext.threadId}". The thread may have no messages, or an upstream AI/API call may have returned nothing.`,
+                content: null
+            };
 
             return {
                 status: 'success',
