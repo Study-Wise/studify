@@ -40,12 +40,7 @@ const currentUrl = Astro.request.url;
             });
 
             // This helps identify broken internal links without noise from external 404s
-            if (document.referrer && document.referrer.startsWith(window.location.origin)) {
-                window.Sentry.captureMessage(
-                    `Potential broken internal link: ${currentUrl}`,
-                    'warning'
-                );
-            }
+            if (document.referrer && document.referrer.startsWith(window.location.origin)) window.Sentry.captureMessage(`Potential broken internal link: ${currentUrl}`, 'warning');
         }
     </script>
 </Layout>
