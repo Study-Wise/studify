@@ -198,14 +198,7 @@ export async function generateText(
                         // JSON parse error ignored, client tool call skipped
                     }
 
-                    if (
-                        typeof parsed === 'object' && parsed !== null &&
-                        'action' in parsed && parsed.action === 'open-content' &&
-                        'type' in parsed && typeof parsed.type === 'string' &&
-                        'threadId' in parsed && typeof parsed.threadId === 'string' &&
-                        'category' in parsed && typeof parsed.category === 'string' &&
-                        'mode' in parsed && typeof parsed.mode === 'string'
-                    ) clientToolCalls.push({
+                    if (parsed && typeof parsed === 'object' && parsed !== null && 'action' in parsed && parsed.action === 'open-content' && 'type' in parsed && typeof parsed.type === 'string' && 'threadId' in parsed && typeof parsed.threadId === 'string' && 'category' in parsed && typeof parsed.category === 'string' && 'mode' in parsed && typeof parsed.mode === 'string') clientToolCalls.push({
                         toolName: 'open-content',
                         toolCallId: toolResult.toolCallId,
                         args: {
@@ -235,14 +228,7 @@ export async function generateText(
                                 // JSON parse error ignored, client tool call skipped
                             }
 
-                            if (
-                                typeof parsed === 'object' && parsed !== null &&
-                                'action' in parsed && parsed.action === 'open-content' &&
-                                'type' in parsed && typeof parsed.type === 'string' &&
-                                'threadId' in parsed && typeof parsed.threadId === 'string' &&
-                                'category' in parsed && typeof parsed.category === 'string' &&
-                                'mode' in parsed && typeof parsed.mode === 'string'
-                            ) clientToolCalls.push({
+                            if (parsed && typeof parsed === 'object' && parsed !== null && 'action' in parsed && parsed.action === 'open-content' && 'type' in parsed && typeof parsed.type === 'string' && 'threadId' in parsed && typeof parsed.threadId === 'string' && 'category' in parsed && typeof parsed.category === 'string' && 'mode' in parsed && typeof parsed.mode === 'string') clientToolCalls.push({
                                 toolName: 'open-content',
                                 toolCallId: toolResult.toolCallId,
                                 args: {
@@ -454,7 +440,7 @@ export async function generateObject<T>(
 ): Promise<T> {
     const convoHistory = history.filter(msg => msg.role !== 'system' && msg.content !== '');
 
-    if (convoHistory.at(-1)?.role !== 'user' || convoHistory.at(-1)?.content !== userPrompt) convoHistory.push({
+    if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) convoHistory.push({
         role: 'user',
         content: userPrompt
     });
