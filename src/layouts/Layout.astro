@@ -34,7 +34,7 @@ if (container) classList.push('container');
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
         <script is:inline>
             const userTheme = localStorage.getItem('user-theme');
-            if (['light', 'dark', 'system'].includes(userTheme)) document.documentElement.dataset.theme = userTheme;
+            if (userTheme === 'light' || userTheme === 'dark' || userTheme === 'system') document.documentElement.dataset.theme = userTheme;
         </script>
         <link rel="stylesheet" href="/view-transitions.css" />
 
@@ -105,7 +105,7 @@ if (container) classList.push('container');
                             processHtmlClass: "tex2jax_process",
                         },
                         startup: {
-                            ready() {
+                            ready: () => {
                                 window.MathJax.startup.defaultReady();
                             },
                         },
@@ -132,64 +132,68 @@ if (container) classList.push('container');
             window.activateLocalStorageInput = function(name) {
                 const input = document.querySelector(`:is(input, select, textarea)[name="${name}"]`);
                 if (input) input.value = localStorage.getItem(name) || '';
-                input.addEventListener('change', e => localStorage.setItem(name, e.target.value));
+                input.addEventListener('change', e => {
+                    localStorage.setItem(name, e.target.value);
+                });
             };
 
             window.cookies = {
                 get: cName => {
                     return document.cookie.split('; ').find(row => row.startsWith(`${cName}=`))?.split('=')[1];
                 },
-                set(cName, value) {
+                set: (cName, value) => {
                     document.cookie = `${cName}=${value}; path=/`;
                 },
-                delete(cName) {
+                delete: cName => {
                     document.cookie = `${cName}=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
                 }
             }
 
-            function showDesmosGraphs(graphs) {
-                window.loadDesmos().then(() => {
-                    graphs.forEach(graph => {
-                        if (!graph) {
-                            console.warn('Desmos graph element not valid.');
-                            return;
-                        }
-                        if (!window.Desmos) {
-                            console.warn('Desmos calculator not loaded.');
-                            return;
-                        }
+            function renderDesmosGraphs(graphs) {
+                graphs.forEach(graph => {
+                    if (!graph) {
+                        console.warn('Desmos graph element not valid.');
+                        return;
+                    }
+                    if (!window.Desmos) {
+                        console.warn('Desmos calculator not loaded.');
+                        return;
+                    }
 
-                        let LaTeX = graph.getAttribute('latex');
-                        if (LaTeX) {
-                            try {
-                                LaTeX = JSON.parse(LaTeX);
-                                const calculator = window.Desmos.GraphingCalculator(graph, {
-                                    expressionsCollapsed: true,
-                                    showResetButtonOnGraphpaper: true,
+                    let LaTeX = graph.getAttribute('latex');
+                    if (LaTeX) {
+                        try {
+                            LaTeX = JSON.parse(LaTeX);
+                            const calculator = window.Desmos.GraphingCalculator(graph, {
+                                expressionsCollapsed: true,
+                                showResetButtonOnGraphpaper: true,
+                            });
+
+                            if (Array.isArray(LaTeX)) {
+                                LaTeX.forEach((l, i) => {
+                                    if (typeof l === 'string') calculator.setExpression({ id: `exp${i + 1}`, latex: l });
+                                    else console.warn(`Desmos expression at index ${i} is not a string:`, l);
                                 });
-
-                                if (Array.isArray(LaTeX)) {
-                                    LaTeX.forEach((l, i) => {
-                                        if (typeof l === 'string') calculator.setExpression({ id: `exp${i + 1}`, latex: l });
-                                        else console.warn(`Desmos expression at index ${i} is not a string:`, l);
-                                    });
-                                }
-
-                                const newDefaultState = calculator.getState();
-                                calculator.setDefaultState(newDefaultState);
-                                graph.setAttribute('done', true);
-                            } catch (error) {
-                                console.error('Error parsing/setting Desmos graph data:', error);
-                                console.error('Problematic LaTeX string:', graph.getAttribute('latex'));
-                                graph.textContent = 'Error loading graph. Check console for details.';
                             }
+
+                            const newDefaultState = calculator.getState();
+                            calculator.setDefaultState(newDefaultState);
+                            graph.setAttribute('done', true);
+                        } catch (error) {
+                            console.error('Error parsing/setting Desmos graph data:', error);
+                            console.error('Problematic LaTeX string:', graph.getAttribute('latex'));
+                            graph.textContent = 'Error loading graph. Check console for details.';
                         }
-                        else {
-                            console.warn('Desmos graph "latex" attribute missing or empty.');
-                            graph.innerHTML = '<p><i>No graph data provided.</i></p>';
-                        }
-                    });
-                }).catch(error => console.warn(error.message));
+                    }
+                    else {
+                        console.warn('Desmos graph "latex" attribute missing or empty.');
+                        graph.innerHTML = '<p><i>No graph data provided.</i></p>';
+                    }
+                });
+            }
+
+            function showDesmosGraphs(graphs) {
+                window.loadDesmos().then(() => renderDesmosGraphs(graphs)).catch(error => console.warn(error.message));
             }
 
             const desmosObserver = new window.IntersectionObserver(entries => {
