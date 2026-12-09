@@ -199,7 +199,7 @@ export async function generateText(
                     }
 
                     if (
-                        typeof parsed === 'object' && parsed !== null &&
+                        parsed && typeof parsed === 'object' &&
                         parsed.action === 'open-content' &&
                         typeof parsed.type === 'string' &&
                         typeof parsed.threadId === 'string' &&
@@ -236,7 +236,7 @@ export async function generateText(
                             }
 
                             if (
-                                typeof parsed === 'object' && parsed !== null &&
+                                parsed && typeof parsed === 'object' &&
                                 parsed.action === 'open-content' &&
                                 typeof parsed.type === 'string' &&
                                 typeof parsed.threadId === 'string' &&
