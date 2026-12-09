@@ -155,9 +155,7 @@ const regenerateButtonId = `regenerate-${id}-btn`;
         }
     }
 
-    if (generateBtn) generateBtn.addEventListener('click', () => {
-        if (generateBtn.dataset.threadId) generateContent(generateBtn.dataset.threadId, false);
-    });
+    if (generateBtn) generateBtn.addEventListener('click', () => generateBtn.dataset.threadId && generateContent(generateBtn.dataset.threadId, false));
 
     if (regenerateBtn) {
         regenerateBtn.addEventListener('click', async () => {
