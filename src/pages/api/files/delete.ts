@@ -9,14 +9,17 @@ import { userFilesUpload } from '@/lib/uploadthing';
 export const POST: APIRoute = async ({ request, locals }) => {
     try {
         // Use the authenticated session user, never a client-supplied email
-        if (!locals.user?.email) return new Response(JSON.stringify({ status: 'error', error: 'Authentication required' }), { status: 401 });
+        if (!locals.user?.email) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'Authentication required'
+        }), { status: 401 });
 
         const { threadId, fileKey } = await request.json();
 
         if (!threadId || !fileKey) return new Response(JSON.stringify({
-                    status: 'error',
-                    error: 'Missing required fields'
-                }), { status: 400 });
+            status: 'error',
+            error: 'Missing required fields'
+        }), { status: 400 });
 
         const thread = await db
             .select()
@@ -25,9 +28,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
             .limit(1);
 
         if (!thread.length || thread[0].email !== locals.user?.email) return new Response(JSON.stringify({
-                    status: 'error',
-                    error: 'Thread not found or unauthorized'
-                }), { status: 403 });
+            status: 'error',
+            error: 'Thread not found or unauthorized'
+        }), { status: 403 });
 
         try {
             await userFilesUpload.deleteFiles(fileKey);
