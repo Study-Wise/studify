@@ -1,12 +1,17 @@
-function hasDeepChain(node, visitorKeys, type = 'CallExpression') {
-    const pending = [[node, 0]];
-    while (pending.length > 0) {
-        const [current, depth] = pending.pop();
-        if (!current || ['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(current.type)) continue;
-        if (type === 'LogicalExpression' && current.type !== type) continue;
-        if (current.type === type && depth === 2) return true;
+function hasDeepChain(node, sourceCode) {
+    for (const step of sourceCode.traverse()) {
+        if (step.phase !== 1 || step.target.type !== 'CallExpression') continue;
+        if (step.target.range[0] >= node.range[1]) break;
+        if (step.target.range[0] < node.range[0] || step.target.range[1] > node.range[1]) continue;
 
-        for (const key of visitorKeys[current.type] ?? []) for (const child of Array.isArray(current[key]) ? current[key] : [current[key]]) pending.push([child, depth + (current.type === type ? 1 : 0)]);
+        for (let current = step.args[0], depth = 0; current; current = current.parent) {
+            if (['ArrowFunctionExpression', 'FunctionExpression', 'FunctionDeclaration'].includes(current.type)) break;
+            if (current.type === 'CallExpression') depth++;
+            if (current === node) {
+                if (depth >= 3) return true;
+                break;
+            }
+        }
     }
 
     return false;
@@ -73,8 +78,8 @@ export default {
                     open.loc.start.line !== close.loc.end.line &&
                     (node.consequent ?? node.body).type !== 'EmptyStatement' &&
                     ((node.consequent ?? node.body).type !== 'BlockStatement' || (node.consequent ?? node.body).body.length === 1) &&
-                    !hasDeepChain(node.test, context.sourceCode.visitorKeys) &&
-                    !hasDeepChain(node.test, context.sourceCode.visitorKeys, 'LogicalExpression')
+                    node.test.type !== 'LogicalExpression' &&
+                    !hasDeepChain(node.test, context.sourceCode)
                 ) {
                     const inline = getCompactCode(context.sourceCode.getTokensBetween(open, close, { includeComments: true }), context.sourceCode);
                     if (inline !== null) {
@@ -87,22 +92,21 @@ export default {
                     }
                 }
                 // Check 5: A condition spanning several lines starts on its own line after "(" and closes on its own line before ")"
-                if (node.test.loc.start.line === node.test.loc.end.line) return;
-
-                const openParenEnd = context.sourceCode.getTokenBefore(node.test).range[1];
-                const closeParenStart = context.sourceCode.getTokenAfter(node.test).range[0];
-
-                if (context.sourceCode.getTokenBefore(node.test).loc.end.line !== node.test.loc.start.line && context.sourceCode.getTokenAfter(node.test).loc.start.line !== node.test.loc.end.line) return;
+                if (open.loc.end.line === close.loc.start.line) return;
+                if (
+                    context.sourceCode.getTokenAfter(open, { includeComments: true }).loc.start.line !== open.loc.end.line &&
+                    context.sourceCode.getTokenBefore(close, { includeComments: true }).loc.end.line !== close.loc.start.line
+                ) return;
 
                 context.report({
                     node,
                     message: 'Multi-line condition not on its own lines inside the parentheses found',
                     fix: fixer => {
                         const indentation = context.sourceCode.lines[node.loc.start.line - 1].match(/^\s*/)[0];
-                        const lines = context.sourceCode.text.slice(openParenEnd, closeParenStart).trim().split(/\r?\n/).filter(line => line.trim());
+                        const lines = context.sourceCode.text.slice(open.range[1], close.range[0]).trim().split(/\r?\n/).filter(line => line.trim());
 
                         return fixer.replaceTextRange(
-                            [openParenEnd, closeParenStart],
+                            [open.range[1], close.range[0]],
                             `\n${indentation}    ${lines[0].trim()}${lines.slice(1).map(line => `\n${indentation}    ${' '.repeat(line.match(/^\s*/)[0].length - Math.min(...lines.slice(1).map(entry => entry.match(/^\s*/)[0].length)))}${line.trim()}`).join('')}\n${indentation}`
                         );
                     }
@@ -119,7 +123,7 @@ export default {
                     if (statement.type === 'VariableDeclaration' && statement.kind !== 'var') continue;
                     if (context.sourceCode.getCommentsInside(body).some(comment => comment.range[0] < statement.range[0] || comment.range[1] > statement.range[1])) continue;
                     if (node.consequent === body && node.alternate && statement.type === 'IfStatement' && !statement.alternate) continue;
-                    if (hasDeepChain(statement, context.sourceCode.visitorKeys)) continue;
+                    if (hasDeepChain(statement, context.sourceCode)) continue;
 
                     const inline = statement.loc.start.line === statement.loc.end.line
                         ? context.sourceCode.getText(statement)
@@ -163,7 +167,7 @@ export default {
                 if (node.body.loc?.start?.line === node.body.loc?.end?.line) return;
                 if (context.sourceCode.getCommentsInside(node.body).length > 0) return;
                 if (!node.body.body[0].loc || node.body.body[0].loc.start.line !== node.body.body[0].loc.end.line) return;
-                if (hasDeepChain(node.body.body[0], context.sourceCode.visitorKeys)) return;
+                if (hasDeepChain(node.body.body[0], context.sourceCode)) return;
 
                 let replacement;
                 if (node.body.body[0].type === 'ExpressionStatement') replacement = context.sourceCode.getText(node.body.body[0].expression);

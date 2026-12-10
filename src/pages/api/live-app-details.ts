@@ -15,7 +15,7 @@ const subjects = Object.entries(modeDefinitions)
             description: category.description,
             modes: shownModes.map(([modeKey, mode]) => ({
                 name: mode.name,
-                path: `/${categoryKey}/${modeKey}`,
+                path: `/${categoryKey}/${modeKey}/chat/new`,
             })),
         };
     })

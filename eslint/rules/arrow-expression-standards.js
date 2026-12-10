@@ -23,6 +23,27 @@ export default {
     },
     create(context) {
         return {
+            CallExpression(node) {
+                if (node.callee.type !== 'ArrowFunctionExpression' && node.callee.type !== 'FunctionExpression') return;
+                if (node.callee.async) {
+                    if (context.sourceCode.ast.sourceType !== 'module' || /\.(?:cjs|cts)$/.test(context.filename)) return;
+                    if (
+                        context.filename.endsWith('.astro') &&
+                        [...context.sourceCode.text.matchAll(/<!--[\s\S]*?-->|<script\b((?:[^"'>{]|"[^"]*"|'[^']*'|\{[^}]*\})*)>[\s\S]*?<\/script\s*>/gi)].some(match => {
+                            if (!match[1] || node.range[0] < match.index || node.range[1] > match.index + match[0].length) return false;
+                            return !/^\s*src\s*=\s*(?:"[^"]*"|'[^']*'|[^\s]+)\s*$/i.test(match[1]) &&
+                                !/\s+type\s*=\s*(?:"\s*module\s*"|'\s*module\s*'|module(?=\s|$)|\{)/i.test(match[1]) &&
+                                match[1].trim() !== '';
+                        })
+                    ) return;
+                }
+                context.report({
+                    node,
+                    message: node.callee.async
+                        ? 'Immediately invoked async function expression found in code that supports top-level await.'
+                        : 'Immediately invoked synchronous function expression found.'
+                });
+            },
             Program() {
                 if (!context.filename.endsWith('.astro')) return;
 

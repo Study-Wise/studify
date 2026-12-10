@@ -17,7 +17,7 @@ const subjects = Object.entries(modeDefinitions)
         const shownModes = Object.entries(category.modes).filter(([, mode]) => mode.show !== false);
         if (shownModes.length === 0) return null;
 
-        return `- ${category.name}: ${category.description}\n    Modes: ${shownModes.map(([modeKey, mode]) => `${mode.name} (/${categoryKey}/${modeKey})`).join(', ')}`;
+        return `- ${category.name}: ${category.description}\n    Modes: ${shownModes.map(([modeKey, mode]) => `${mode.name} (/${categoryKey}/${modeKey}/chat/new)`).join(', ')}`;
     })
     .filter((section): section is string => section !== null)
     .join('\n');

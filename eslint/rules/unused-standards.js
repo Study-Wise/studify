@@ -41,6 +41,44 @@ export default {
     },
     create(context) {
         return {
+            VariableDeclarator(node) {
+                if (node.init?.type !== 'MemberExpression') return;
+                if (
+                    !context.sourceCode.getTokens(node.init).every((token, index, tokens) => {
+                        if (token.type === 'Identifier') return index === 0 || ['.', '('].includes(tokens[index - 1].value);
+                        if (token.type === 'PrivateIdentifier') return tokens[index - 1]?.value === '.';
+                        if (token.type === 'Keyword') return ['this', 'super'].includes(token.value) || tokens[index - 1]?.value === '.';
+                        if (token.value === '(') return index === 0 || tokens[index - 1].value === '(';
+                        return token.value === '.' || token.value === ')';
+                    })
+                ) return;
+
+                if (node.parent.kind === 'const' && node.id.type === 'ObjectPattern') {
+                    if (node.init.object.type === 'Identifier' && node.init.object.name === 'Astro' && node.init.property.type === 'Identifier' && ['props', 'params'].includes(node.init.property.name)) return;
+                    context.report({
+                        node: node.id,
+                        message: 'Const object destructuring from simple property access found.'
+                    });
+                    return;
+                }
+
+                if (node.parent.kind !== 'let' || node.id.type !== 'Identifier') return;
+                if (
+                    node.parent.parent?.type === 'ForStatement' &&
+                    node.parent.parent.init === node.parent &&
+                    node.parent.parent.update?.type === 'AssignmentExpression' &&
+                    node.parent.parent.update.operator === '=' &&
+                    node.parent.parent.update.left.type === 'Identifier' &&
+                    node.parent.parent.update.left.name === node.id.name &&
+                    node.parent.parent.update.right.type === 'MemberExpression' &&
+                    node.parent.parent.update.right.object.type === 'Identifier' &&
+                    node.parent.parent.update.right.object.name === node.id.name
+                ) return;
+                context.report({
+                    node: node.id,
+                    message: 'Let alias of simple property access found.'
+                });
+            },
             Program(node) {
                 // Collect names re-exported through a separate `export { ... }` list, whose usage lives in other files
                 const exportNames = new Set();
@@ -49,7 +87,7 @@ export default {
                 // Check for unused variables and imports (Astro files only)
                 if (context.filename.endsWith('.astro')) {
                     if (context.sourceCode.scopeManager?.acquire?.(node)) context.sourceCode.scopeManager?.acquire?.(node).variables.forEach(variable => { if (variable.defs.length > 0 && variable.references.length === 0 && !variable.name.startsWith('_')) context.report({
-                                    loc: variable.defs[0].node.loc,
+                                    node: variable.defs[0].name,
                                     message: `Variable '${variable.name}' defined without being used found. Prefix with '_' to ignore.`
                                 }); });
 
@@ -91,7 +129,6 @@ export default {
                         if (variable.references.some(ref => ref.isWrite())) return;
 
                         // A binding that only copies one element or property out of an already named value is pointless at any usage count
-                        // Object destructuring is excluded because pulling named fields out of a struct is deliberate
                         if (
                             variable.defs[0].node.init &&
                             variable.defs[0].node.id.type !== 'ObjectPattern' &&
@@ -118,7 +155,7 @@ export default {
                             )
                         ) {
                             context.report({
-                                node: variable.defs[0].node,
+                                node: variable.defs[0].name,
                                 message: `Variable '${variable.name}' is a needless alias of '${context.sourceCode.getText(variable.defs[0].node.init)}' found.`
                             });
                             return;
@@ -134,8 +171,10 @@ export default {
                         if (reads !== 1 && (variable.defs[0].node.id?.typeAnnotation || variable.defs[0].node.returnType || variable.defs[0].node.params?.some(param => param.typeAnnotation || param.left?.typeAnnotation))) return;
 
                         context.report({
-                            node: variable.defs[0].node,
-                            message: `Variable '${variable.name}' used only ${reads} time${reads === 1 ? '' : 's'} found.`
+                            node: variable.defs[0].name,
+                            message: variable.defs[0].type === 'FunctionName'
+                                ? `Function '${variable.name}' called only 1 time found.`
+                                : `Variable '${variable.name}' used only ${reads} time${reads === 1 ? '' : 's'} found.`
                         });
                     });
                 });

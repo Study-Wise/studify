@@ -11,9 +11,9 @@ export default {
     create(context) {
         return {
             Program(node) {
-                // Check 1: Multi-line block comments
+                // Check 1: Block comment formatting
                 const comments = context.sourceCode.getAllComments?.() || context.sourceCode.getComments?.() || [];
-                const jsDocTags = /@(param|returns?|example|deprecated|throws?|see|author|version|since|async|yields?|access|readonly|private|protected|static|abstract|type|enum|callback|template|typedef|implements|interface|extends|class|function|const|var|let|ignore|preserve|preserve-indent|pre|code|literal|external|link)/;
+                const jsDocTag = /^\s*\*?\s*@(param|returns?|example|deprecated|throws?|see|author|version|since|async|yields?|access|readonly|private|protected|static|abstract|type|enum|callback|template|typedef|implements|interface|extends|class|function|const|var|let|ignore|preserve|preserve-indent|pre|code|literal|external|link)(?=\s|$)|\{@(?:link|linkcode|linkplain|tutorial)\s+[^\s}][^}]*\}/m;
 
                 comments.forEach(comment => {
                     if (/(eslint-disable|eslint-enable|eslint-ignore|stylelint-disable|stylelint-enable|@ts-ignore|@ts-nocheck|@ts-expect-error)/.test(comment.value)) {
@@ -27,25 +27,17 @@ export default {
 
                     if (comment.type !== 'Block') return;
 
-                    if (comment.loc.start.line === comment.loc.end.line) return;
+                    if (comment.value[0] === '*' ? jsDocTag.test(comment.value) : comment.loc.start.line === comment.loc.end.line) return;
 
-                    if (jsDocTags.test(comment.value)) return;
-
-                    const lines = comment.value.split('\n').map(line => line.trim());
-
-                    while (lines.length > 0 && lines[0] === '') lines.shift();
-                    while (lines.length > 0 && lines[lines.length - 1] === '') lines.pop();
-
-                    const cleanedLines = lines.map(line => line.replace(/^\*\s?/, '').trim());
-
-                    if (cleanedLines.filter(line => line.length > 0).length > 1) return;
+                    const text = comment.value.split('\n').map(line => line.trim().replace(/^\*\s?/, '').trim()).filter(Boolean).join(' ');
 
                     context.report({
                         node: node,
                         loc: comment.loc,
-                        message: 'Multi-line block comment found',
+                        message: 'Use a line comment for prose without JSDoc tags.',
                         fix(fixer) {
-                            return fixer.replaceText(comment, `// ${cleanedLines.join(' ').trim()}`);
+                            if (context.sourceCode.lines[comment.loc.end.line - 1].slice(comment.loc.end.column).trim()) return null;
+                            return fixer.replaceText(comment, text ? `// ${text}` : '//');
                         }
                     });
                 });

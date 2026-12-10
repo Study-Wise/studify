@@ -50,8 +50,8 @@ if (Astro.locals.user && secretKey) {
     else if (user) console.error('Tawk.to: authenticated login skipped because no hash was generated');
     window.Tawk_LoadStart = new Date();
 
-    (function() {
-        var s1 = document.createElement('script'), s0 = document.querySelector('script');
+    {
+        const s1 = document.createElement('script'), s0 = document.querySelector('script');
         s1.async = true;
         s1.src = 'https://embed.tawk.to/6acfb523ac672c34c482efdc/1k4tln55a';
         s1.setAttribute('crossorigin','*');
@@ -62,7 +62,7 @@ if (Astro.locals.user && secretKey) {
             console.error('Tawk.to: embed script failed to load', error);
         };
         s0.parentNode.insertBefore(s1, s0);
-    })();
+    }
 
     window.Tawk_API = Tawk_API;
 

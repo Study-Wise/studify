@@ -3,30 +3,15 @@ import categories from '@/lib/modes';
 import { labels } from '@/lib/tools';
 import { GENERATION_RATE_LIMIT_MESSAGE } from '@/lib/user-errors';
 
-const { page, category, mode, id } = Astro.props;
+const { category, mode, id } = Astro.props;
 const characterName = categories[category]?.modes?.[mode]?.character?.name.split(' ')[0] ?? 'Studify';
 ---
-<script is:inline define:vars={{ page, category, mode, id, labels, characterName, GENERATION_RATE_LIMIT_MESSAGE }}>
-    let threadId = 0;
-    let userSettings = {};
+<script is:inline define:vars={{ category, mode, id, labels, characterName, GENERATION_RATE_LIMIT_MESSAGE }}>
+    const chatMessages = document.querySelector('.chat-messages');
+    const messageInput = document.querySelector('#message-input');
+    const sendButton = document.querySelector('.chat-toolbar__send');
 
-    let messageInput, sendButton, spinner;
-
-    function getProviderAndTier() {
-        const settings = JSON.parse(localStorage.getItem('settings') || '{}');
-        return {
-            provider: settings.provider || 'openai',
-            tier: settings.tier || 'default',
-        };
-    }
-
-    let state = 'off';
-    document.addEventListener('visibilitychange', async () => {
-        if (document.visibilityState === 'hidden' && state === 'on') {
-            if (threadId) threadId = null;
-            state = 'on';
-        }
-    });
+    let threadId = null;
 
     // Adopt a thread created elsewhere on the page (e.g. by a file upload in the sidebar) so the first message is added to it instead of creating a separate thread
     window.addEventListener('thread-created', e => {
@@ -37,32 +22,10 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
     const API_ENDPOINT = '/api/message/generate';
 
     let isGenerating = false;
-    let isRedirecting = false;
-
-    function redirectToChat(chatId) {
-        isRedirecting = true;
-        window.location.href = `/${category}/${mode}/chat/${chatId}`;
-    }
-
-    // Unlock the page if Back restores it from the back/forward cache mid-redirect
-    window.addEventListener('pageshow', e => {
-        if (e.persisted && isRedirecting) {
-            isRedirecting = false;
-            setLoadingState(false);
-        }
-    });
-
-    function handleEnterKey(e) {
-        if (e.key === 'Enter' && !e.shiftKey && e.target.value.trim() !== '') {
-            e.preventDefault();
-            if (!isGenerating && !sendButton.disabled) window.generateOutput();
-        }
-    }
 
     let streamRendering = false;
 
     window.generateOutput = async function generateOutput() {
-        if (isRedirecting) return;
         if (!messageInput) {
             displayError('Input field missing!');
             return;
@@ -73,63 +36,55 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
             return;
         }
 
-        if (page === 'chat' && !threadId) threadId = getThreadIdFromUrl();
-
-        const { provider, tier } = getProviderAndTier();
-        if (!provider || !tier) {
-            displayError('Provider or tier not selected!');
-            return;
-        }
+        if (!threadId) threadId = getThreadIdFromUrl();
 
         const userMessage = messageInput.value;
 
-        if (page === 'chat') {
-            messageInput.value = '';
-            messageInput.style.height = 'auto';
-        }
+        messageInput.value = '';
+        messageInput.style.height = 'auto';
         if (sendButton) sendButton.disabled = true;
 
-        let studentMessageContent;
-        if (page === 'chat') {
-            document.querySelector('.empty-state:only-child')?.remove();
-            studentMessageContent = await addMessage('user', userMessage);
-        }
+        document.querySelector('.empty-state:only-child')?.remove();
+        const studentMessageContent = await addMessage('user', userMessage);
 
-        setLoadingState(true);
-        if (page === 'chat') {
-            const chatMessages = document.querySelector('.chat-messages');
-            if (chatMessages && !document.getElementById('typing-indicator')) {
-                const indicator = document.createElement('div');
-                indicator.id = 'typing-indicator';
-                indicator.className = 'message';
-                indicator.dataset.role = 'assistant';
-                indicator.dataset.state = 'typing';
-                indicator.setAttribute('role', 'status');
+        isGenerating = true;
+        updateLoadingState();
+        if (chatMessages && !document.getElementById('typing-indicator')) {
+            const indicator = document.createElement('div');
+            indicator.id = 'typing-indicator';
+            indicator.className = 'message';
+            indicator.dataset.role = 'assistant';
+            indicator.dataset.state = 'typing';
+            indicator.setAttribute('role', 'status');
 
-                const content = document.createElement('div');
-                content.className = 'message__content';
+            const content = document.createElement('div');
+            content.className = 'message__content';
 
-                const dots = document.createElement('div');
-                dots.className = 'message__typing-dots';
-                dots.setAttribute('aria-hidden', 'true');
-                for (let i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
+            const dots = document.createElement('div');
+            dots.className = 'message__typing-dots';
+            dots.setAttribute('aria-hidden', 'true');
+            for (let i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
 
-                const label = document.createElement('span');
-                label.className = 'message__typing-label';
-                label.textContent = `${characterName} is thinking…`;
+            const label = document.createElement('span');
+            label.className = 'message__typing-label';
+            label.textContent = `${characterName} is thinking…`;
 
-                content.appendChild(dots);
-                content.appendChild(label);
-                indicator.appendChild(content);
-                chatMessages.appendChild(indicator);
-                chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
-            }
+            content.appendChild(dots);
+            content.appendChild(label);
+            indicator.appendChild(content);
+            chatMessages.appendChild(indicator);
+            chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
         }
         try {
             const publicToggle = document.getElementById('public-toggle');
             const isPublic = publicToggle ? publicToggle.checked : false;
 
-            const { provider, tier } = getProviderAndTier();
+            let userSettings = {};
+            try {
+                userSettings = JSON.parse(localStorage.getItem('settings')) || {};
+            } catch {
+                // Use the defaults if stored settings cannot be read.
+            }
             const response = await fetch(API_ENDPOINT, {
                 method: 'POST',
                 headers: {
@@ -138,10 +93,10 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 },
                 body: JSON.stringify({
                     text: userMessage,
-                    provider,
-                    tier: tier,
+                    provider: userSettings.provider || 'openai',
+                    tier: userSettings.tier || 'default',
                     id: threadId || null,
-                    settings: userSettings || {},
+                    settings: userSettings,
                     isPublic: isPublic,
                     category: category,
                     mode: mode
@@ -165,42 +120,6 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
 
             const contentType = response.headers.get('Content-Type') || '';
             if (contentType.includes('text/event-stream')) {
-                if (page === 'home') {
-                    const reader = response.body.getReader();
-                    const decoder = new window.TextDecoder();
-                    let buffer = '';
-
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-
-                        buffer += decoder.decode(value, { stream: true });
-                        const events = buffer.split('\n\n');
-                        buffer = events.pop() || '';
-
-                        for (const e of events) {
-                            if (!e.startsWith('data: ')) continue;
-                            let data;
-                            try {
-                                data = JSON.parse(e.slice(6));
-                            } catch (error) {
-                                console.error('Error parsing stream event:', error, e);
-                                continue;
-                            }
-
-                            if (data.type === 'error') throw new Error(data.error);
-                            if (data.type === 'done') {
-                                if (!data.id || !category || !mode) throw new Error('Failed to redirect to chat page.');
-                                redirectToChat(data.id);
-                                return;
-                            }
-                        }
-                    }
-
-                    throw new Error('The response ended before the chat was created. Please try again.');
-                }
-
-                const chatMessages = document.querySelector('.chat-messages');
                 if (chatMessages) {
                     const reader = response.body.getReader();
                     const decoder = new window.TextDecoder();
@@ -358,38 +277,12 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 else {
                     if (data.clientToolCalls) await executeClientToolCalls(data.clientToolCalls);
 
-                    if (page === 'home' && data.id && category && mode) redirectToChat(data.id);
-                    else if (page === 'chat') {
-                        if (studentMessageContent && typeof data.studentHtml === 'string') {
-                            studentMessageContent.replaceChildren(...new window.DOMParser().parseFromString(data.studentHtml, 'text/html').body.childNodes);
-                            void typesetMathJax([studentMessageContent]);
-                        }
-                        const isNewChat = (id === 'new');
-
-                        if (isNewChat && data.id && category && mode) window.location.href = `/${category}/${mode}/chat/${data.id}`;
-                        else await addMessage('assistant', data);
+                    if (studentMessageContent && typeof data.studentHtml === 'string') {
+                        studentMessageContent.replaceChildren(...new window.DOMParser().parseFromString(data.studentHtml, 'text/html').body.childNodes);
+                        void typesetMathJax([studentMessageContent]);
                     }
-                    else if (page === 'home') displayError('Failed to redirect to chat page.');
-                }
-
-                if (page === 'home') {
-                    const chatButtonContainer = document.querySelector('.chat-button__container');
-                    if (chatButtonContainer) {
-                        const btn = document.createElement('a');
-                        btn.href = `/chat/${data.id}`;
-
-                        const icon = document.createElement('span');
-                        icon.classList.add('material-symbols-outlined');
-                        icon.setAttribute('aria-hidden', 'true');
-                        icon.textContent = 'chat';
-                        btn.appendChild(icon);
-
-                        btn.appendChild(document.createTextNode(' Open in Chat'));
-                        btn.classList.add('btn', 'chat-button');
-                        btn.dataset.bg = 'primary';
-                        chatButtonContainer.appendChild(btn);
-                    }
-                    threadId = data.id;
+                    if (id === 'new' && data.id && category && mode) window.location.href = `/${category}/${mode}/chat/${data.id}`;
+                    else await addMessage('assistant', data);
                 }
             }
         } catch (error) {
@@ -397,7 +290,8 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
             displayError(error.message || 'Unexpected error.');
         } finally {
             removeTypingIndicator();
-            if (!isRedirecting) setLoadingState(false);
+            isGenerating = false;
+            updateLoadingState();
         }
     }
 
@@ -405,11 +299,9 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
         document.getElementById('typing-indicator')?.remove();
     }
 
-    function setLoadingState(isLoading) {
+    function updateLoadingState() {
         try {
-            isGenerating = isLoading;
-            if (isLoading) {
-                if (spinner) spinner.style.display = 'inline-block';
+            if (isGenerating) {
                 if (sendButton) sendButton.disabled = true;
                 if (messageInput) {
                     if (messageInput.dataset.defaultPlaceholder === undefined) messageInput.dataset.defaultPlaceholder = messageInput.placeholder;
@@ -419,7 +311,6 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 if (icon) icon.style.display = 'none';
             }
             else {
-                if (spinner) spinner.style.display = 'none';
                 if (sendButton) sendButton.disabled = !messageInput?.value?.trim();
                 if (messageInput) {
                     messageInput.placeholder = messageInput.dataset.defaultPlaceholder ?? messageInput.placeholder;
@@ -429,7 +320,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 if (icon) icon.style.display = 'inline-block';
             }
         } catch (error) {
-            console.error('Error in setLoadingState:', error);
+            console.error('Error updating the loading state:', error);
         }
     }
 
@@ -571,7 +462,6 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                 return;
             }
 
-            const chatMessages = document.querySelector('.chat-messages');
             if (!chatMessages) {
                 console.error('Chat messages container not found');
                 return;
@@ -650,7 +540,6 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
             }
         }
         else if (role === 'user') {
-            const chatMessages = document.querySelector('.chat-messages');
             if (!chatMessages) {
                 console.error('Chat messages container not found');
                 return;
@@ -683,20 +572,8 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
         }
     }
 
-    function initializeCommon() {
-        try {
-            userSettings = JSON.parse(localStorage?.getItem('settings') || '{}') || {};
-        } catch {
-            userSettings = {};
-        }
-
-        if (typeof window.generateOutput !== 'function') displayError('Error: Core function generateOutput failed to initialize.');
-    }
-
     function getThreadIdFromUrl() {
-        let pathSegments = window.location.pathname;
-        if (pathSegments.endsWith('/')) pathSegments = pathSegments.slice(0, -1);
-        const idFromUrl = pathSegments.split('/').pop();
+        const idFromUrl = window.location.pathname.replace(/\/$/, '').split('/').pop();
         if (idFromUrl && idFromUrl !== 'chat' && idFromUrl !== 'new') return idFromUrl;
         return null;
     }
@@ -711,49 +588,37 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
     }
 
     async function initializePage() {
-        if (page === 'home') {
-            initializeCommon();
+        if (typeof window.generateOutput !== 'function') displayError('Error: Core function generateOutput failed to initialize.');
+        threadId = getThreadIdFromUrl() || threadId;
 
-            messageInput = document.querySelector('.input-section__text');
-            sendButton = document.querySelector('.input-section__generate');
-            spinner = sendButton?.querySelector('.btn__spinner');
-
-            if (messageInput && sendButton) messageInput.addEventListener('keydown', handleEnterKey);
+        if (messageInput) {
+            messageInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && !e.shiftKey && e.target.value.trim() !== '') {
+                    e.preventDefault();
+                    if (!isGenerating && !sendButton.disabled) window.generateOutput();
+                }
+            });
+            messageInput.addEventListener('input', () => sendButton.disabled = !messageInput.value.trim());
         }
-        else if (page === 'chat') {
-            initializeCommon();
 
-            const idFromUrl = getThreadIdFromUrl();
-            if (idFromUrl) threadId = idFromUrl;
-
-            sendButton = document.querySelector('.chat-toolbar__send');
-            messageInput = document.querySelector('#message-input');
-
-            if (messageInput) {
-                messageInput.addEventListener('keydown', handleEnterKey);
-                messageInput.addEventListener('input', () => sendButton.disabled = !messageInput.value.trim());
-            }
-
-            if (sendButton && messageInput) {
-                sendButton.addEventListener('click', () => {
-                    if (!isGenerating) {
-                        window.generateOutput();
-                        messageInput.focus();
-                    }
-                });
-            }
-
-            const elementsToTypeset = document.querySelectorAll('.chat-messages .message__content');
-            await typesetMathJax(elementsToTypeset);
-            window.activateDesmos();
-            const chatMessages = document.querySelector('.chat-messages');
-            chatMessages?.scrollTo({ top: chatMessages.scrollHeight, behavior: 'instant' });
-
-            // The page scrolls to the bottom again when it finishes loading, so wait for that before scrolling to a linked message
-            if (document.readyState === 'complete') scrollToHashMessage();
-            else window.addEventListener('load', scrollToHashMessage, { once: true });
-            window.addEventListener('hashchange', scrollToHashMessage);
+        if (sendButton && messageInput) {
+            sendButton.addEventListener('click', () => {
+                if (!isGenerating) {
+                    window.generateOutput();
+                    messageInput.focus();
+                }
+            });
         }
+
+        const elementsToTypeset = document.querySelectorAll('.chat-messages .message__content');
+        await typesetMathJax(elementsToTypeset);
+        window.activateDesmos();
+        chatMessages?.scrollTo({ top: chatMessages.scrollHeight, behavior: 'instant' });
+
+        // The page scrolls to the bottom again when it finishes loading, so wait for that before scrolling to a linked message
+        if (document.readyState === 'complete') scrollToHashMessage();
+        else window.addEventListener('load', scrollToHashMessage, { once: true });
+        window.addEventListener('hashchange', scrollToHashMessage);
     }
 
     document.addEventListener('DOMContentLoaded', initializePage);
