@@ -46,6 +46,11 @@
         "description": ["I'm the face of the Studify support team, and a developer on the app here at Studify. On the support side, I answer users' questions, bug reports, and feature requests. On the development side, I help design and build new features and improve the user experience."],
         "links": [
             {
+                "href": "https://github.com/margo-page/",
+                "text": "Follow on GitHub",
+                "icon": "github"
+            },
+            {
                 "href": "javascript:window.togglechatpane();",
                 "text": "Chat with Margo",
                 "icon": {
