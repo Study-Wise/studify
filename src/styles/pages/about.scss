@@ -60,7 +60,9 @@
     }
 
     &__image-intro::before, &__image-intro * {
-        --transition: scale #{$transition-base} #{$ease-out};
+        --transition:
+            scale #{$transition-base} #{$ease-out},
+            opacity #{$transition-base} #{$ease-out};
 
         transition: var(--transition);
     }
