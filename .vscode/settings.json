@@ -1,4 +1,7 @@
 {
     "markdown.validate.enabled": true,
-    "python.terminal.useEnvFile": true
+    "python.terminal.useEnvFile": true,
+    "markdown.validate.ignoredLinks": [
+        "/user/profile"
+    ]
 }
