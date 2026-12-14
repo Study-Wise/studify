@@ -190,7 +190,7 @@ Your continued use of our app after changes become effective constitutes accepta
 If you have questions, concerns, or requests regarding this Privacy Policy or our privacy practices, please contact us:
 
 - **Privacy requests:** [privacy@studywise.onl](mailto:privacy@studywise.onl)
-- **Support:** [support@studywise.onl](mailto:support@studywise.onl)
+- **Support:** [studify-support@googlegroups.com](mailto:studify-support@googlegroups.com)
 - **Website:** [Studify](/)
 
 ## 13. Regional Specific Rights
