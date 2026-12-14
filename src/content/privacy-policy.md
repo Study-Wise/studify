@@ -1,6 +1,6 @@
 # Privacy Policy
 
-<p class="legal-content__last-updated">Last Updated: November 29, 2026</p>
+<p class="legal-content__last-updated">Last Updated: December 14, 2026</p>
 
 ## 1. Introduction
 
