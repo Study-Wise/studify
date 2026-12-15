@@ -1,6 +1,6 @@
-@use '../../variables/globals' as *;
 @use '../../variables/mixins' as *;
 @use '../../variables/tokens' as *;
+@use '../../variables/colors/globals' as *;
 @use '../../variables/colors/statuses' as *;
 @use 'sass:list';
 @use 'sass:map';
@@ -31,434 +31,444 @@
             background-color: rgb(from var(--section-title) r g b / 30%);
         }
     }
-}
 
-.chat-sidebar-content {
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-medium;
-    padding: $spacing-medium;
-    overflow-y: auto;
+    &__content {
+        padding: $spacing-medium;
+        height: 100%;
+        flex-direction: column;
+        gap: $spacing-medium;
+        overflow-y: auto;
+        display: flex;
 
-    &::-webkit-scrollbar {
-        width: 8px;
-    }
+        &::-webkit-scrollbar {
+            width: 8px;
+        }
 
-    &::-webkit-scrollbar-track {
-        background-color: transparent;
-    }
+        &::-webkit-scrollbar-track {
+            background-color: transparent;
+        }
 
-    &::-webkit-scrollbar-thumb {
-        background-color: rgb(from var(--section-title) r g b / 15%);
-        border-radius: $border-radius-full;
-        transition: background-color $transition-fast $ease;
+        &::-webkit-scrollbar-thumb {
+            background-color: rgb(from var(--section-title) r g b / 15%);
+            border-radius: $border-radius-full;
+            transition: background-color $transition-fast $ease;
 
-        &:hover {
-            background-color: rgb(from var(--section-title) r g b / 30%);
+            &:hover {
+                background-color: rgb(from var(--section-title) r g b / 30%);
+            }
         }
     }
 }
 
 .sidebar-section {
-    display: flex;
-    flex-direction: column;
     background-color: rgb(from var(--card-bg) h s calc(l + 2%));
     border: 1px solid rgb(from var(--card-border) r g b / 30%);
     border-radius: $border-radius-large;
+    flex-direction: column;
+    display: flex;
 
-    .section-header {
+    &__header {
+        padding: $spacing-medium;
+        background-color: rgb(from var(--card-bg) h s calc(l - 1%));
+        border-bottom: 1px solid rgb(from var(--card-border) r g b / 20%);
+        justify-content: space-between;
+        align-items: center;
+        display: flex;
+    }
+
+    &__title {
         display: flex;
         align-items: center;
-        justify-content: space-between;
-        padding: $spacing-medium $spacing-medium + 0.25rem;
-        border-bottom: 1px solid rgb(from var(--card-border) r g b / 20%);
-        background-color: rgb(from var(--card-bg) h s calc(l - 1%));
+        gap: $spacing-1xs;
 
-        .section-title {
-            display: flex;
-            align-items: center;
-            gap: $spacing-extra-small;
-
-            .material-symbols-outlined {
-                font-size: $font-size-1x-large;
-                color: list.nth(map.get($accent-colors, primary), 1);
-            }
-
-            h3 {
-                margin: 0;
-                font-size: $font-size-base;
-                font-weight: $font-weight-semibold;
-                color: var(--section-title);
-            }
+        .material-symbols-outlined {
+            color: list.nth(map.get($accent-colors, primary), 1);
+            font-size: $font-size-1x-large;
         }
 
-        .regenerate-btn {
-            padding: $spacing-extra-small;
-            background-color: transparent;
-            border: 1px solid rgb(from var(--card-border) r g b / 60%);
-            border-radius: $border-radius-medium;
-            color: var(--card-text);
-            cursor: pointer;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            transition: all $transition-slow $ease-in-out;
-
-            .material-symbols-outlined {
-                font-size: $font-size-large;
-            }
-
-            &:hover {
-                background-color: rgb(from var(--card-text) r g b / 5%);
-                border-color: list.nth(map.get($accent-colors, primary), 1);
-                color: list.nth(map.get($accent-colors, primary), 1);
-            }
-
-            &:active {
-                scale: 0.95;
-            }
+        h3 {
+            margin: 0;
+            color: var(--section-title);
+            font-size: $font-size-base;
+            font-weight: $font-weight-semibold;
         }
     }
 
-    .section-body {
-        padding: $spacing-medium + 0.25rem;
+    &__regenerate {
+        padding: $spacing-1xs;
+        color: var(--card-text);
+        background-color: transparent;
+        border: 1px solid rgb(from var(--card-border) r g b / 60%);
+        border-radius: $border-radius-medium;
+        justify-content: center;
+        align-items: center;
+        transition: all $transition-slow $ease-in-out;
+        cursor: pointer;
+        display: flex;
 
-        .empty-message {
+        .material-symbols-outlined {
+            font-size: $font-size-large;
+        }
+
+        &:hover {
+            color: list.nth(map.get($accent-colors, primary), 1);
+            background-color: rgb(from var(--card-text) r g b / 5%);
+            border-color: list.nth(map.get($accent-colors, primary), 1);
+        }
+
+        &:active {
+            scale: 0.95;
+        }
+    }
+
+    &__body {
+        padding: $spacing-medium;
+    }
+
+    &__empty-message {
+        margin: 0;
+        color: var(--card-text);
+        font-size: $font-size-small;
+        text-align: center;
+        opacity: $opacity-subtle;
+    }
+
+    &__view {
+        padding: 0.875rem $spacing-medium;
+        color: var(--body-text);
+        background-color: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: $border-radius-medium;
+        justify-content: center;
+        align-items: center;
+        gap: $spacing-1xs;
+        font-size: $font-size-small;
+        font-weight: $font-weight-medium;
+        text-decoration: none;
+        transition: all $transition-slow $ease-in-out;
+        display: flex;
+
+        .material-symbols-outlined {
+            font-size: $font-size-large;
+        }
+
+        &:hover {
+            color: list.nth(map.get($accent-colors, primary), 1);
+            background-color: hsl(from var(--card-bg) h s calc(l - 5%));
+            box-shadow: $box-shadow-medium;
+            border-color: list.nth(map.get($accent-colors, primary), 1);
+            translate: 0 -2px;
+        }
+
+        &:active {
+            translate: 0 0;
+        }
+    }
+
+    &__empty {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-1xs;
+    }
+
+    &__empty &__empty-message {
+        opacity: $opacity-overlay;
+    }
+
+    &__generate {
+        margin-block-start: $spacing-1xs;
+        padding: $spacing-small $spacing-medium;
+        width: 100%;
+        color: white;
+        background-color: list.nth(map.get($accent-colors, primary), 1);
+        border: 1px solid transparent;
+        border-radius: $border-radius-medium;
+        justify-content: center;
+        align-items: center;
+        gap: $spacing-1xs;
+        font-size: 0.9rem;
+        font-weight: $font-weight-medium;
+        transition: background-color $transition-fast $ease;
+        cursor: pointer;
+        display: flex;
+
+        &:hover:not([disabled]) {
+            background-color: list.nth(map.get($accent-colors, primary), 2);
+        }
+
+        &:disabled {
             color: var(--card-text);
-            opacity: $opacity-subtle;
-            text-align: center;
-            font-size: $font-size-small;
-            margin: 0;
+            background-color: hsl(from var(--card-bg) h s calc(l - 8%));
+            border-style: dashed;
+            border-color: var(--card-border);
+            opacity: $opacity-disabled;
+            cursor: not-allowed;
         }
 
-        .view-full-btn {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: $spacing-extra-small;
-            padding: 0.875rem $spacing-medium + 0.25rem;
-            background-color: var(--card-bg);
-            color: var(--body-text);
-            text-decoration: none;
-            border: 1px solid var(--card-border);
-            border-radius: $border-radius-medium;
-            font-size: $font-size-small;
-            font-weight: $font-weight-medium;
-            transition: all $transition-slow $ease-in-out;
-
-            .material-symbols-outlined {
-                font-size: $font-size-large;
-            }
-
-            &:hover {
-                background-color: hsl(from var(--card-bg) h s calc(l - 5%));
-                border-color: list.nth(map.get($accent-colors, primary), 1);
-                color: list.nth(map.get($accent-colors, primary), 1);
-                translate: 0 -2px;
-                box-shadow: $box-shadow-medium;
-            }
-
-            &:active {
-                translate: 0 0;
-            }
-        }
-
-        .empty-state {
-            display: flex;
-            flex-direction: column;
-            gap: $spacing-extra-small;
-
-            .empty-message {
-                opacity: $opacity-overlay;
-            }
-        }
-
-        .generate-btn {
-            display: flex;
-            align-items: center;
-            gap: $spacing-extra-small;
-            padding: $spacing-small $spacing-medium;
-            background-color: list.nth(map.get($accent-colors, primary), 1);
+        &:disabled:has(.sidebar-section__spinner) {
             color: white;
-            border: 1px solid transparent;
-            border-radius: $border-radius-medium;
-            cursor: pointer;
-            font-size: 0.9rem;
-            font-weight: $font-weight-medium;
-            transition: background-color $transition-fast $ease;
-            margin-block-start: $spacing-extra-small;
-            width: 100%;
-            justify-content: center;
+            background-color: list.nth(map.get($accent-colors, primary), 1);
+            border-style: solid;
+            border-color: transparent;
+            opacity: $opacity-subtle;
+        }
+    }
 
-            &:hover:not([disabled]) {
-                background-color: list.nth(map.get($accent-colors, primary), 2);
+    &__spinner {
+        animation: --spin 1s linear infinite;
+    }
+}
+
+.share-settings {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-small;
+
+    &__status {
+        justify-content: space-between;
+        align-items: center;
+        gap: $spacing-medium;
+        display: flex;
+    }
+
+    &__info {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-tiny;
+    }
+
+    &__label {
+        color: var(--card-text);
+        font-size: $font-size-small;
+        font-weight: $font-weight-medium;
+        opacity: 0.7;
+    }
+
+    &__value {
+        color: var(--card-text);
+        font-size: $font-size-small;
+        font-weight: $font-weight-semibold;
+    }
+
+    &__toggle {
+        position: relative;
+        display: inline-block;
+        width: 48px;
+        height: 26px;
+        flex-shrink: 0;
+
+        input {
+            width: 0;
+            height: 0;
+            opacity: 0;
+
+            &:checked + .share-settings__slider {
+                background-color: list.nth(map.get($accent-colors, primary), 1);
             }
 
-            &:disabled {
-                background-color: hsl(from var(--card-bg) h s calc(l - 8%));
-                color: var(--card-text);
-                border-color: var(--card-border);
-                border-style: dashed;
+            &:checked + .share-settings__slider::before {
+                transform: translateX(22px);
+            }
+
+            &:disabled + .share-settings__slider {
                 opacity: $opacity-disabled;
                 cursor: not-allowed;
             }
-
-            &:disabled:has(.spinning) {
-                background-color: list.nth(map.get($accent-colors, primary), 1);
-                color: white;
-                border-color: transparent;
-                border-style: solid;
-                opacity: $opacity-subtle;
-            }
-
-            .spinning {
-                animation: --spin 1s linear infinite;
-            }
-        }
-
-        .share-settings {
-            display: flex;
-            flex-direction: column;
-            gap: $spacing-small;
-
-            .share-status {
-                display: flex;
-                align-items: center;
-                justify-content: space-between;
-                gap: 1rem;
-
-                .status-info {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 0.25rem;
-
-                    .status-label {
-                        font-size: $font-size-small;
-                        color: var(--card-text);
-                        opacity: 0.7;
-                        font-weight: $font-weight-medium;
-                    }
-
-                    .status-value {
-                        font-size: $font-size-small;
-                        color: var(--card-text);
-                        font-weight: $font-weight-semibold;
-                    }
-                }
-
-                .toggle-switch {
-                    position: relative;
-                    display: inline-block;
-                    width: 48px;
-                    height: 26px;
-                    flex-shrink: 0;
-
-                    input {
-                        opacity: 0;
-                        width: 0;
-                        height: 0;
-
-                        &:checked + .toggle-slider {
-                            background-color: list.nth(map.get($accent-colors, primary), 1);
-                        }
-
-                        &:checked + .toggle-slider::before {
-                            transform: translateX(22px);
-                        }
-
-                        &:disabled + .toggle-slider {
-                            opacity: $opacity-disabled;
-                            cursor: not-allowed;
-                        }
-                    }
-
-                    .toggle-slider {
-                        position: absolute;
-                        cursor: pointer;
-                        inset: 0;
-                        background-color: rgb(from var(--card-text) r g b / 20%);
-                        transition: all $transition-slow $ease-in-out;
-                        border-radius: 26px;
-
-                        &::before {
-                            position: absolute;
-                            content: "";
-                            height: 20px;
-                            width: 20px;
-                            inset-inline-start: 3px;
-                            inset-block-end: 3px;
-                            background-color: white;
-                            transition: transform $transition-slow $ease-in-out;
-                            border-radius: 50%;
-                            box-shadow: 0 0 4px rgb(0 0 0 / 20%);
-                        }
-                    }
-                }
-            }
-
-            .share-description {
-                margin: 0;
-                font-size: 0.8125rem;
-                color: var(--card-text);
-                opacity: 0.6;
-                line-height: 1.5;
-            }
-
-            .share-link {
-                display: flex;
-                gap: $spacing-extra-small;
-
-                &[hidden] {
-                    display: none;
-                }
-
-                .share-link-input {
-                    flex: 1;
-                    min-width: 0;
-                    padding: $spacing-extra-small $spacing-small;
-                    font-size: $font-size-small;
-                    color: var(--card-text);
-                    background-color: var(--card-bg);
-                    border: 1px solid var(--card-border);
-                    border-radius: $border-radius-small;
-                    text-overflow: ellipsis;
-                }
-
-                .share-link-copy {
-                    display: flex;
-                    align-items: center;
-                    gap: $spacing-extra-small;
-                    flex-shrink: 0;
-                    padding: $spacing-extra-small $spacing-small;
-                    background-color: list.nth(map.get($accent-colors, primary), 1);
-                    color: white;
-                    border: none;
-                    border-radius: $border-radius-small;
-                    cursor: pointer;
-                    font-size: $font-size-small;
-                    font-weight: $font-weight-medium;
-                    transition: background-color $transition-fast $ease;
-
-                    .material-symbols-outlined {
-                        font-size: $font-size-large;
-                    }
-
-                    &:hover {
-                        background-color: list.nth(map.get($accent-colors, primary), 2);
-                    }
-                }
-            }
-
-            .delete-chat-button {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                gap: $spacing-extra-small;
-                width: 100%;
-                padding: $spacing-small $spacing-medium;
-                margin-block-start: $spacing-small;
-                background-color: transparent;
-                color: $color-error;
-                border: 1px solid $color-error;
-                border-radius: $border-radius-medium;
-                cursor: pointer;
-                font-size: 0.9rem;
-                font-weight: $font-weight-medium;
-                transition: background-color $transition-fast $ease;
-
-                .material-symbols-outlined {
-                    font-size: $font-size-large;
-                }
-
-                &:hover {
-                    background-color: rgb(from #{$color-error} r g b / 10%);
-                }
-
-                &:disabled {
-                    opacity: $opacity-disabled;
-                    cursor: not-allowed;
-                }
-
-                .spinning {
-                    animation: --spin 1s linear infinite;
-                }
-            }
         }
     }
-}
 
-.sidebar-drawer-toggles {
-    display: none;
+    &__slider {
+        position: absolute;
+        inset: 0;
+        background-color: rgb(from var(--card-text) r g b / 20%);
+        border-radius: 26px;
+        transition: all $transition-slow $ease-in-out;
+        cursor: pointer;
 
-    @media (width <= $breakpoint-extra-large) {
+        &::before {
+            content: "";
+            position: absolute;
+            inset-block-end: 3px;
+            inset-inline-start: 3px;
+            width: 20px;
+            height: 20px;
+            background-color: white;
+            box-shadow: 0 0 4px rgb(0 0 0 / 20%);
+            border-radius: 50%;
+            transition: transform $transition-slow $ease-in-out;
+        }
+    }
+
+    &__description {
+        margin: 0;
+        color: var(--card-text);
+        font-size: 0.8125rem;
+        line-height: 1.5;
+        opacity: 0.6;
+    }
+
+    &__link {
         display: flex;
-        gap: $spacing-extra-small;
-        padding: $spacing-extra-small $spacing-medium;
+        gap: $spacing-1xs;
+
+        &[hidden] {
+            display: none;
+        }
+    }
+
+    &__link-input {
+        flex: 1;
+        padding: $spacing-1xs $spacing-small;
+        min-width: 0;
+        color: var(--card-text);
         background-color: var(--card-bg);
-        border-block-end: 1px solid rgb(from var(--card-border) r g b / 30%);
+        border: 1px solid var(--card-border);
+        border-radius: $border-radius-small;
+        font-size: $font-size-small;
+        text-overflow: ellipsis;
+    }
+
+    &__link-copy {
+        padding: $spacing-1xs $spacing-small;
+        color: white;
+        background-color: list.nth(map.get($accent-colors, primary), 1);
+        border: none;
+        border-radius: $border-radius-small;
+        flex-shrink: 0;
+        align-items: center;
+        gap: $spacing-1xs;
+        font-size: $font-size-small;
+        font-weight: $font-weight-medium;
+        transition: background-color $transition-fast $ease;
+        cursor: pointer;
+        display: flex;
+
+        .material-symbols-outlined {
+            font-size: $font-size-large;
+        }
+
+        &:hover {
+            background-color: list.nth(map.get($accent-colors, primary), 2);
+        }
+    }
+
+    &__delete {
+        margin-block-start: $spacing-small;
+        padding: $spacing-small $spacing-medium;
+        width: 100%;
+        color: $color-error;
+        background-color: transparent;
+        border: 1px solid $color-error;
+        border-radius: $border-radius-medium;
+        justify-content: center;
+        align-items: center;
+        gap: $spacing-1xs;
+        font-size: 0.9rem;
+        font-weight: $font-weight-medium;
+        transition: background-color $transition-fast $ease;
+        cursor: pointer;
+        display: flex;
+
+        .material-symbols-outlined {
+            font-size: $font-size-large;
+        }
+
+        &:hover:not(:disabled) {
+            background-color: rgb(from #{$color-error} r g b / 10%);
+        }
+
+        &:disabled {
+            opacity: $opacity-disabled;
+            cursor: not-allowed;
+        }
+    }
+
+    &__delete-hint {
+        margin: 0;
+        color: var(--card-text);
+        font-size: 0.8125rem;
+        text-align: center;
+        opacity: 0.6;
+    }
+
+    &__spinner {
+        animation: --spin 1s linear infinite;
     }
 }
 
-.sidebar-drawer-toggle {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: $spacing-extra-small;
-    padding: $spacing-extra-small $spacing-small;
-    background-color: transparent;
-    color: var(--card-text);
-    border: 1px solid rgb(from var(--card-border) r g b / 60%);
-    border-radius: $border-radius-medium;
-    cursor: pointer;
-    font-size: $font-size-small;
-    font-weight: $font-weight-medium;
-    transition: all $transition-base $ease-in-out;
+.sidebar-drawer {
+    &__toggles {
+        display: none;
 
-    span:not(.material-symbols-outlined) {
-        @include text-ellipsis;
+        @media (width <= $breakpoint-1xl) {
+            padding: $spacing-1xs $spacing-medium;
+            background-color: var(--card-bg);
+            border-block-end: 1px solid rgb(from var(--card-border) r g b / 30%);
+            gap: $spacing-1xs;
+            display: flex;
+        }
     }
 
-    .material-symbols-outlined {
-        font-size: $font-size-large;
-        color: list.nth(map.get($accent-colors, primary), 1);
+    &__toggle {
+        flex: 1;
+        padding: $spacing-1xs $spacing-small;
+        min-width: 0;
+        color: var(--card-text);
+        background-color: transparent;
+        border: 1px solid rgb(from var(--card-border) r g b / 60%);
+        border-radius: $border-radius-medium;
+        justify-content: center;
+        align-items: center;
+        gap: $spacing-1xs;
+        font-size: $font-size-small;
+        font-weight: $font-weight-medium;
+        transition: all $transition-base $ease-in-out;
+        cursor: pointer;
+        display: flex;
+
+        span:not(.material-symbols-outlined) {
+            @include text-ellipsis;
+        }
+
+        .material-symbols-outlined {
+            color: list.nth(map.get($accent-colors, primary), 1);
+            font-size: $font-size-large;
+        }
+
+        &:hover {
+            background-color: rgb(from var(--card-text) r g b / 5%);
+            border-color: list.nth(map.get($accent-colors, primary), 1);
+        }
     }
 
-    &:hover {
-        background-color: rgb(from var(--card-text) r g b / 5%);
-        border-color: list.nth(map.get($accent-colors, primary), 1);
+    &__backdrop {
+        position: fixed;
+        inset: 0;
+        background-color: rgb(0 0 0 / 40%);
+        z-index: $z-index-popover - 1;
+        display: none;
+    }
+
+    &__close {
+        display: none;
     }
 }
 
-body:has(.sidebar-drawer-input.left:focus-visible) .sidebar-drawer-toggle.left,
-body:has(.sidebar-drawer-input.right:focus-visible) .sidebar-drawer-toggle.right {
+body:has(.sidebar-drawer__input[data-side="left"]:focus-visible) .sidebar-drawer__toggle[data-side="left"],
+body:has(.sidebar-drawer__input[data-side="right"]:focus-visible) .sidebar-drawer__toggle[data-side="right"] {
     outline: 2px solid list.nth(map.get($accent-colors, primary), 1);
     outline-offset: 2px;
 }
 
-.sidebar-drawer-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: $z-index-popover - 1;
-    background-color: rgb(0 0 0 / 40%);
-}
-
-.sidebar-drawer-close {
-    display: none;
-}
-
-@media (width <= $breakpoint-extra-large) {
-    .chat-sidebar.left,
-    .chat-sidebar.right {
+@media (width <= $breakpoint-1xl) {
+    .chat-sidebar[data-side="left"],
+    .chat-sidebar[data-side="right"] {
         position: fixed;
         inset-block: 0;
-        z-index: $z-index-popover;
         width: min(350px, 85vw);
-        visibility: hidden;
         box-shadow: $box-shadow-large;
+        visibility: hidden;
+        z-index: $z-index-popover;
         transition:
             translate $transition-slow $ease-in-out,
             visibility 0s linear $transition-slow;
@@ -468,52 +478,52 @@ body:has(.sidebar-drawer-input.right:focus-visible) .sidebar-drawer-toggle.right
         }
     }
 
-    .chat-sidebar.left {
+    .chat-sidebar[data-side="left"] {
         inset-inline-start: 0;
         translate: -100% 0;
     }
 
-    .chat-sidebar.right {
+    .chat-sidebar[data-side="right"] {
         inset-inline-end: 0;
         translate: 100% 0;
     }
 
-    body:has(.sidebar-drawer-input.left:checked) .chat-sidebar.left,
-    body:has(.sidebar-drawer-input.right:checked) .chat-sidebar.right {
+    body:has(.sidebar-drawer__input[data-side="left"]:checked) .chat-sidebar[data-side="left"],
+    body:has(.sidebar-drawer__input[data-side="right"]:checked) .chat-sidebar[data-side="right"] {
         visibility: visible;
-        translate: 0;
         transition:
             translate $transition-slow $ease-in-out,
             visibility 0s;
+        translate: 0;
 
         @media (prefers-reduced-motion: reduce) {
             transition: none;
         }
     }
 
-    body:has(.sidebar-drawer-input.left:checked, .sidebar-drawer-input.right:checked) .sidebar-drawer-backdrop {
+    body:has(.sidebar-drawer__input[data-side="left"]:checked, .sidebar-drawer__input[data-side="right"]:checked) .sidebar-drawer__backdrop {
         display: block;
     }
 
-    body:has(.sidebar-drawer-input.left:checked) .sidebar-drawer-toggle.left,
-    body:has(.sidebar-drawer-input.right:checked) .sidebar-drawer-toggle.right {
+    body:has(.sidebar-drawer__input[data-side="left"]:checked) .sidebar-drawer__toggle[data-side="left"],
+    body:has(.sidebar-drawer__input[data-side="right"]:checked) .sidebar-drawer__toggle[data-side="right"] {
         background-color: rgb(from var(--card-text) r g b / 5%);
         border-color: list.nth(map.get($accent-colors, primary), 1);
     }
 
-    .sidebar-drawer-close {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        align-self: end;
+    .sidebar-drawer__close {
         width: 40px;
         height: 40px;
-        flex-shrink: 0;
-        background-color: transparent;
         color: var(--card-text);
+        background-color: transparent;
         border: 1px solid rgb(from var(--card-border) r g b / 60%);
         border-radius: $border-radius-medium;
+        flex-shrink: 0;
+        justify-content: center;
+        align-items: center;
+        align-self: end;
         cursor: pointer;
+        display: flex;
 
         &:hover {
             background-color: rgb(from var(--card-text) r g b / 5%);

@@ -1,67 +1,38 @@
 import config from '@/lib/ai.config';
 
 // OpenAI gpt-image models supported sizes
-export type ImageSize = '1024x1024' | '1024x1536' | '1536x1024' | 'auto';
+export type ImageSize = '1024x1024' | '1024x1536' | '1536x1024';
 
-export interface TierOption {
-    name: string;
-    model: string;
-    selectableInUI?: boolean;
+interface GatewayModel {
+    id: string;
+    type: string;
+    released?: number;
 }
 
-export interface Provider {
-    name: string;
-    tiers: Record<string, TierOption>;
-}
+let latestModels: { fetchedAt: number; ids: Map<string, string> } | undefined;
 
-export type Providers = Record<string, Provider>;
+export async function resolveModel(modelId: string): Promise<string> {
+    if (!latestModels || Date.now() - latestModels.fetchedAt > config.modelList.ttl) {
+        try {
+            const response = await fetch(config.modelList.url, { signal: globalThis.AbortSignal.timeout(3000) });
+            if (!response.ok) throw new Error(`Gateway model list returned ${response.status}`);
 
-const providers: Providers = {
-    openai: {
-        name: 'OpenAI',
-        tiers: {
-            default: { name: 'Default', model: 'gpt-5.1' },
-            mini: { name: 'Mini', model: 'gpt-5-mini' },
-            nano: { name: 'Nano', model: 'gpt-5-nano' },
-            reasoning: { name: 'Reasoning', model: 'o3' },
-            'reasoning-mini': { name: 'Reasoning Mini', model: 'o4-mini' },
-        },
-    },
-    google: {
-        name: 'Google',
-        tiers: {
-            default: { name: 'Default', model: 'gemini-3-pro-preview' },
-            mini: { name: 'Mini', model: 'gemini-2.5-flash' },
-            nano: { name: 'Nano', model: 'gemini-2.5-flash-lite' },
-        },
-    },
-    vercel: {
-        name: 'Vercel',
-        tiers: {
-            default: { name: 'Medium', model: 'v0-1.5-md', selectableInUI: false },
-            large: { name: 'Large', model: 'v0-1.5-lg', selectableInUI: false },
-        },
-    },
-};
+            const newest = new Map<string, GatewayModel>();
+            for (const model of (await response.json()).data) {
+                if (model.type !== 'language') continue;
 
-export function getSelectableProviders(): Providers {
-    const selectable: Providers = {};
-    for (const [key, provider] of Object.entries(providers)) {
-        if (key === 'vercel') continue;
-        selectable[key] = provider;
+                if (!/-\d+(\.\d+)*(?=-|$)/.test(model.id)) continue;
+
+                const alias = model.id.replace(/-\d+(\.\d+)*(?=-|$)/, '').replace(/-preview/g, '').replace(/(\/[^/-]+)-/, '$1/');
+
+                if ((model.released ?? 0) > (newest.get(alias)?.released ?? 0)) newest.set(alias, model);
+            }
+
+            latestModels = { fetchedAt: Date.now(), ids: new Map([...newest].map(([alias, model]) => [alias, model.id])) };
+        } catch (error) {
+            console.warn('⚠️ Could not load the AI Gateway model list, using the stored model as given:', error);
+        }
     }
-    return selectable;
-}
 
-export async function getValidModelAndProvider(
-    providerKey: string | null,
-    tierKey: string | null
-): Promise<{ model: string; provider: string; tier: string }> {
-    return {
-        model: providers[providerKey || config.provider]?.tiers[tierKey || config.tier]?.model ?? config.model,
-        provider: providerKey || config.provider,
-        tier: tierKey || config.tier
-    };
+    return latestModels?.ids.get(modelId) ?? modelId;
 }
-
-export { providers };

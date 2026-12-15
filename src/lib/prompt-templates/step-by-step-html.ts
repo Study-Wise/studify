@@ -1,4 +1,4 @@
-export default `<section class="step-by-step">
+export default `<section class="selectable-questions">
     <div class="step">
         <p class="step-description">…</p>
         <p class="step-question">…</p>

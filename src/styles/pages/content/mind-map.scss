@@ -1,4 +1,5 @@
-@use '../../variables/globals' as *;
+@use '../../variables/tokens' as *;
+@use '../../variables/colors/globals' as *;
 @use 'sass:list';
 @use 'sass:map';
 
@@ -18,10 +19,10 @@
         }
 
         h2 {
-            font-size: 1.5rem;
-            font-weight: 600;
+            margin: 0 0 $spacing-1xs;
             color: var(--body-text);
-            margin: 0 0 0.5rem;
+            font-size: $font-size-2x-large;
+            font-weight: 600;
         }
 
         p {
@@ -29,34 +30,43 @@
             opacity: 1;
         }
 
-        .btn.primary {
-            background-color: $section-title-light;
+        .btn[data-variant="primary"] {
             color: white;
+            background-color: $section-title-light;
             border: none;
-            border-radius: 0.5rem;
+            border-radius: $border-radius-medium;
             font-weight: 500;
             transition: background-color 0.2s;
 
             &:hover {
                 background-color: $section-title-light;
+                box-shadow: none;
                 filter: brightness(1.1);
                 translate: none;
-                box-shadow: none;
             }
         }
     }
 
-    .mind-map-container {
+    &__container {
         flex: 1;
         width: 100%;
         display: flex;
         flex-direction: column;
+    }
 
-        .mind-map-iframe {
-            flex: 1;
-            width: 100%;
-            border: none;
-            background-color: white;
+    &__iframe {
+        flex: 1;
+        width: 100%;
+        background-color: white;
+        border: none;
+    }
+
+    @media print {
+        min-height: 0;
+
+        &__iframe {
+            flex: none;
+            height: 95vh;
         }
     }
 }

@@ -6,18 +6,27 @@ import '@/styles/components/offline-support.scss';
 const isProd = (import.meta.env.NODE_ENV === 'production' || import.meta.env.MODE === 'production') || (import.meta.env.VERCEL_ENV === 'production')
 
 ---
-<div id="offline-indicator" class="offline-indicator" style="display: none;">
-    <span class="material-symbols-outlined" aria-hidden="true">wifi_off</span>
-    <span>You're offline. Some features may be limited.</span>
-</div>
+<div id="pwa-indicators" class="pwa-indicators">
+    <div id="offline-indicator" class="offline-indicator" style="display: none;">
+        <span class="material-symbols-outlined" aria-hidden="true">wifi_off</span>
+        <span>You're offline. Some features may be limited.</span>
+    </div>
 
-<div id="update-available" class="update-indicator" style="display: none;">
-    <span class="material-symbols-outlined" aria-hidden="true">system_update</span>
-    <span>Update available!</span>
-    <button type="button" id="update-button" class="update-button">Update Now</button>
+    <div id="update-available" class="update-indicator" style="display: none;">
+        <span class="material-symbols-outlined" aria-hidden="true">system_update</span>
+        <span>Update available!</span>
+        <button type="button" id="update-button" class="update-indicator__button">Update Now</button>
+    </div>
 </div>
 
 <script is:inline define:vars={{ isProd }}>
+    const pwaIndicators = document.getElementById('pwa-indicators');
+    if (pwaIndicators) {
+        new window.ResizeObserver(([entry]) =>
+            document.body.style.setProperty('--pwa-indicators-height', `${entry.contentRect.height}px`)
+        ).observe(pwaIndicators);
+    }
+
     function updateOnlineStatus() {
         const indicator = document.getElementById('offline-indicator');
         if (indicator) indicator.style.display = window.navigator.onLine ? 'none' : 'flex';
@@ -36,10 +45,9 @@ const isProd = (import.meta.env.NODE_ENV === 'production' || import.meta.env.MOD
                     const registration = await window.navigator.serviceWorker.register('/sw.js');
 
                     registration.addEventListener('updatefound', () => {
-                        const newWorker = registration.installing;
-                        if (newWorker) {
-                            newWorker.addEventListener('statechange', () => {
-                                if (newWorker.state === 'installed' && window.navigator.serviceWorker.controller) {
+                        if (registration.installing) {
+                            registration.installing.addEventListener('statechange', stateChange => {
+                                if (stateChange.target.state === 'installed' && window.navigator.serviceWorker.controller) {
                                     // New version available
                                     const updateIndicator = document.getElementById('update-available');
                                     const updateButton = document.getElementById('update-button');
@@ -48,13 +56,22 @@ const isProd = (import.meta.env.NODE_ENV === 'production' || import.meta.env.MOD
 
                                     if (updateButton) {
                                         updateButton.addEventListener('click', () => {
-                                            newWorker.postMessage({ action: 'skipWaiting' });
+                                            stateChange.target.postMessage({ action: 'skipWaiting' });
                                             window.location.reload();
                                         });
                                     }
                                 }
                             });
                         }
+                    });
+
+                    function checkForUpdate() {
+                        registration.update().catch(error => console.warn('Service worker update check failed:', error));
+                    }
+
+                    window.setInterval(checkForUpdate, 5 * 60 * 1000);
+                    document.addEventListener('visibilitychange', () => {
+                        if (document.visibilityState === 'visible') checkForUpdate();
                     });
 
                     window.navigator.serviceWorker.addEventListener('message', e => {
@@ -67,62 +84,18 @@ const isProd = (import.meta.env.NODE_ENV === 'production' || import.meta.env.MOD
         });
     }
 
-    class OfflineCache {
-        constructor() {
-            this.cacheName = 'studywise-offline-v1';
-        }
+    window.fetch = new Proxy(window.fetch, {
+        async apply(target, thisArg, args) {
+            try {
+                return await Reflect.apply(target, thisArg, args);
+            } catch (error) {
+                if (!window.navigator.onLine) {
+                    console.warn('Network request failed - offline mode');
 
-        async cacheStudyMaterials(data) {
-            if ('caches' in window) {
-                try {
-                    const cache = await window.caches.open(this.cacheName);
-                    const response = new Response(JSON.stringify(data), {
-                        headers: { 'Content-Type': 'application/json' }
-                    });
-                    await cache.put('/offline-study-materials', response);
-                } catch (error) {
-                    console.error('Failed to cache study materials:', error);
+                    throw new Error('Network request failed - you appear to be offline', { cause: error });
                 }
+                throw error;
             }
         }
-
-        async getCachedStudyMaterials() {
-            if ('caches' in window) {
-                try {
-                    const cache = await window.caches.open(this.cacheName);
-                    const response = await cache.match('/offline-study-materials');
-                    if (response) return await response.json();
-                } catch (error) {
-                    console.error('Failed to retrieve cached study materials:', error);
-                }
-            }
-            return null;
-        }
-    }
-
-    window.offlineCache = new OfflineCache();
-
-    const originalFetch = window.fetch;
-    window.fetch = async function(...args) {
-        try {
-            return await originalFetch.apply(this, args);
-        } catch (error) {
-            if (!window.navigator.onLine) {
-                console.warn('Network request failed - offline mode');
-
-                if (args[0] && String(args[0]).includes('/api/message/generate')) {
-                    const cachedData = await window.offlineCache?.getCachedStudyMaterials();
-                    if (cachedData) {
-                        return new Response(JSON.stringify(cachedData), {
-                            status: 200,
-                            headers: { 'Content-Type': 'application/json' }
-                        });
-                    }
-                }
-
-                throw new Error('Network request failed - you appear to be offline', { cause: error });
-            }
-            throw error;
-        }
-    };
+    });
 </script>

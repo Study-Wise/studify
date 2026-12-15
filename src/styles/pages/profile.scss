@@ -1,7 +1,9 @@
+@use '../variables/tokens' as *;
+
 .profile-container {
+    margin: $spacing-1xl auto;
+    padding: 0 $spacing-medium;
     max-width: 1200px;
-    margin: 2rem auto;
-    padding: 0 1rem;
 }
 
 body:has([role="dialog"][aria-modal="true"]) > *:not([role="dialog"]) {

@@ -3,34 +3,26 @@ import path from 'path';
 
 function getImportGroup(source) {
     if (
-        source === 'drizzle-orm'
-        || source.startsWith('drizzle-orm/')
-        || (source.startsWith('.') && /(^|\/)db(\/|$)/.test(source.replaceAll('\\', '/')))
-    ) {
-        return 2;
-    }
+        source === 'drizzle-orm' ||
+        source.startsWith('drizzle-orm/') ||
+        ((source.startsWith('.') || source.startsWith('@/')) && /(^|\/)db(\/|$)/.test(source.replaceAll('\\', '/')))
+    ) return 2;
 
-    if (source === 'astro' || source.startsWith('astro/') || source === '@astrojs' || source.startsWith('@astrojs/')) {
-        return 3;
-    }
+    if (source === 'astro' || source.startsWith('astro/') || source === '@astrojs' || source.startsWith('@astrojs/')) return 3;
 
     const frameworks = ['astro', 'svelte', 'react', 'vue', 'solid', 'preact'];
     const styles = ['css', 'scss', 'sass', 'less', 'styl', 'stylus'];
-    if (frameworks.find(f => source.toLowerCase().endsWith(`.${f}`)) || styles.find(s => source.toLowerCase().endsWith(`.${s}`))) {
-        return 8;
-    }
+    if (frameworks.find(f => source.toLowerCase().endsWith(`.${f}`)) || styles.find(s => source.toLowerCase().endsWith(`.${s}`))) return 8;
 
-    if (!source.startsWith('.')) {
+    if (!source.startsWith('.') && !source.startsWith('@/')) {
         if (path.extname(source.toLowerCase()).slice(1).length === 0 || path.extname(source.toLowerCase()).slice(1) === 'config') return 1;
 
-        if (['js', 'ts'].some(prefix => path.extname(source.toLowerCase()).slice(1).startsWith(prefix) || path.extname(source.toLowerCase()).slice(1).endsWith(prefix))) {
-            return 6;
-        }
+        if (['js', 'ts'].some(prefix => path.extname(source.toLowerCase()).slice(1).startsWith(prefix) || path.extname(source.toLowerCase()).slice(1).endsWith(prefix))) return 6;
 
         return 7;
     }
 
-    if (source.startsWith('../')) return 4;
+    if (source.startsWith('../') || source.startsWith('@/')) return 4;
     if (source.startsWith('./')) return 5;
     return 5;
 }
@@ -54,9 +46,7 @@ function getImportModulePath(source, currentDir) {
         if (dirStat && dirStat.isDirectory()) {
             for (const entry of fs.readdirSync(path.resolve(currentDir, source.split('/').slice(0, -1).join('/')))) {
                 const stat = fs.statSync(path.join(path.resolve(currentDir, source.split('/').slice(0, -1).join('/')), entry), { throwIfNoEntry: false });
-                if (stat && stat.isFile() && path.parse(entry).name === source.split('/')[source.split('/').length - 1]) {
-                    return path.resolve(currentDir, source.split('/').slice(0, -1).join('/'));
-                }
+                if (stat && stat.isFile() && path.parse(entry).name === source.split('/')[source.split('/').length - 1]) return path.resolve(currentDir, source.split('/').slice(0, -1).join('/'));
             }
         }
     } catch {
@@ -95,9 +85,7 @@ function compareImportSources(firstSource, secondSource) {
 
     if (a.up !== b.up) return b.up - a.up;
 
-    for (let i = 0; i < Math.min(a.dirs.length, b.dirs.length); i++) {
-        if (a.dirs[i] !== b.dirs[i]) return a.dirs[i] < b.dirs[i] ? -1 : 1;
-    }
+    for (let i = 0; i < Math.min(a.dirs.length, b.dirs.length); i++) if (a.dirs[i] !== b.dirs[i]) return a.dirs[i] < b.dirs[i] ? -1 : 1;
 
     if (a.dirs.length !== b.dirs.length) return a.dirs.length - b.dirs.length;
 
@@ -119,11 +107,13 @@ export default {
             Program(node) {
                 if (!node.body) return;
 
-                if (node.body.filter(statement =>
-                    statement &&
-                    statement.type === 'ImportDeclaration' &&
-                    !isAstroScriptImport(statement, context.sourceCode, context.filename)
-                ).length === 0) return;
+                if (
+                    node.body.filter(statement =>
+                        statement &&
+                        statement.type === 'ImportDeclaration' &&
+                        !isAstroScriptImport(statement, context.sourceCode, context.filename)
+                    ).length === 0
+                ) return;
 
                 let maxSeenGroup = 0;
                 let previousNode = null;
@@ -138,24 +128,23 @@ export default {
 
                     const group = getImportGroup(importNode.source.value);
 
-                    if (group < maxSeenGroup) {
-                        context.report({
-                            node: importNode,
-                            message: 'Import order must be: external non-astro/drizzle, then drizzle/db, then astro, then lib imports, then remaining ts/tsx/cjs/mjs imports, then remaining non-(ts/js*/astro/scss) files, then astro/scss files.',
-                        });
-                    }
+                    if (group < maxSeenGroup) context.report({
+                        node: importNode,
+                        message: 'Import order other than external non-astro/drizzle, then drizzle/db, then astro, then lib imports, then remaining ts/tsx/cjs/mjs imports, then remaining non-(ts/js*/astro/scss) files, then astro/scss files found.',
+                    });
 
                     if (group > maxSeenGroup) maxSeenGroup = group;
 
-                    if (previousNode && previousGroup !== null && ((previousGroup !== group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) < 2) || (previousGroup === group && (importNode.loc.start.line || 0) - (previousNode.loc.end.line || 0) >= 2))) {
-                        context.report({
-                            node: importNode,
-                            message: previousGroup !== group ? `Add a blank line between import groups. Previous: "${previousNode.source.value}" (group ${previousGroup}), Current: "${importNode.source.value}" (group ${group})` : `Remove blank line between same import group (group ${previousGroup}).`,
-                            fix: fixer => context.sourceCode.text.slice(previousNode.range[1], importNode.range[0]).trim() === ''
-                                ? fixer.replaceTextRange([previousNode.range[1], importNode.range[0]], previousGroup !== group ? '\n\n' : '\n')
-                                : null,
-                        });
-                    }
+                    if (previousNode && (importNode.loc.start.line - previousNode.loc.end.line >= 2) !== (previousGroup !== group)) context.report({
+                        node: importNode,
+                        message: `Blank line spacing between imports found. Previous: "${previousNode.source.value}" (group ${previousGroup}), Current: "${importNode.source.value}" (group ${group})`,
+                        fix: fixer => fixer.replaceTextRange(
+                            [previousNode.range[1], importNode.range[0]],
+                            previousGroup !== group
+                                ? context.sourceCode.text.slice(previousNode.range[1], importNode.range[0]).replace(/\r?\n/, '\n\n')
+                                : context.sourceCode.text.slice(previousNode.range[1], importNode.range[0]).replace(/(\r?\n)([ \t]*\r?\n)+/g, '$1')
+                        ),
+                    });
 
                     previousNode = importNode;
                     previousGroup = group;
@@ -201,12 +190,10 @@ export default {
                                     }
                                 }
 
-                                if (foundOtherImports) {
-                                    context.report({
-                                        node: libImports[i],
-                                        message: `Imports from lib "${libPath}" must be grouped together. Group all "${libPath}" imports consecutively.`,
-                                    });
-                                }
+                                if (foundOtherImports) context.report({
+                                    node: libImports[i],
+                                    message: `Imports from lib "${libPath}" split apart found.`,
+                                });
                             }
                         }
                     }
@@ -242,23 +229,14 @@ export default {
                     let highestImport = run[0];
 
                     for (const importNode of run.slice(1)) {
-                        if (compareImportSources(highestImport.source.value, importNode.source.value) > 0) {
-                            const reportObj = {
-                                node: importNode,
-                                message: `Import "${importNode.source.value}" must come before "${highestImport.source.value}". Sort imports in each group alphabetically, with a folder's own files before its subfolders.`
-                            };
-
-                            if (sortedRun.some((sortedImport, index) => sortedImport !== run[index])) {
-                                reportObj.fix = function(fixer) {
-                                    return fixer.replaceTextRange(
-                                        [run[0].range[0], run[run.length - 1].range[1]],
-                                        sortedRun.map(sortedImport => context.sourceCode.text.slice(sortedImport.range[0], sortedImport.range[1])).join(context.sourceCode.text.slice(run[0].range[1], run[1].range[0]))
-                                    );
-                                };
-                            }
-
-                            context.report(reportObj);
-                        }
+                        if (compareImportSources(highestImport.source.value, importNode.source.value) > 0) context.report({
+                            node: importNode,
+                            message: `Import "${importNode.source.value}" after "${highestImport.source.value}" found.`,
+                            fix: fixer => fixer.replaceTextRange(
+                                [run[0].range[0], run[run.length - 1].range[1]],
+                                sortedRun.map(sortedImport => context.sourceCode.text.slice(sortedImport.range[0], sortedImport.range[1])).join(context.sourceCode.text.slice(run[0].range[1], run[1].range[0]))
+                            )
+                        });
                         else highestImport = importNode;
                     }
                 }

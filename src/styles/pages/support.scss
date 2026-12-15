@@ -4,13 +4,13 @@ main.support-page {
 }
 
 .support-section {
-    position: relative;
     flex: 1;
-    display: flex;
-    flex-direction: column;
+    position: relative;
     width: 100%;
+    flex-direction: column;
+    display: flex;
 
-    .support-embed {
+    &__embed {
         position: absolute;
         inset: 0;
         width: 100%;

@@ -36,7 +36,6 @@ Search existing issues first to avoid duplicates, then [open a new issue](https:
 
 ### TypeScript
 
-- Define all types and interfaces in `src/lib/types.ts` and import them from there.
 - Never use `any`. Use a proper type, or `unknown` with a type guard.
 - Fix the root cause of type errors instead of bypassing them.
 
@@ -78,9 +77,9 @@ The mind map and webpage generators are near copies of each other and are kept i
 
 ## Adding categories and modes
 
-1. Edit `src/lib/modes.ts`.
-2. Add the category to the `categories` object, with its modes.
-3. Give each mode a `show`, `name`, `description` and `icon`.
+1. Edit `src/lib/modes/definitions.ts`.
+2. Add the category to the `modeDefinitions` object, with its modes.
+3. Give each mode a `name`, `description` and `icon`, plus a `character` with a `name`, `personality`, `interests` and `svg`. `show` defaults to `true`.
 4. The mode prompt is generated automatically, and tools default to the global tools.
 
 No new pages or API routes are needed. `src/pages/[category]/[mode]/` is a dynamic route, so every mode is served automatically.
@@ -109,3 +108,16 @@ A content type is a kind of generated study material, such as a study guide, fla
 8. Add the button label for the type to `viewButtonTexts` in `src/scripts/messages.astro`. Without it the button falls back to "View" plus the type name.
 
 No database migration is needed. Generated content is stored in the `content` JSONB column of the threads table.
+
+## Alerting on AI provider credits
+
+Studify already initializes Sentry on the client and server. Terminal AI provider billing failures produce a separate server error event tagged `ai_provider_credits:exhausted`. This covers text, image, and streaming generation, including conversation titles, question paraphrasing, structured study materials, mind maps, webpages, and the tutor's grading, hint, and step-checking tools. The event includes no request, user, prompt, or provider response details. Routine rate limits and other non-billing failures do not produce this alert.
+
+After deploying, configure an Issue Alert in the Studify Sentry project:
+
+1. Choose the deployment's production environment. Trigger when an issue is first seen or regresses; if ongoing reminders are useful, add a frequency condition with those triggers combined using **any**.
+2. Require the event tag `ai_provider_credits` to equal `exhausted`.
+3. Notify the team that manages provider billing. Set the action interval to at least an hour to avoid repeat pages during an outage.
+4. Verify the rule's notification action using Sentry's alert test if available. Verify real tagged events in Sentry without deliberately exhausting production credits.
+
+Run the local SDK and redaction checks with `node --experimental-transform-types --test tests/ai-provider-monitoring.test.mjs` (Node 22.18 or newer). These tests use mock providers and an in-memory Sentry transport; they do not send events to Sentry.

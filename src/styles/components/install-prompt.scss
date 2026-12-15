@@ -1,5 +1,5 @@
-@use '../variables/globals' as *;
 @use '../variables/tokens' as *;
+@use '../variables/colors/globals' as *;
 @use 'sass:list';
 @use 'sass:map';
 
@@ -7,51 +7,51 @@ $color: list.nth(map.get($accent-colors, primary), 1);
 
 .install-prompt {
     position: fixed;
-    inset-inline: $spacing-medium;
-    bottom: $spacing-medium;
-    max-width: 40rem;
+    bottom: $sizing-medium;
+    inset-inline: $sizing-medium;
     margin-inline: auto;
     padding: $spacing-small $spacing-medium;
-    background-color: var(--card-bg);
+    max-width: 40rem;
     color: var(--card-text);
+    background-color: var(--card-bg);
+    box-shadow: 0 0 $effect-large rgb(from var(--body-text) r g b / 25%);
     border: 1px solid var(--card-border);
     border-radius: $border-radius-large;
-    box-shadow: 0 0 $spacing-medium rgb(from var(--body-text) r g b / 25%);
-    display: flex;
     align-items: center;
     gap: $spacing-small;
     z-index: 1000;
+    display: flex;
 
     &[hidden] {
         display: none;
     }
 
-    .install-prompt-icon {
+    &__icon {
         color: $color;
     }
 
-    .install-prompt-text {
+    &__text {
         flex: 1;
         margin: 0;
         font-size: $font-size-small;
     }
 
-    .install-prompt-actions {
+    &__actions {
         display: flex;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
     }
 
-    .install-prompt-btn {
-        padding: $spacing-extra-small $spacing-medium;
+    &__button {
+        padding: $spacing-1xs $spacing-medium;
         border-radius: $border-radius-medium;
         font-size: $font-size-small;
         font-weight: 500;
-        cursor: pointer;
         transition: all $transition-base $ease;
+        cursor: pointer;
 
-        &.primary {
-            background-color: $color;
+        &[data-variant="primary"] {
             color: white;
+            background-color: $color;
             border: none;
 
             &:hover {
@@ -59,9 +59,9 @@ $color: list.nth(map.get($accent-colors, primary), 1);
             }
         }
 
-        &.secondary {
-            background-color: var(--body-bg);
+        &[data-variant="secondary"] {
             color: var(--card-text);
+            background-color: var(--body-bg);
             border: 1px solid var(--card-border);
 
             &:hover {
@@ -73,7 +73,7 @@ $color: list.nth(map.get($accent-colors, primary), 1);
     @media (width <= $breakpoint-small) {
         flex-wrap: wrap;
 
-        .install-prompt-actions {
+        &__actions {
             width: 100%;
             justify-content: flex-end;
         }

@@ -1,24 +1,28 @@
 <script>
+    import runtimeCaching from '@/lib/cache.config';
     import { authClient } from '@/lib/auth/client';
 
-    const USER_CACHES = ['study-materials-cache', 'images-cache', 'studywise-offline-v1'];
-    const USER_STORAGE_KEYS = ['threadId', 'settings', 'model'];
+    const USER_STORAGE_KEY_PREFIXES = ['settings', 'twk_'];
 
     for (const signoutBtn of document.querySelectorAll<HTMLButtonElement>('#signout-btn, #signout-confirm-btn')) {
         signoutBtn.addEventListener('click', async () => {
             try {
                 try {
-                    for (const key of USER_STORAGE_KEYS) localStorage.removeItem(key);
+                    window.Tawk_API?.logout?.(error => {
+                        if (error) console.error('Tawk.to logout failed:', error);
+                    });
+                } catch (error) {
+                    console.error('Tawk.to logout failed:', error);
+                }
+
+                try {
+                    for (const key of Object.keys(localStorage)) if (USER_STORAGE_KEY_PREFIXES.some(prefix => key.startsWith(prefix))) localStorage.removeItem(key);
                 } catch {
                     // localStorage is unavailable, so there is nothing stored to remove
                 }
 
                 try {
-                    if ('caches' in window) {
-                        for (const result of await Promise.allSettled(USER_CACHES.map(name => window.caches.delete(name)))) {
-                            if (result.status === 'rejected') console.error('Failed to delete cache:', result.reason);
-                        }
-                    }
+                    if ('caches' in window) for (const result of await Promise.allSettled(runtimeCaching.map(cacheConfig => window.caches.delete(cacheConfig.options.cacheName)))) if (result.status === 'rejected') console.error('Failed to delete cache:', result.reason);
                 } catch (error) {
                     console.error('Cache Storage is unavailable:', error);
                 }
@@ -28,7 +32,7 @@
                 window.location.href = '/';
             } catch (error) {
                 console.error('Sign out error:', error);
-                if (signoutBtn.id === 'signout-confirm-btn') alert('Sign out failed. Please try again.');
+                if (signoutBtn.id === 'signout-confirm-btn') window.showError('Sign out failed. Please try again.');
             }
         });
     }

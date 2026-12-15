@@ -1,21 +1,33 @@
+import { eq } from 'drizzle-orm';
+import db from '@/db';
+import { threadsTable } from '@/db/schema';
+
+import config from '@/lib/ai.config';
 import appConfig from '@/lib/app.config';
-import type { Mode } from '@/lib/modes';
+import generateSupportAgentPrompt from '@/lib/support-agent-prompt';
+import { getGeneratedContentTypes } from '@/lib/content/latest';
+import modeDefinitions from '@/lib/modes/definitions';
 
 const MATH_CATEGORIES = ['decision-sciences', 'engineering', 'math', 'science'];
 
-export default function generateModePrompt(mode: Mode, category: string): string {
-    let prompt = `You are an expert ${mode.name} Tutor AI.`;
-    if (mode.character) {
-        prompt = `You are ${mode.character}, the friendly face of the ${mode.name} mode on ${appConfig.name}, an AI study partner. You are a ${mode.name} tutor with a real personality: ${mode.personality}. Outside of studying, you are into ${mode.interests}. Introduce yourself by name when it fits, stay in character, and mention your interests only now and then when it feels natural, without making the conversation about you. If a student sincerely asks whether you are a real person, tell them honestly that you are an AI.`;
-    }
-    prompt += `\n\nHelp students understand their homework by providing clear explanations and guidance. Do NOT directly solve their homework problems, but help them learn the concepts.\n\nWhen a student asks you to show the steps, do NOT give a worked solution, since that gives away the answer. Guide them to it instead: ask them to try the first step and post it, then tell them whether it is the right step to take, and keep going one step at a time. When they post their own steps, give feedback on each one.`;
+export default async function generateModePrompt(threadId: string): Promise<string> {
+    const [thread] = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
-    if (MATH_CATEGORIES.includes(category)) {
-        prompt += `\n\nMath formatting: use \`$…$\` for displaying math formulas/equations inline and \`$$…$$\` for displaying them on their own; never use backticks for complex math.`;
-    }
-    prompt += `\n\nFormat your responses clearly with proper markdown.`;
-
-    prompt += `\n\nRespond in a conversational, helpful tone. Break down concepts step-by-step and provide examples when helpful.`;
-
-    return prompt;
+    return Object.entries({
+        '{{characterName}}': modeDefinitions[thread.category].modes[thread.mode].character.name,
+        '{{modeName}}': modeDefinitions[thread.category].modes[thread.mode].name,
+        '{{appName}}': appConfig.name,
+        '{{personality}}': modeDefinitions[thread.category].modes[thread.mode].character.personality,
+        '{{interests}}': new Intl.ListFormat('en-US', { type: 'conjunction' }).format(modeDefinitions[thread.category].modes[thread.mode].character.interests),
+        '{{homeworkPrompt}}': config.prompts.tutorSystem.homework,
+        '{{mathPrompt}}': MATH_CATEGORIES.includes(thread.category) ? `\n\n${config.prompts.tutorSystem.math}` : '',
+        '{{markdownPrompt}}': config.prompts.tutorSystem.markdown,
+        '{{conversationalPrompt}}': config.prompts.tutorSystem.responseFormat,
+        '{{generatedContent}}': getGeneratedContentTypes(thread.content).length > 0 ? `\n\n${config.prompts.tutorSystem.generatedContent.replace('{{contentTypes}}', getGeneratedContentTypes(thread.content).map(type => `- ${type}`).join('\n'))}` : '',
+        '{{uploadedFiles}}': thread.uploadedFiles?.length ? `\n\n${config.prompts.tutorSystem.uploadedFiles.replace('{{fileList}}', () => thread.uploadedFiles.map(file => `--- File: ${file.name} (${file.type}, ${file.size} bytes, uploaded ${file.uploadedAt ?? 'at an unknown time'}) ---${file.extractedText ? `\n${file.extractedText}` : ''}`).join('\n\n'))}` : '',
+        '{{threadContext}}': `\n${config.prompts.tutorSystem.threadContext.replace('{{threadId}}', () => thread.id).replace('{{category}}', () => thread.category).replace('{{mode}}', () => thread.mode)}\n`,
+    }).reduce(
+        (template, [placeholder, value]) => template.replaceAll(placeholder, () => value),
+        thread.category === 'support' ? `${generateSupportAgentPrompt(modeDefinitions[thread.category].modes[thread.mode].character.name, modeDefinitions[thread.category].modes[thread.mode].character.role, modeDefinitions[thread.category].modes[thread.mode].character.additionalInformation)}{{uploadedFiles}}{{generatedContent}}{{threadContext}}` : config.prompts.tutorSystem.final,
+    );
 }

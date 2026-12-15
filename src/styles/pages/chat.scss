@@ -1,5 +1,5 @@
-@use '../variables/globals' as *;
 @use '../variables/tokens' as *;
+@use '../variables/colors/globals' as *;
 @use '../variables/colors/statuses' as *;
 @use '../variables/colors/accent/colors' as colors;
 @use 'sass:color';
@@ -7,90 +7,25 @@
 @use 'sass:map';
 @use 'sass:math';
 
-.unauthorized-message {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100%;
-    padding: $spacing-extra-large;
-
-    .message.assistant {
-        max-width: 500px;
-        width: 100%;
-
-        .message-content {
-            $brdr: 15px;
-
-            @include colors.accent-gradient($angle: $gradient-angle);
-
-            border-radius: $brdr;
-            padding: $spacing-extra-large;
-            text-align: center;
-            box-shadow: 0 0 30px var(--card-shadow);
-            border: 1px solid var(--card-border);
-            isolation: isolate;
-            position: relative;
-
-            &::before {
-                $space: 10px;
-
-                content: '';
-                position: absolute;
-                inset: $space;
-                background-color: var(--card-bg);
-                opacity: 1;
-                z-index: -1;
-                border-radius: #{$brdr - $space};
-            }
-
-            .unauthorized-content {
-                h3 {
-                    color: var(--section-title);
-                    margin-block-end: $spacing-medium;
-                    font-size: $font-size-2x-large;
-                }
-
-                p {
-                    color: var(--body-text);
-                    margin-block-end: $spacing-large;
-                    line-height: $line-height-relaxed;
-                }
-
-                .btn.primary {
-                    display: inline-block;
-                    background-color: var(--card-bg);
-                    color: var(--body-text);
-                    padding: $spacing-small $spacing-large;
-                    border-radius: $border-radius-medium;
-                    text-decoration: none;
-                    border: 1px solid var(--card-border);
-                    transition: $transition-all;
-
-                    &:hover {
-                        background-color: hsl(from var(--card-bg) h s calc(l - 5%));
-                        translate: 0 -2px;
-                        box-shadow: 0 0 15px var(--card-shadow);
-                    }
-                }
-            }
-        }
-    }
-}
-
-.chat-empty-state {
-    display: flex;
+.empty-state {
+    box-sizing: border-box;
+    margin: auto;
+    padding: $spacing-large;
+    width: 100%;
+    max-width: 640px;
     flex-direction: column;
     align-items: center;
     gap: $spacing-medium;
-    margin: auto;
-    max-width: 640px;
-    width: 100%;
     text-align: center;
-    padding: $spacing-large;
-    box-sizing: border-box;
+    display: flex;
 
-    .empty-state-icon {
-        font-size: $font-size-5x-large;
+    .character-image-wrapper {
+        width: 96px;
+        aspect-ratio: 1;
+    }
+
+    &__name {
+        font-size: $font-size-1x-large;
         line-height: 1;
     }
 
@@ -106,29 +41,33 @@
         line-height: $line-height-relaxed;
     }
 
-    .example-prompts {
+    &__prompts {
         display: flex;
         flex-wrap: wrap;
         justify-content: center;
         gap: $spacing-small;
+    }
 
-        .example-prompt {
-            padding: $spacing-small $spacing-medium;
-            background-color: var(--card-bg);
-            color: var(--body-text);
-            border: 1px solid var(--card-border);
-            border-radius: $border-radius-medium;
-            cursor: pointer;
-            font-size: $font-size-small;
-            transition: border-color $transition-base $ease-out,
-                        color $transition-base $ease-out;
+    &__prompt {
+        padding: $spacing-small $spacing-medium;
+        color: var(--body-text);
+        background-color: var(--card-bg);
+        border: 1px solid var(--card-border);
+        border-radius: $border-radius-medium;
+        font-size: $font-size-small;
+        transition: border-color $transition-base $ease-out,
+                    color $transition-base $ease-out;
+        cursor: pointer;
 
-            &:hover,
-            &:focus-visible {
-                border-color: list.nth(map.get($accent-colors, primary), 1);
-                color: list.nth(map.get($accent-colors, primary), 1);
-            }
+        &:hover, &:focus-visible {
+            color: list.nth(map.get($accent-colors, primary), 1);
+            border-color: list.nth(map.get($accent-colors, primary), 1);
         }
+    }
+
+    &:not(:only-child) {
+        margin: 0 auto;
+        padding: $spacing-medium 0;
     }
 }
 
@@ -136,186 +75,25 @@ body:has(.chat-page) {
     height: 100dvh;
 }
 
-.chat-header {
-    inset-block-start: 0;
-}
-
 footer, .chat-toolbar {
     inset-block-end: 0;
 }
 
 .chat-page {
-    height: 100dvh;
-    display: flex;
+    flex: 1;
+    position: relative;
+    min-height: 0;
     flex-direction: column;
-    position: relative;
-}
-
-.chat-header {
-    position: relative;
-    z-index: $z-index-sticky;
-    box-sizing: border-box;
-    flex-wrap: wrap;
-    padding: $spacing-medium + 0.25rem $spacing-large;
-    border-block-end: 1px solid rgb(from var(--section-title) r g b / 10%);
-
-    @include colors.accent-gradient($angle: $gradient-angle);
-
-    --bd: blur(10px);
-
-    -webkit-backdrop-filter: var(--bd);
-    backdrop-filter: var(--bd);
-    box-shadow: 0 0 20px rgb(from var(--card-shadow) r g b / 10%);
-
-    .chat-title-container {
-        display: flex;
-        align-items: center;
-        gap: $spacing-medium;
-        min-width: 0;
-    }
-
-    h2 {
-        background-color: rgba(from $card-bg-light r g b / 95%);
-        color: $section-title-light;
-        width: fit-content;
-        padding: $spacing-small + 0.25rem $spacing-large;
-        border-radius: $border-radius-large;
-        box-shadow:
-            0 8px 24px rgb(from var(--card-shadow) r g b / 12%),
-            0 2px 8px rgb(from var(--card-shadow) r g b / 8%);
-        border: 1px solid rgb(from var(--card-border) r g b / 60%);
-        margin: 0;
-        display: flex;
-        align-items: center;
-        gap: $spacing-extra-small;
-        font-size: $font-size-large;
-        font-weight: $font-weight-semibold;
-        letter-spacing: -0.01em;
-        transition: all $transition-base $ease-in-out;
-        max-width: 100%;
-        min-width: 0;
-
-        &:hover {
-            box-shadow:
-                0 12px 32px rgb(from var(--card-shadow) r g b / 15%),
-                0 4px 12px rgb(from var(--card-shadow) r g b / 10%);
-            translate: 0 -1px;
-        }
-
-        .material-symbols-outlined {
-            font-size: $font-size-1x-large;
-            flex-shrink: 0;
-        }
-    }
-
-    .subject-breadcrumb {
-        flex-shrink: 0;
-
-        ol {
-            list-style: none;
-            margin: 0;
-            padding: $spacing-extra-small $spacing-medium;
-            display: flex;
-            align-items: center;
-            gap: $spacing-extra-small;
-            background-color: rgba(from $card-bg-light r g b / 95%);
-            color: $section-title-light;
-            border: 1px solid rgb(from var(--card-border) r g b / 60%);
-            border-radius: 999px;
-            font-size: $font-size-small;
-            font-weight: $font-weight-medium;
-            white-space: nowrap;
-            box-shadow:
-                0 4px 12px rgb(from var(--card-shadow) r g b / 8%),
-                0 2px 6px rgb(from var(--card-shadow) r g b / 5%);
-        }
-
-        li {
-            display: flex;
-            align-items: center;
-            gap: $spacing-extra-small;
-
-            &:not(:last-child)::after {
-                content: '›';
-                opacity: 0.6;
-            }
-        }
-
-        a {
-            color: inherit;
-
-            &:not(:hover, :focus-visible) {
-                text-decoration: none;
-            }
-        }
-
-        @media (width <= $breakpoint-medium) {
-            display: none;
-        }
-    }
-
-    .share-button {
-        padding: $spacing-extra-small + 0.25rem $spacing-medium;
-        background-color: rgba(from $card-bg-light r g b / 95%);
-        color: $section-title-light;
-        border: 1px solid rgb(from var(--card-border) r g b / 60%);
-        border-radius: $spacing-extra-small + 0.25rem;
-        display: flex;
-        align-items: center;
-        gap: $spacing-extra-small;
-        font-size: $font-size-small;
-        font-weight: $font-weight-medium;
-        box-shadow:
-            0 4px 12px rgb(from var(--card-shadow) r g b / 8%),
-            0 2px 6px rgb(from var(--card-shadow) r g b / 5%);
-        cursor: pointer;
-        transition: all $transition-base $ease-in-out;
-
-        &:hover {
-            background-color: rgba(from $card-bg-light r g b / 100%);
-            translate: 0 -2px;
-            box-shadow:
-                0 8px 20px rgb(from var(--card-shadow) r g b / 12%),
-                0 4px 8px rgb(from var(--card-shadow) r g b / 8%);
-        }
-
-        &:active {
-            translate: 0 0;
-            box-shadow:
-                0 4px 12px rgb(from var(--card-shadow) r g b / 8%),
-                0 2px 6px rgb(from var(--card-shadow) r g b / 5%);
-        }
-
-        &.active {
-            background: linear-gradient(120deg, color.adjust(list.nth(map.get($accent-colors, primary), 1), $lightness: 10%), color.adjust(list.nth(map.get($accent-colors, primary), 2), $lightness: 10%));
-            color: $header-text;
-            border-color: transparent;
-            box-shadow:
-                0 6px 16px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 30%),
-                0 2px 8px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 20%);
-        }
-
-        .material-symbols-outlined {
-            font-size: $font-size-large;
-        }
-
-        .share-text {
-            font-weight: $font-weight-medium;
-        }
-    }
-
-    .header-text-container {
-        color: $section-title-light;
-    }
+    display: flex;
 }
 
 .chat-container {
     flex: 1;
-    display: grid;
-    grid-template-columns: auto 1fr auto;
-    max-height: 100%;
-    overflow: hidden;
     position: relative;
+    max-height: 100%;
+    grid-template-columns: auto 1fr auto;
+    overflow: hidden;
+    display: grid;
 
     @media (width <= $breakpoint-huge) {
         grid-template-columns: auto 1fr;
@@ -325,7 +103,7 @@ footer, .chat-toolbar {
         }
     }
 
-    @media (width <= $breakpoint-extra-large) {
+    @media (width <= $breakpoint-1xl) {
         grid-template-columns: 1fr;
 
         .chat-section {
@@ -335,27 +113,28 @@ footer, .chat-toolbar {
 }
 
 .chat-section {
-    display: grid;
-    grid-template-rows: 1fr auto;
     min-height: 0;
+    grid-template-rows: 1fr auto;
+    display: grid;
 
     @media (width <= $breakpoint-medium) {
-        padding: $spacing-large + 0.25rem;
+        padding: $spacing-large + $spacing-tiny;
     }
 }
 
 .chat-messages {
-    overflow-y: auto;
-    min-height: 0;
-    box-sizing: border-box;
-    padding: $spacing-extra-large;
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-medium + 0.25rem;
     position: relative;
+    box-sizing: border-box;
+    padding: $spacing-1xl;
+    min-height: 0;
     background-image:
         radial-gradient(circle at 20% 50%, rgb(from var(--section-title) r g b / 1.5%) 0%, transparent 50%),
         radial-gradient(circle at 80% 80%, rgb(from var(--section-title) r g b / 1.5%) 0%, transparent 50%);
+    flex-direction: column;
+    gap: $spacing-medium;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    display: flex;
 
     @supports (scrollbar-gutter: stable) {
         scrollbar-gutter: stable;
@@ -366,15 +145,15 @@ footer, .chat-toolbar {
     }
 
     &::-webkit-scrollbar-track {
+        margin: $spacing-1xs 0;
         background-color: transparent;
-        margin: $spacing-extra-small 0;
     }
 
     &::-webkit-scrollbar-thumb {
         background-color: rgb(from var(--section-title) r g b / 15%);
-        border-radius: 9999px;
-        border: 2px solid transparent;
         background-clip: padding-box;
+        border: 2px solid transparent;
+        border-radius: 9999px;
         transition: background-color $transition-fast $ease;
 
         &:hover {
@@ -382,219 +161,289 @@ footer, .chat-toolbar {
             background-clip: padding-box;
         }
     }
+}
 
-    .message {
-        $message-space: $spacing-medium + 0.25rem;
+.message {
+    position: relative;
+    width: fit-content;
+    max-width: min(calc(600px + 4 * $sizing-medium), 100%);
+    border-radius: $border-radius-1xl;
+    flex-direction: column;
+    gap: $spacing-1xs;
+    animation: --slide-in-from-left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    display: flex;
 
-        display: flex;
-        flex-direction: column;
-        gap: math.div($message-space, 2);
-        width: fit-content;
-        border-radius: $message-space;
-        max-width: min(calc(600px + 4 * $message-space), 100%);
+    &__content {
         position: relative;
-        animation: --slide-in-from-left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+        box-sizing: border-box;
+        padding: $spacing-medium $spacing-large;
+        background-color: var(--message-bg);
+        box-shadow:
+            0 1px 3px rgb(from var(--card-shadow) r g b / 8%),
+            0 4px 12px rgb(from var(--card-shadow) r g b / 6%),
+            inset 0 1px 0 rgb(from #{$header-text} r g b / 2%);
+        border: 1px solid rgb(from var(--card-border) r g b / 30%);
+        border-radius: inherit;
+        overflow: hidden;
 
-        &-content {
-            box-sizing: border-box;
-            padding: $message-space $spacing-large;
-            background-color: var(--message-bg);
-            border-radius: inherit;
-            border: 1px solid rgb(from var(--card-border) r g b / 30%);
-            position: relative;
-            overflow: hidden;
-            box-shadow:
-                0 1px 3px rgb(from var(--card-shadow) r g b / 8%),
-                0 4px 12px rgb(from var(--card-shadow) r g b / 6%),
-                inset 0 1px 0 rgb(from #{$header-text} r g b / 2%);
-
-            &::before {
-                content: '';
-                position: absolute;
-                inset: 0;
-                background: linear-gradient(135deg, rgb(from #{$header-text} r g b / 2%) 0%, transparent 50%);
-                pointer-events: none;
-                opacity: 0;
-                transition: opacity $transition-base $ease;
-            }
-
-            &:hover::before {
-                opacity: 1;
-            }
-
-            mjx-container {
-                width: fit-content;
-            }
-
-            pre,
-            code {
-                background-color: rgb(from var(--card-text) r g b / 8%);
-                padding: $spacing-tiny $spacing-extra-small;
-                border-radius: $border-radius-extra-small;
-                font-family: Consolas, Monaco, 'Courier New', monospace;
-                font-size: 0.9em;
-            }
-
-            pre {
-                padding: $spacing-small;
-                margin: $spacing-extra-small 0;
-                overflow-x: auto;
-                border-inline-start: 3px solid rgb(from var(--section-title) r g b / 30%);
-
-                code {
-                    background-color: transparent;
-                    padding: 0;
-                }
-            }
-
-            a {
-                color: list.nth(map.get($accent-colors, primary), 1);
-                text-decoration: underline;
-                transition: opacity $transition-base $ease-out;
-
-                &:hover {
-                    opacity: $opacity-hover;
-                }
-            }
-        }
-
-        &.highlighted .message-content {
-            outline: 2px solid list.nth(map.get($accent-colors, primary), 1);
-            outline-offset: 2px;
-        }
-
-        .stream-staging {
+        &::before {
+            content: '';
             position: absolute;
-            inset-block-start: 0;
-            inset-inline: 0;
-            visibility: hidden;
+            inset: 0;
+            background: linear-gradient(135deg, rgb(from #{$header-text} r g b / 2%) 0%, transparent 50%);
+            opacity: 0;
+            transition: opacity $transition-base $ease;
             pointer-events: none;
         }
 
-        &-timestamp {
-            align-self: end;
-            padding: 0 math.div($message-space, 2);
-            opacity: $opacity-subtle;
-            font-size: $font-size-1x-small;
+        &:hover::before {
+            opacity: 1;
+        }
+
+        mjx-container {
+            width: fit-content;
+        }
+
+        pre, code {
+            padding: $spacing-tiny $spacing-1xs;
+            background-color: rgb(from var(--card-text) r g b / 8%);
+            border-radius: $border-radius-1xs;
+            font-family: Consolas, Monaco, 'Courier New', monospace;
+            font-size: 0.9em;
+        }
+
+        pre {
+            margin: $spacing-1xs 0;
+            padding: $spacing-small;
+            border-inline-start: 3px solid rgb(from var(--section-title) r g b / 30%);
+            overflow-x: auto;
+
+            code {
+                padding: 0;
+                background-color: transparent;
+            }
+        }
+
+        a {
+            color: list.nth(map.get($accent-colors, primary), 1);
+            text-decoration: underline;
             transition: opacity $transition-base $ease-out;
 
             &:hover {
-                opacity: 1;
+                opacity: $opacity-hover;
             }
         }
 
-        &.user {
-            align-self: end;
-            animation: --slide-in-from-right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-
-            .message-content {
-                background: linear-gradient(135deg,
-                    color.adjust(list.nth(map.get($accent-colors, primary), 1), $lightness: 10%),
-                    color.adjust(list.nth(map.get($accent-colors, primary), 2), $lightness: 10%));
-                color: $header-text;
-                border-color: rgb(from #{$header-text} r g b / 15%);
-                box-shadow:
-                    0 2px 8px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 25%),
-                    0 8px 24px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 15%),
-                    inset 0 1px 0 rgb(from #{$header-text} r g b / 15%);
-
-                &::before {
-                    background: linear-gradient(135deg,
-                        rgb(from #{$header-text} r g b / 15%) 0%,
-                        transparent 40%);
-                }
-
-                &:hover {
-                    box-shadow:
-                        0 4px 12px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 30%),
-                        0 12px 32px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 20%),
-                        inset 0 1px 0 rgb(from #{$header-text} r g b / 15%);
-                }
-            }
-        }
-
-        @media (width <= $breakpoint-medium) {
-            max-width: 100%;
+        img {
+            max-width: 50%;
+            border-radius: $border-radius-1xs;
         }
     }
 
-    .tool-call-log {
-        display: flex;
-        flex-direction: column;
-        gap: $spacing-tiny;
-        max-width: min(calc(600px + 4 * ($spacing-medium + 0.25rem)), 100%);
+    &[data-highlighted] &__content {
+        outline: 2px solid list.nth(map.get($accent-colors, primary), 1);
+        outline-offset: 2px;
+    }
 
-        .tool-call-entry {
-            display: flex;
-            align-items: center;
-            gap: $spacing-extra-small;
-            padding: $spacing-tiny $spacing-small;
-            border-radius: $border-radius-extra-small;
-            background-color: rgb(from var(--card-border) r g b / 20%);
-            border: 1px solid rgb(from var(--card-border) r g b / 40%);
-            font-size: $font-size-1x-small;
-            color: rgb(from var(--body-text) r g b / 70%);
-            width: fit-content;
+    &__staging {
+        position: absolute;
+        inset-block-start: 0;
+        inset-inline: 0;
+        visibility: hidden;
+        pointer-events: none;
+    }
 
-            .material-symbols-outlined {
-                font-size: 0.9rem;
+    &__timestamp {
+        padding: 0 $spacing-1xs;
+        align-self: end;
+        font-size: $font-size-1x-small;
+        opacity: $opacity-subtle;
+        transition: opacity $transition-base $ease-out;
 
-                &[data-state="success"] {
-                    color: $color-success;
-                }
-
-                &[data-state="error"] {
-                    color: $color-error;
-                }
-            }
-
-            .tool-name {
-                font-weight: 500;
-            }
+        &:hover {
+            opacity: 1;
         }
     }
 
-    .message-content.mathjax-pending {
+    &[data-role="user"] {
+        align-self: end;
+        animation: --slide-in-from-right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    &[data-role="user"] &__content {
+        color: $header-text;
+        background: linear-gradient(135deg,
+            color.adjust(list.nth(map.get($accent-colors, primary), 1), $lightness: 10%),
+            color.adjust(list.nth(map.get($accent-colors, primary), 2), $lightness: 10%));
+        box-shadow:
+            0 2px 8px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 25%),
+            0 8px 24px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 15%),
+            inset 0 1px 0 rgb(from #{$header-text} r g b / 15%);
+        border-color: rgb(from #{$header-text} r g b / 15%);
+
+        &::before {
+            background: linear-gradient(135deg,
+                rgb(from #{$header-text} r g b / 15%) 0%,
+                transparent 40%);
+        }
+
+        &:hover {
+            box-shadow:
+                0 4px 12px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 30%),
+                0 12px 32px rgba(from list.nth(map.get($accent-colors, primary), 1) r g b / 20%),
+                inset 0 1px 0 rgb(from #{$header-text} r g b / 15%);
+        }
+    }
+
+    @media (width <= $breakpoint-medium) {
+        max-width: 100%;
+    }
+
+    &__content[data-mathjax-pending] {
         visibility: hidden;
     }
 
-    .message.typing {
-        .message-content {
-            display: flex;
-            align-items: center;
-            gap: $spacing-extra-small;
-            padding: $spacing-medium $spacing-large;
-        }
+    &[data-state="typing"] &__content {
+        padding: $spacing-medium $spacing-large;
+        align-items: center;
+        gap: $spacing-1xs;
+        display: flex;
+    }
 
-        .typing-dots {
-            display: flex;
-            gap: $spacing-tiny;
+    &__typing-dots {
+        display: flex;
+        gap: $spacing-tiny;
 
-            span {
-                width: 8px;
-                height: 8px;
-                background-color: var(--card-text);
-                border-radius: 50%;
-                opacity: 0.4;
-                animation: --typing-dot 1.4s infinite;
+        span {
+            width: 8px;
+            height: 8px;
+            background-color: var(--card-text);
+            border-radius: 50%;
+            opacity: 0.4;
+            animation: --typing-dot 1.4s infinite;
 
-                &:nth-child(2) {
-                    animation-delay: 0.2s;
-                }
+            &:nth-child(2) {
+                animation-delay: 0.2s;
+            }
 
-                &:nth-child(3) {
-                    animation-delay: 0.4s;
-                }
+            &:nth-child(3) {
+                animation-delay: 0.4s;
+            }
 
-                @media (prefers-reduced-motion: reduce) {
-                    animation: none;
-                }
+            @media (prefers-reduced-motion: reduce) {
+                animation: none;
             }
         }
+    }
 
-        .typing-label {
-            font-size: $font-size-small;
-            color: rgb(from var(--body-text) r g b / 70%);
+    &__typing-label {
+        color: rgb(from var(--body-text) r g b / 70%);
+        font-size: $font-size-small;
+    }
+}
+
+.tool-call-log {
+    max-width: min(calc(600px + 4 * $sizing-medium), 100%);
+    flex-direction: column;
+    gap: $spacing-tiny;
+    display: flex;
+
+    &__entry {
+        padding: $spacing-tiny $spacing-small;
+        width: fit-content;
+        color: rgb(from var(--body-text) r g b / 70%);
+        background-color: rgb(from var(--card-border) r g b / 20%);
+        border: 1px solid rgb(from var(--card-border) r g b / 40%);
+        border-radius: $border-radius-1xs;
+        align-items: center;
+        gap: $spacing-1xs;
+        font-size: $font-size-1x-small;
+        display: flex;
+
+        .material-symbols-outlined {
+            font-size: 0.9rem;
+
+            &[data-state="success"] {
+                color: $color-success;
+            }
+
+            &[data-state="error"] {
+                color: $color-error;
+            }
+        }
+    }
+
+    &__name {
+        font-weight: 500;
+    }
+}
+
+.unauthorized-message {
+    padding: $spacing-1xl;
+    height: 100%;
+    justify-content: center;
+    align-items: center;
+    display: flex;
+
+    &__message {
+        width: 100%;
+        max-width: 500px;
+    }
+
+    &__content {
+        $brdr: 15px;
+
+        position: relative;
+        padding: $spacing-1xl;
+        box-shadow: 0 0 30px var(--card-shadow);
+        border: 1px solid var(--card-border);
+        border-radius: $brdr;
+        isolation: isolate;
+        text-align: center;
+
+        @include colors.accent-gradient($angle: $gradient-angle);
+
+        &::before {
+            $space: 10px;
+
+            content: '';
+            position: absolute;
+            inset: $space;
+            background-color: var(--card-bg);
+            border-radius: #{$brdr - $space};
+            opacity: 1;
+            z-index: -1;
+        }
+    }
+
+    &__body {
+        h3 {
+            margin-block-end: $spacing-medium;
+            color: var(--section-title);
+            font-size: $font-size-2x-large;
+        }
+
+        p {
+            margin-block-end: $spacing-large;
+            color: var(--body-text);
+            line-height: $line-height-relaxed;
+        }
+
+        .btn[data-variant="primary"] {
+            padding: $spacing-small $spacing-large;
+            color: var(--body-text);
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: $border-radius-medium;
+            text-decoration: none;
+            transition: $transition-all;
+            display: inline-block;
+
+            &:hover {
+                background-color: hsl(from var(--card-bg) h s calc(l - 5%));
+                box-shadow: 0 0 15px var(--card-shadow);
+                translate: 0 -2px;
+            }
         }
     }
 }

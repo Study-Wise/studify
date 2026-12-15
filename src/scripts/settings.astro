@@ -18,20 +18,15 @@ const { providers, defaultProvider, defaultTier } = Astro.props;
         const userSettings = getSettings();
 
         document.querySelectorAll('.provider-button').forEach(btn => {
-            const providerKey = btn.dataset.provider;
-            if (providerKey === (userSettings.provider || defaultProvider)) btn.classList.add('active');
+            if (btn.dataset.provider === (userSettings['provider'] || defaultProvider)) btn.classList.add('active');
             else btn.classList.remove('active');
         });
 
-        document.querySelectorAll('.tier-group').forEach(group => {
-            group.style.display = 'none';
-        });
-        const currentTierGroup = document.getElementById(`tiers-${userSettings.provider || defaultProvider}`);
-        if (currentTierGroup) currentTierGroup.style.display = 'flex';
+        document.querySelectorAll('.tier-group').forEach(group => group.style.display = 'none');
+        document.getElementById(`tiers-${userSettings['provider'] || defaultProvider}`)?.style.setProperty('display', 'flex');
 
         document.querySelectorAll('.tier-button').forEach(btn => {
-            const tierKey = btn.dataset.tier;
-            if (tierKey === (userSettings.tier || defaultTier)) btn.classList.add('active');
+            if (btn.dataset.tier === (userSettings['tier'] || defaultTier)) btn.classList.add('active');
             else btn.classList.remove('active');
         });
     }
@@ -44,9 +39,7 @@ const { providers, defaultProvider, defaultTier } = Astro.props;
             document.querySelectorAll('.provider-button').forEach(b => b.classList.remove('active'));
             btn.classList.add('active');
 
-            document.querySelectorAll('.tier-group').forEach(group => {
-                group.style.display = 'none';
-            });
+            document.querySelectorAll('.tier-group').forEach(group => group.style.display = 'none');
             document.getElementById(`tiers-${btn.dataset.provider}`)?.querySelector('.tier-button')?.click();
         });
     });
@@ -61,9 +54,7 @@ const { providers, defaultProvider, defaultTier } = Astro.props;
         });
     });
 
-    document.getElementById('settings-form')?.addEventListener('submit', e => {
-        e.preventDefault();
-    });
+    document.getElementById('settings-form')?.addEventListener('submit', e => e.preventDefault());
 
     window.addEventListener('DOMContentLoaded', initializeUI);
     if (document.readyState === 'complete' || document.readyState === 'interactive') initializeUI();

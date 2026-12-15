@@ -1,5 +1,5 @@
-@use '../variables/globals' as *;
 @use '../variables/tokens' as *;
+@use '../variables/colors/globals' as *;
 @use 'sass:list';
 @use 'sass:map';
 
@@ -7,78 +7,77 @@ $color: list.nth(map.get($accent-colors, primary), 1);
 
 .content-actions {
     position: sticky;
-    top: $spacing-medium;
-    margin: $spacing-medium;
+    top: calc(#{$sizing-medium} + var(--pwa-indicators-height, 0px));
+    margin: $spacing-medium #{-1 * $spacing-medium};
     padding: $spacing-medium;
     background-color: var(--card-bg);
+    box-shadow: 0 0 $effect-large rgb(from var(--body-text) r g b / 25%);
     border: 1px solid var(--card-border);
-    border-radius: $border-radius-extra-large;
-    display: flex;
-    align-items: center;
+    border-radius: $border-radius-1xl;
     justify-content: space-between;
+    align-items: center;
     gap: $spacing-medium;
-    box-shadow: 0 0 $spacing-medium rgb(from var(--body-text) r g b / 25%);
     z-index: 10;
+    display: flex;
 
     &:is(.container &) {
         margin-top: 0;
-        margin-inline: #{-1 * $spacing-medium};
     }
 
-    .action-btn {
-        display: inline-flex;
+    &__button {
+        padding: $spacing-small $spacing-medium;
+        border: none;
+        border-radius: $border-radius-medium;
         align-items: center;
         gap: $spacing-small;
-        padding: $spacing-small $spacing-medium;
-        border-radius: $border-radius-medium;
         font-size: $font-size-small;
         font-weight: 500;
-        cursor: pointer;
-        transition: all $transition-base $ease;
         text-decoration: none;
-        border: none;
+        transition: all $transition-base $ease;
+        cursor: pointer;
+        display: inline-flex;
 
         .material-symbols-outlined {
             font-size: 1.125rem;
         }
+    }
 
-        &.primary {
-            background-color: $color;
-            color: white;
+    &__button[data-variant="primary"] {
+        color: white;
+        background-color: $color;
 
-            &:hover:not(:disabled) {
-                filter: brightness(1.1);
-            }
-
-            &:disabled {
-                opacity: 0.6;
-                cursor: not-allowed;
-            }
+        &:hover:not(:disabled) {
+            filter: brightness(1.1);
         }
 
-        &.secondary {
-            background-color: var(--body-bg);
-            color: var(--card-text);
-            border: 1px solid var(--card-border);
-
-            &:hover {
-                background-color: var(--card-bg);
-                border-color: var(--card-text);
-            }
+        &:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
+    }
+
+    &__button[data-variant="secondary"] {
+        color: var(--card-text);
+        background-color: var(--body-bg);
+        border: 1px solid var(--card-border);
+
+        &:hover {
+            background-color: var(--card-bg);
+            border-color: var(--card-text);
+        }
+    }
+
+    &__spinner {
+        animation: --spin 1s linear infinite;
     }
 
     @media (width <= $breakpoint-small) {
         flex-direction: column;
         gap: $spacing-small;
 
-        .action-btn {
+        &__button {
             width: 100%;
             justify-content: center;
         }
     }
-}
-
-.spinning {
-    animation: --spin 1s linear infinite;
 }

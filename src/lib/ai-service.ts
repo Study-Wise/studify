@@ -1,45 +1,126 @@
+import * as Sentry from '@sentry/astro';
 import * as ai from 'ai';
-import { stepCountIs } from 'ai';
-import config from '@/lib/ai.config';
-import { providers } from '@/lib/models';
-import type { Message, ToolCallLogEntry } from '@/lib/threads';
-import type { ToolContext, ToolRecord } from '@/lib/tools';
-import { VendorError } from '@/lib/user-errors';
+import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
 import 'dotenv/config';
 import { nanoid } from 'nanoid';
+import { randomUUID } from 'node:crypto';
+import sharp from 'sharp';
 import type { ZodSchema } from 'zod';
 
-// Client-side tool call that needs to be executed in the browser
-export interface ClientToolCall {
-    toolName: string;
-    toolCallId: string;
+import { eq } from 'drizzle-orm';
+import db from '@/db';
+import { threadsTable } from '@/db/schema';
+
+import config from '@/lib/ai.config';
+import { resolveModel } from '@/lib/models';
+import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
+import type { ToolContext } from '@/lib/tools';
+import { uploadFile } from '@/lib/uploadthing';
+import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
+
+export interface ClientToolCall extends Pick<ToolCallPart, 'toolName' | 'toolCallId'> {
     args: Record<string, string | number | boolean | undefined>;
 }
 
-// AI generation result with potential client-side tool calls
-export interface AIGenerationResult {
-    text: string;
+export interface AIGenerationResult extends Pick<GenerateTextResult<ToolSet, never>, 'text'> {
     clientToolCalls: ClientToolCall[];
     toolCallLog: ToolCallLogEntry[];
 }
 
-export interface TitleGenerationOptions {
-    convoHistory: Message[];
-    userModel: string;
-    provider: string;
+const imageTypesToConvert = ['image/svg+xml', 'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff'];
+const CREDIT_ALERT_TAG = 'ai_provider_credits';
+const CREDIT_ALERT_VALUE = 'exhausted';
+const CREDIT_ALERT_MESSAGE = 'AI provider credits exhausted';
+
+export function isProviderCreditError<T>(error: T): boolean {
+    if (!error || typeof error !== 'object') return false;
+
+    const pending: object[] = [error];
+    const seen = new Set<object>();
+    while (pending.length > 0 && seen.size < 20) {
+        const details = pending.pop();
+        if (!details || seen.has(details)) continue;
+        seen.add(details);
+
+        const statusCodes = ['statusCode' in details && details.statusCode, 'status' in details && details.status];
+        const errorCodes = ['code' in details && details.code, 'type' in details && details.type];
+        if (statusCodes.includes(402)) return true;
+        if (errorCodes.some(value => typeof value === 'string' && PROVIDER_CREDIT_CODES.has(value.toLowerCase()))) return true;
+        if ('message' in details && typeof details.message === 'string' && PROVIDER_CREDIT_MESSAGE.test(details.message)) return true;
+
+        const nested = [
+            'cause' in details && details.cause,
+            'lastError' in details && details.lastError,
+            'data' in details && details.data,
+            'error' in details && details.error,
+            'response' in details && details.response,
+        ];
+        pending.push(...nested.filter(value => value !== null && typeof value === 'object'));
+        const responseBody = 'responseBody' in details && details.responseBody;
+        if (typeof responseBody === 'string' && responseBody.length <= 65536) {
+            try {
+                const response = JSON.parse(responseBody);
+                if (response && typeof response === 'object') pending.push(response);
+            } catch {
+                // A non-JSON upstream response has no structured quota codes.
+            }
+        }
+    }
+    return false;
+}
+
+function reportProviderCreditError<T>(error: T): boolean {
+    const client = Sentry.getClient();
+    if (!client || !isProviderCreditError(error)) return false;
+
+    // Send only the billing signal; do not copy request or provider context.
+    const { environment, release } = client.getOptions();
+    client.sendEvent({
+        type: undefined,
+        event_id: randomUUID().replaceAll('-', ''),
+        timestamp: Date.now() / 1000,
+        platform: 'node',
+        environment: environment ?? 'production',
+        release,
+        message: CREDIT_ALERT_MESSAGE,
+        level: 'error',
+        tags: { [CREDIT_ALERT_TAG]: CREDIT_ALERT_VALUE },
+        fingerprint: [CREDIT_ALERT_TAG, CREDIT_ALERT_VALUE],
+    });
+    return true;
+}
+
+async function withFiles(convoHistory: ModelMessage[], files: UploadedFile[]): Promise<ModelMessage[]> {
+    convoHistory.splice(convoHistory.length - 1, 0, ...await Promise.all(files.map(async (file): Promise<ModelMessage> => ({
+        role: 'user',
+        content: [
+            { type: 'text', text: `Uploaded file: ${file.name} (uploaded ${file.uploadedAt ?? 'at an unknown time'})` },
+            ...(file.type.startsWith('image/')
+                ? Array.of<ImagePart>({
+                    type: 'image',
+                    image: imageTypesToConvert.includes(file.type) ? await sharp(await (await fetch(file.url)).arrayBuffer()).png().toBuffer() : new URL(file.url),
+                    mediaType: imageTypesToConvert.includes(file.type) ? 'image/png' : file.type,
+                })
+                : []),
+            ...(!file.type.startsWith('image/') ? Array.of<FilePart>({ type: 'file', data: new URL(file.url), mediaType: file.type }) : []),
+        ],
+    }))));
+
+    return convoHistory;
 }
 
 export async function generateText(
     systemPrompt: string,
     userPrompt: string,
-    convoHistory: Message[],
-    userModel: string,
-    provider: string,
-    tools: ToolRecord = {},
-    excludeTools?: string[],
+    history: readonly ModelMessage[],
+    model: string,
+    tools: ToolSet = {},
+    excludeTools?: readonly string[],
     maxSteps: number = 25,
     requestId: string = nanoid(),
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
+    files: UploadedFile[] = [],
+    temperature?: number,
 ): Promise<AIGenerationResult> {
 
     const resolvedTools = excludeTools
@@ -48,34 +129,26 @@ export async function generateText(
         )
         : tools;
 
-    convoHistory = convoHistory.filter(msg => msg.role !== 'system' && msg.content !== '');
+    const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
-    if (convoHistory[0]?.role !== 'system') {
-        convoHistory.unshift({
-            role: 'system',
-            content: systemPrompt
-        });
-    }
+    if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) convoHistory.push({
+        role: 'user',
+        content: userPrompt
+    });
 
-    if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
-        convoHistory.push({
-            role: 'user',
-            content: userPrompt
-        });
-    }
-
-    const aiModel = `${provider}/${userModel}`;
-
+    const aiModel = await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
     try {
         const result = await ai.generateText({
             model: aiModel,
+            system: systemPrompt,
             messages: convoHistory,
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolContext,
+            temperature,
         });
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);
@@ -118,8 +191,6 @@ export async function generateText(
         if (result.toolResults && result.toolResults.length > 0) {
             for (const toolResult of result.toolResults) {
                 try {
-                    // Tool results are JSON strings, so we need to parse them
-                    // Cast to access the result property which varies by type
                     let parsed = null;
                     try {
                         parsed = typeof toolResult.output === 'string' ? JSON.parse(toolResult.output) : toolResult.output;
@@ -127,26 +198,30 @@ export async function generateText(
                         // JSON parse error ignored, client tool call skipped
                     }
 
-                    if (parsed && typeof parsed === 'object' && parsed !== null && 'action' in parsed && parsed.action === 'open-content' && 'type' in parsed && typeof parsed.type === 'string' && 'threadId' in parsed && typeof parsed.threadId === 'string' && 'category' in parsed && typeof parsed.category === 'string' && 'mode' in parsed && typeof parsed.mode === 'string') {
-                        clientToolCalls.push({
-                            toolName: 'open-content',
-                            toolCallId: toolResult.toolCallId,
-                            args: {
-                                type: parsed.type,
-                                threadId: parsed.threadId,
-                                category: parsed.category,
-                                mode: parsed.mode,
-                                url: 'url' in parsed && typeof parsed.url === 'string' ? parsed.url : undefined,
-                            },
-                        });
-                    }
+                    if (
+                        parsed && typeof parsed === 'object' &&
+                        parsed.action === 'open-content' &&
+                        typeof parsed.type === 'string' &&
+                        typeof parsed.threadId === 'string' &&
+                        typeof parsed.category === 'string' &&
+                        typeof parsed.mode === 'string'
+                    ) clientToolCalls.push({
+                        toolName: 'open-content',
+                        toolCallId: toolResult.toolCallId,
+                        args: {
+                            type: parsed.type,
+                            threadId: parsed.threadId,
+                            category: parsed.category,
+                            mode: parsed.mode,
+                            url: typeof parsed.url === 'string' ? parsed.url : undefined,
+                        },
+                    });
                 } catch {
                     // JSON parse error ignored, client tool call skipped
                 }
             }
         }
 
-        // Also check steps for tool results (multi-step scenarios)
         if (result.steps && result.steps.length > 0) {
             for (const step of result.steps) {
                 if (step.toolResults && step.toolResults.length > 0) {
@@ -160,19 +235,24 @@ export async function generateText(
                                 // JSON parse error ignored, client tool call skipped
                             }
 
-                            if (parsed && typeof parsed === 'object' && parsed !== null && 'action' in parsed && parsed.action === 'open-content' && 'type' in parsed && typeof parsed.type === 'string' && 'threadId' in parsed && typeof parsed.threadId === 'string' && 'category' in parsed && typeof parsed.category === 'string' && 'mode' in parsed && typeof parsed.mode === 'string') {
-                                clientToolCalls.push({
-                                    toolName: 'open-content',
-                                    toolCallId: toolResult.toolCallId,
-                                    args: {
-                                        type: parsed.type,
-                                        threadId: parsed.threadId,
-                                        category: parsed.category,
-                                        mode: parsed.mode,
-                                        url: 'url' in parsed && typeof parsed.url === 'string' ? parsed.url : undefined,
-                                    },
-                                });
-                            }
+                            if (
+                                parsed && typeof parsed === 'object' &&
+                                parsed.action === 'open-content' &&
+                                typeof parsed.type === 'string' &&
+                                typeof parsed.threadId === 'string' &&
+                                typeof parsed.category === 'string' &&
+                                typeof parsed.mode === 'string'
+                            ) clientToolCalls.push({
+                                toolName: 'open-content',
+                                toolCallId: toolResult.toolCallId,
+                                args: {
+                                    type: parsed.type,
+                                    threadId: parsed.threadId,
+                                    category: parsed.category,
+                                    mode: parsed.mode,
+                                    url: typeof parsed.url === 'string' ? parsed.url : undefined,
+                                },
+                            });
                         } catch {
                             // JSON parse error ignored, client tool call skipped
                         }
@@ -187,28 +267,28 @@ export async function generateText(
             toolCallLog,
         };
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generation failed after ${Date.now() - aiStartTime}ms:`, error);
         console.error(`❌ [${requestId}] AI error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
-            errorMessage: error instanceof Error ? error.message : String(error),
+            errorMessage: error instanceof Error ? error.message : error,
             errorStack: error instanceof Error ? error.stack : 'No stack trace'
         });
-        throw new VendorError(providers[provider]?.name ?? provider, 'AI generation failed', { cause: error });
+        throw new VendorError(model.split('/')[0], 'AI generation failed', { cause: error });
     }
 }
 
-// Streams AI response for a conversation, returning the streamText result for the caller to pipe
 export async function streamText(
     systemPrompt: string,
     userPrompt: string,
-    convoHistory: Message[],
-    userModel: string,
-    provider: string,
-    tools: ToolRecord = {},
+    convoHistory: ModelMessage[],
+    model: string,
+    tools: ToolSet = {},
     excludeTools?: string[],
     maxSteps: number = 25,
     requestId: string = nanoid(),
-    toolContext?: ToolContext
+    toolContext?: ToolContext,
+    files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
 
     const resolvedTools = excludeTools
@@ -217,30 +297,27 @@ export async function streamText(
         )
         : tools;
 
-    convoHistory = convoHistory.filter(msg => msg.role !== 'system' && msg.content !== '');
+    convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
-    if (convoHistory[0]?.role !== 'system') {
-        convoHistory.unshift({ role: 'system', content: systemPrompt });
-    }
+    if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) convoHistory.push({ role: 'user', content: userPrompt });
 
-    if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
-        convoHistory.push({ role: 'user', content: userPrompt });
-    }
-
-    const aiModel = `${provider}/${userModel}`;
+    const aiModel = await resolveModel(model);
     console.log(`[${requestId}] AI stream request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
     return ai.streamText({
         model: aiModel,
+        system: systemPrompt,
         messages: convoHistory,
         tools: resolvedTools,
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolContext,
+        onError: ({ error }) => {
+            if (!reportProviderCreditError(error)) console.error(error);
+        },
     });
 }
 
-// Extracts clientToolCalls and toolCallLog from a completed streamText result's steps
-export function extractToolData(steps: Awaited<Awaited<ReturnType<typeof ai.streamText>>['steps']>): {
+export function extractToolData(steps: StepResult<ToolSet>[]): {
     clientToolCalls: ClientToolCall[];
     toolCallLog: ToolCallLogEntry[];
 } {
@@ -279,19 +356,17 @@ export function extractToolData(steps: Awaited<Awaited<ReturnType<typeof ai.stre
             });
 
             try {
-                if (parsed?.action === 'open-content') {
-                    clientToolCalls.push({
-                        toolName: 'open-content',
-                        toolCallId: tc.toolCallId,
-                        args: {
-                            type: parsed.type,
-                            threadId: parsed.threadId,
-                            category: parsed.category,
-                            mode: parsed.mode,
-                            url: parsed.url,
-                        },
-                    });
-                }
+                if (parsed?.action === 'open-content') clientToolCalls.push({
+                    toolName: 'open-content',
+                    toolCallId: tc.toolCallId,
+                    args: {
+                        type: parsed.type,
+                        threadId: parsed.threadId,
+                        category: parsed.category,
+                        mode: parsed.mode,
+                        url: parsed.url,
+                    },
+                });
             } catch {
                 // JSON parse error ignored, client tool call skipped
             }
@@ -301,20 +376,16 @@ export function extractToolData(steps: Awaited<Awaited<ReturnType<typeof ai.stre
     return { clientToolCalls, toolCallLog };
 }
 
-export async function generateTitle(options: TitleGenerationOptions): Promise<string> {
-    const { convoHistory, userModel, provider } = options;
+export async function generateTitle(convoHistory: ModelMessage[], model: string): Promise<string> {
     const titleRequestId = nanoid();
 
     try {
         const titleStartTime = Date.now();
         const { text: generatedText } = await ai.generateText({
-            model: `${provider}/${userModel}`,
+            model: await resolveModel(model),
+            system: 'You are a helpful assistant that generates concise, descriptive titles for conversations.',
             messages: [
-                {
-                    role: 'system',
-                    content: 'You are a helpful assistant that generates concise, descriptive titles for conversations.',
-                },
-                ...convoHistory,
+                ...convoHistory.filter(msg => msg.role !== 'system'),
                 {
                     role: 'user',
                     content: 'Please generate a concise title for this conversation.',
@@ -325,13 +396,13 @@ export async function generateTitle(options: TitleGenerationOptions): Promise<st
         console.log(`[${titleRequestId}] Title generated in ${Date.now() - titleStartTime}ms`);
         return generatedText;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${titleRequestId}] Error in generateTitle:`, error);
         console.error(`❌ [${titleRequestId}] Title generation error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
-            errorMessage: error instanceof Error ? error.message : String(error),
+            errorMessage: error instanceof Error ? error.message : error,
             conversationLength: convoHistory.length,
-            model: userModel,
-            provider: provider
+            model
         });
         throw error;
     }
@@ -343,15 +414,12 @@ export async function paraphraseQuestion(question: string, category: string, mod
     try {
         const paraphraseStartTime = Date.now();
         const { text } = await ai.generateText({
-            model: `${config.provider}/${config.model}`,
-            messages: [
-                {
-                    role: 'system',
-                    content:
+            model: await resolveModel(config.tiers[config.tier]),
+            system:
 `You are a helpful assistant that paraphrases student questions to make them clearer and more concise while preserving their original meaning. The question is in the context of ${category} - ${mode}.
 
 IMPORTANT: Only output the paraphrased question, nothing else. Do not add any explanations, quotation marks, or additional text.`,
-                },
+            messages: [
                 {
                     role: 'user',
                     content: question,
@@ -362,10 +430,11 @@ IMPORTANT: Only output the paraphrased question, nothing else. Do not add any ex
         console.log(`[${requestId}] Question paraphrased in ${Date.now() - paraphraseStartTime}ms`);
         return text;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] Error in paraphraseQuestion:`, error);
         console.error(`❌ [${requestId}] Paraphrase error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
-            errorMessage: error instanceof Error ? error.message : String(error),
+            errorMessage: error instanceof Error ? error.message : error,
             originalQuestion: question,
             category,
             mode
@@ -378,43 +447,56 @@ IMPORTANT: Only output the paraphrased question, nothing else. Do not add any ex
 export async function generateObject<T>(
     systemPrompt: string,
     userPrompt: string,
-    convoHistory: Message[],
-    userModel: string,
-    provider: string,
+    history: readonly ModelMessage[],
+    model: string,
     schema: ZodSchema<T>,
-    requestId: string = nanoid()
+    requestId: string = nanoid(),
 ): Promise<T> {
-    convoHistory = convoHistory.filter(msg => msg.role !== 'system' && msg.content !== '');
+    const convoHistory = history.filter(msg => msg.role !== 'system' && msg.content !== '');
 
-    if (convoHistory[0]?.role !== 'system') {
-        convoHistory.unshift({
-            role: 'system',
-            content: systemPrompt
-        });
-    }
+    if (convoHistory.at(-1)?.role !== 'user' || convoHistory.at(-1)?.content !== userPrompt) convoHistory.push({
+        role: 'user',
+        content: userPrompt
+    });
 
-    if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) {
-        convoHistory.push({
-            role: 'user',
-            content: userPrompt
-        });
-    }
-
-    const aiModel = `${provider}/${userModel}`;
+    const aiModel = await resolveModel(model);
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
-        const result = await ai.generateObject({
+        const result = await ai.generateText({
             model: aiModel,
+            system: systemPrompt,
             messages: convoHistory,
-            schema,
+            output: ai.Output.object({ schema }),
         });
 
         console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
-        return result.object;
+        return result.output;
     } catch (error) {
+        reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
         throw error;
     }
+}
+
+export async function generateImage(prompt: string, threadId: string) {
+    const [thread] = await db.select({ category: threadsTable.category, mode: threadsTable.mode }).from(threadsTable).where(eq(threadsTable.id, threadId));
+
+    if (!thread) throw new Error('Thread not found');
+
+    let image;
+
+    try {
+        image = (await ai.generateImage({ model: config.image.model, prompt, size: config.image.size })).image;
+    } catch (error) {
+        reportProviderCreditError(error);
+        throw new VendorError('Vercel AI Gateway', `AI Gateway image generation failed: ${error instanceof Error ? error.message : error}`, { cause: error });
+    }
+
+    const uploadResult = await uploadFile(new File([new Uint8Array(image.uint8Array)],`generated-image-${thread.category}-${thread.mode}-${Date.now()}.png`, { type: 'image/png' }));
+
+    if (!uploadResult.data) throw new VendorError('UploadThing', 'Failed to upload image - No data in upload result');
+
+    return { url: uploadResult.data.ufsUrl, key: uploadResult.data.key, fileName: uploadResult.data.name };
 }

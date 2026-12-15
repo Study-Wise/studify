@@ -1,90 +1,80 @@
-@use '../variables/globals' as *;
 @use '../variables/tokens' as *;
+@use '../variables/colors/globals' as *;
 @use '../variables/colors/accent/colors' as colors;
 
 header {
+    padding: $spacing-small $spacing-medium;
     min-height: 80px;
+    color: $header-text;
+    box-shadow: $box-shadow-small;
+    justify-content: space-between;
+    align-items: center;
+    gap: $spacing-medium;
+    display: flex;
 
     @include colors.accent-gradient($angle: $gradient-angle);
 
-    color: $header-text;
-    padding: $spacing-small $spacing-medium;
-    box-shadow: $box-shadow-small;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $spacing-medium;
-
     h1 {
         margin: 0 0 $spacing-tiny;
-        font-weight: $font-weight-semibold;
         font-size: 1.8rem;
+        font-weight: $font-weight-semibold;
         text-shadow: 1px 1px 2px rgb(0 0 0 / 10%);
         overflow-wrap: normal;
 
         i {
-            margin-inline-end: $spacing-extra-small;
+            margin-inline-end: $spacing-1xs;
             vertical-align: baseline;
         }
     }
-
-    .tagline {
-        margin: 0;
-        margin-inline: auto;
-        font-size: $font-size-base;
-        font-style: normal;
-        font-weight: 300;
-        color: $header-tagline;
-        overflow-wrap: normal;
-    }
 }
 
-.header-logo-link {
-    text-decoration: none;
-    border: none;
-    line-height: 0;
-
-    &:focus {
-        outline: none;
+.header {
+    &__tagline {
+        margin: 0;
+        margin-inline: auto;
+        color: $header-tagline;
+        font-size: $font-size-base;
+        font-weight: 300;
+        font-style: normal;
+        overflow-wrap: normal;
     }
 
-    &:focus-visible {
-        outline: 2px solid white;
-        outline-offset: 2px;
-        border-radius: $border-radius-extra-small;
+    &__logo-link {
+        border: none;
+        line-height: 0;
+        text-decoration: none;
+
+        &:focus {
+            outline: none;
+        }
+
+        &:focus-visible {
+            border-radius: $border-radius-1xs;
+            outline: 2px solid white;
+            outline-offset: 2px;
+        }
     }
 
-    .header-logo {
+    &__logo-link &__logo {
         height: 70px;
         aspect-ratio: 1;
         object-fit: contain;
         display: block;
     }
-}
 
-.header-content-wrapper {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: $spacing-medium;
+    &__content {
+        justify-content: space-between;
+        align-items: center;
+        gap: $spacing-medium;
+        display: flex;
+    }
 
-    &:not(.lite) {
-        margin-inline: auto;
+    &__content {
         flex: 1;
+        margin-inline: auto;
     }
 
-    &.lite {
-        display: grid;
-        grid-template-columns: 1fr auto;
-        background-color: $card-bg-light;
-        border-radius: $border-radius-large;
-        padding: $spacing-extra-small $spacing-medium;
-        box-shadow: $box-shadow-medium;
-        border: 1px solid var(--card-border);
-        width: fit-content;
-    }
-
-    .header-text-container {
+    &__content &__text {
         text-align: left;
 
         h1 {
@@ -94,27 +84,29 @@ header {
 }
 
 @media (width <= $breakpoint-medium) {
-    .header-nav {
+    .nav {
         gap: $spacing-tiny;
+    }
 
-        .nav-btn {
-            padding: $spacing-tiny $spacing-extra-small;
-            font-size: 0.9rem;
-        }
+    .nav .nav__button {
+        padding: $spacing-tiny $spacing-1xs;
+        font-size: 0.9rem;
     }
 }
 
 @media (width <= $breakpoint-small) {
-    .header-content-wrapper {
-        flex-direction: column;
-        gap: $spacing-extra-small;
+    .header {
+        &__content {
+            flex-direction: column;
+            gap: $spacing-1xs;
+        }
 
-        .header-text-container {
+        &__content &__text {
             text-align: center;
         }
     }
 
-    .header-nav {
+    .nav {
         justify-content: center;
     }
 }

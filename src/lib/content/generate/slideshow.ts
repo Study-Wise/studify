@@ -4,16 +4,13 @@ import fm from 'front-matter';
 import lodash from 'lodash';
 import { createRequire } from 'module';
 import { dirname, join } from 'path';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
+
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData, type JSONValue } from '@/lib/threads';
+import { getContentHistory, getContentThread, type JSONValue, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
-
-import { eq } from 'drizzle-orm';
 
 import highlight from 'highlight.js';
 
@@ -22,28 +19,15 @@ export interface MarkedToken {
     [key: string]: string | number | boolean | undefined | object | JSONValue;
 }
 
-// Use createRequire for certain ones only - project has marked v15 but slideshow-generator needs v0.3
 const node_require = createRequire(import.meta.url);
 const marked = node_require('slideshow-generator/node_modules/marked');
 const jade = node_require('jade');
 
-export async function generateSlideshow(threadId: string, userPrompt?: string) {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
+export async function generateSlideshow(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
 
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const threadData = parseThreadData(threads[0].thread);
-    const messages = threadData?.messages ?? [];
-
-    const uploadedFiles = threads[0].uploadedFiles ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
-    const uploadedFilesContext = buildUploadedFilesContext(uploadedFiles);
-
-    // Create a slideshow specific prompt - uses standard markdown with headings as slide separators
     const slideshowPrompt =
-`${buildContentSystemPrompt('Slideshow', uploadedFilesContext)}
+`${buildContentSystemPrompt('Slideshow', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 OUTPUT FORMAT - Markdown Slideshow:
 
@@ -74,9 +58,8 @@ REMEMBER: Output ONLY the markdown content. No quizzes, no practice questions, n
     const result = await generateText(
         slideshowPrompt,
         'Now generate the markdown slideshow based on the above conversation. Output ONLY the raw markdown. Do not include any explanations, commentary, or conversation - just the slideshow markdown content.',
-        messages,
-        config.model,
-        config.provider,
+        getContentHistory(thread, currentTurn),
+        config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
     );
@@ -124,7 +107,7 @@ REMEMBER: Output ONLY the markdown content. No quizzes, no practice questions, n
 
     const slideshowData = { content: result.text, html };
 
-    await saveContent(threadId, 'slideshow', slideshowData);
+    await saveContent(thread.id, 'slideshow', slideshowData);
 
     return slideshowData;
 }

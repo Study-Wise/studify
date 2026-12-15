@@ -1,6 +1,6 @@
-import { SENTRY_DSN } from '@/lib/sentry';
-
 import type { APIRoute } from 'astro';
+
+import { SENTRY_DSN } from '@/lib/sentry';
 
 const allowedDsn = new URL(SENTRY_DSN);
 const allowedProjectId = allowedDsn.pathname.replace(/^\//, '');
@@ -19,12 +19,7 @@ export const POST: APIRoute = async ({ request }) => {
 
         const dsn = new URL(header.dsn);
 
-        if (
-            dsn.hostname !== allowedDsn.hostname
-            || dsn.pathname.replace(/^\//, '') !== allowedProjectId
-        ) {
-            return new Response('Invalid DSN', { status: 403 });
-        }
+        if (dsn.hostname !== allowedDsn.hostname || dsn.pathname.replace(/^\//, '') !== allowedProjectId) return new Response('Invalid DSN', { status: 403 });
     } catch (error) {
         console.error('❌ Invalid Sentry envelope:', error);
         return new Response('Invalid envelope', { status: 400 });

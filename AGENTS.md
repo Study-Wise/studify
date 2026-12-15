@@ -141,7 +141,7 @@ Route access control in `src/lib/auth/check-thread-access.ts` validates thread o
 
 **Better Auth Configuration:**
 
-- Server: `src/lib/auth.ts` - Better Auth instance with Drizzle adapter
+- Server: `src/lib/auth/index.ts` - Better Auth instance with Drizzle adapter
 - Client: `src/lib/auth/client.ts` - Client-side auth utilities
 - API Handler: `src/pages/api/auth/[...all].ts` - Handles all auth requests
 - Database Schema: `src/db/auth-schema.ts` - User, session, account, and verification tables
@@ -150,7 +150,6 @@ Route access control in `src/lib/auth/check-thread-access.ts` validates thread o
 
 Dynamic routing in `src/pages/`:
 
-- **`[category]/[mode]/index.astro`**: Mode landing page
 - **`[category]/[mode]/chat/[id].astro`**: Chat interface for thread
 - **`[category]/[mode]/study-guide/[id].astro`**: Study guide viewer
 - **`[category]/[mode]/reference-sheet/[id].astro`**: Reference sheet viewer
@@ -168,7 +167,7 @@ Dynamic routing in `src/pages/`:
   - `src/components/chat/` - Chat UI components (Header, LeftSidebar, RightSidebar, Toolbar)
   - `src/components/fancy/` - Reusable UI components (Button, Select, Tab)
   - `src/accessibility/` - Accessibility features (KeyboardNavigation, ThemeSwitcher, TouchGestures)
-- **Scripts**: Client-side scripts in `src/scripts/` (messages.astro, settings.astro, step-by-step.astro)
+- **Scripts**: Client-side scripts in `src/scripts/` (messages.astro, settings.astro, selectable-questions.astro)
 - **Styles**: SCSS organized in `src/styles/` with variables, utilities, components, and page styles
 
 ### Content Generation
@@ -211,7 +210,6 @@ Example structure:
 import Layout from '@/layouts/Layout.astro';
 import '@/styles/pages/my-page.scss';  // ← ALWAYS DO THIS
 ---
-
 <Layout>
     <div class="my-page-container">
         <!-- content -->
@@ -299,11 +297,11 @@ This ensures fixes are targeted, maintainable, and don't introduce new issues.
 
 ### Adding New AI Tools
 
-See "Adding AI tools" in `CONTRIBUTING.md` for the step-by-step instructions.
+See "Adding AI tools" in `CONTRIBUTING.md` for the selectable-questions instructions.
 
 ### Adding New Categories/Modes
 
-See "Adding categories and modes" in `CONTRIBUTING.md` for the step-by-step instructions.
+See "Adding categories and modes" in `CONTRIBUTING.md` for the selectable-questions instructions.
 
 ### Fixing Issues
 
@@ -343,7 +341,7 @@ PWA settings in `astro.config.mjs`:
 4. After authentication, users return to original URL
 5. User email from Better Auth used for thread ownership
 6. Thread access validated in API routes before operations
-7. Admin users identified via email whitelist in `src/lib/auth/admin.ts`
+7. Admin users identified by the `role` on their user record, set from an email whitelist at sign-up and read with `getUserRole()`, both in `src/lib/auth/index.ts`
 
 ### CRITICAL: Tool Usage Rules
 

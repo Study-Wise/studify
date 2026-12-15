@@ -1,13 +1,12 @@
-@use '../variables/globals' as *;
 @use '../variables/tokens' as *;
 @use 'sass:math';
 
 .card {
+    margin-block-end: $spacing-large;
+    padding: clamp($spacing-large, 4vw, $spacing-1xl);
     background-color: var(--card-bg);
-    padding: clamp($spacing-large, 4vw, $spacing-extra-large);
-    margin-block-end: $card-spacing;
-    border-radius: $border-radius-large;
     box-shadow: $box-shadow-medium;
+    border-radius: $border-radius-large;
 
     &:first-of-type {
         margin-block-start: 0;
@@ -29,14 +28,14 @@
         }
     }
 
-    &.interactive {
-        cursor: pointer;
+    &[data-interactive] {
         transition: translate $transition-base $ease-out,
                     box-shadow $transition-base $ease-out;
+        cursor: pointer;
 
         &:hover {
-            translate: 0 -4px;
             box-shadow: $box-shadow-large;
+            translate: 0 -4px;
         }
 
         &:active {
@@ -44,16 +43,16 @@
         }
     }
 
-    &.compact {
-        padding: calc(#{$card-spacing} / 1.5);
+    &[data-compact] {
+        padding: calc(#{$spacing-large} / 1.5);
         border-radius: $border-radius-medium;
     }
 
-    &.bordered {
+    &[data-bordered] {
         border: 1px solid var(--card-border);
     }
 
-    &.elevated {
+    &[data-elevated] {
         box-shadow: $box-shadow-large;
     }
 }

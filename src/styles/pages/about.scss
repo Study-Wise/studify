@@ -1,100 +1,119 @@
-@use '../variables/globals' as *;
 @use '../variables/tokens' as *;
+@use '../variables/colors/globals' as *;
+@use 'sass:color' as color;
 
 .card:has(> .about-section:first-child:last-child) {
     container-type: inline-size;
 }
 
 .about-section {
-    display: grid;
+    $hover-scale: 1.05;
+    $hover-rotation: 1deg;
+
     grid-template-columns: 2fr 9fr;
-    gap: $spacing-extra-large;
-    align-items: start;
     justify-content: start;
+    align-items: start;
+    gap: $spacing-1xl;
+    display: grid;
 
     @media (width <= $breakpoint-medium) {
         grid-template-columns: 1fr;
     }
 
-    .image-intro {
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
-        gap: $spacing-medium;
-        isolation: isolate;
+    &__image-intro {
         position: relative;
+        flex-direction: column;
+        isolation: isolate;
+        align-items: center;
+        gap: $spacing-medium;
+        text-align: center;
+        display: flex;
 
-        @media (width <= $breakpoint-extra-small) {
+        @media (width <= $breakpoint-1xs) {
             flex-wrap: wrap;
-        }
-
-        $hover-scale: 1.05;
-        $hover-rotation: 2deg;
-
-        .profile-picture, &::before {
-            max-width: 125px;
-            aspect-ratio: 1;
-            object-fit: cover;
-            border-radius: 50%;
-            border: 3px solid #{$profile-border};
-            box-shadow: 0 0 5px #{$profile-shadow};
-            transition:
-                opacity $transition-base $ease-out,
-                scale $transition-base $ease-out;
-        }
-
-        &::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            box-sizing: border-box;
-            width: 100%;
-            aspect-ratio: 1;
-            background-image: var(--data-hover-src);
-            background-size: cover;
-            background-position: center;
-            z-index: -1;
-        }
-
-        .profile-picture:hover,
-        &:has(.profile-picture:hover)::before {
-            animation: --hover-swivel 0.5s ease-in-out;
-            scale: $hover-scale;
-        }
-
-        &[data-hover="true"] .profile-picture:hover {
-            opacity: 0;
-        }
-
-        @keyframes --hover-swivel {
-             0% { rotate: #{ 0 * $hover-rotation} }
-            25% { rotate: #{-1 * $hover-rotation} }
-            50% { rotate: #{ 1 * $hover-rotation} }
-            75% { rotate: #{-1 * $hover-rotation} }
-           100% { rotate: #{ 0 * $hover-rotation} }
         }
     }
 
-    .about-content {
+    &__profile-picture, &__image-intro::before {
+        max-width: 125px;
+        aspect-ratio: 1;
+        object-fit: cover;
+        box-shadow: 0 0 5px #{$profile-shadow};
+        border: 3px solid #{$profile-border};
+        border-radius: 50%;
+        transition:
+            opacity $transition-base $ease-out,
+            var(--transition);
+    }
+
+    &__image-intro::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        box-sizing: border-box;
+        width: 100%;
+        aspect-ratio: 1;
+        background-image: var(--data-hover-src);
+        background-size: cover;
+        background-position: center;
+        z-index: -1;
+    }
+
+    &__image-intro::before, &__image-intro * {
+        --transition:
+            scale #{$transition-base} #{$ease-out},
+            opacity #{$transition-base} #{$ease-out};
+
+        transition: var(--transition);
+    }
+
+    &__image-intro &__subrole {
+        color: light-dark(
+            #{color.adjust($body-text, $lightness: 20%)},
+            #{color.adjust($body-bg-light, $lightness: -20%)}
+        );
+        font-size: 0.9em;
+    }
+
+    &__image-intro:has(:is(&__profile-picture, &__name, &__role, &__subrole):hover) {
+        &::before, * {
+            scale: $hover-scale;
+
+            @media not (prefers-reduced-motion: reduce) {
+                animation: --hover-swivel 0.5s ease-in-out;
+            }
+        }
+    }
+
+    &__image-intro[data-hover]:has(:is(&__profile-picture, &__name, &__role, &__subrole):hover) &__profile-picture {
+        @media not (prefers-reduced-motion: reduce) {
+            opacity: 0;
+        }
+    }
+
+    @keyframes --hover-swivel {
+         0% { rotate: #{ 0 * $hover-rotation} }
+        25% { rotate: #{-1 * $hover-rotation} }
+        50% { rotate: #{ 1 * $hover-rotation} }
+        75% { rotate: #{-1 * $hover-rotation} }
+       100% { rotate: #{ 0 * $hover-rotation} }
+    }
+
+    &__content {
         flex: 1;
         display: flex;
         flex-direction: column;
         gap: $spacing-medium;
     }
 
-    .about-text {
-        flex-grow: 1;
-        display: flex;
+    &__text {
         flex-direction: column;
+        flex-grow: 1;
         gap: $spacing-small;
+        display: flex;
     }
 
     p {
-        &:not(.image-intro p) {
-            font-size: 1.05em;
-        }
-
         a {
             color: $about-link;
             font-weight: $font-weight-medium;
@@ -105,17 +124,22 @@
         }
     }
 
-    .about-links {
+    p:not(&__image-intro p) {
+        font-size: 1.05em;
+    }
+
+    &__links {
         padding-block-start: $spacing-small;
         border-block-start: 1px solid #{$section-title-border};
         display: flex;
         flex-wrap: wrap;
-        gap: $spacing-extra-small;
+        gap: $spacing-1xs;
 
         > a {
-            display: inline-flex;
+            border-bottom: 1px solid transparent;
             align-items: center;
             gap: $spacing-tiny;
+            display: inline-flex;
 
             &:has(.material-symbols-outlined) {
                 &, * {
@@ -124,18 +148,18 @@
             }
 
             &:hover, &:focus-visible {
+                border-bottom-color: $about-link;
                 text-decoration: none;
-                border-bottom: 1px solid $about-link;
-            }
-
-            .social-icon {
-                height: 1em;
-                width: auto;
             }
 
             .material-symbols-outlined {
                 font-size: 1.2em;
             }
         }
+    }
+
+    &__links > a &__social-icon {
+        width: auto;
+        height: 1em;
     }
 }

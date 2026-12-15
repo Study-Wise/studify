@@ -8,13 +8,11 @@ const user = Astro.locals.user;
 
 if (!user) return Astro.redirect('/user/sign-in');
 ---
-
 <Layout title="User Profile">
     <div class="profile-container card">
         <div class="profile-header">
             <h1>Profile</h1>
         </div>
-
         <div class="profile-content">
             <section class="profile-section">
                 <h2>Account Information</h2>
@@ -37,7 +35,6 @@ if (!user) return Astro.redirect('/user/sign-in');
                     </div>
                 </div>
             </section>
-
             <section class="profile-section">
                 <h2>My Chats</h2>
                 <MyChats />

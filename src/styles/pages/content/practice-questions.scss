@@ -1,23 +1,22 @@
-@use '../../variables/globals' as *;
 @use '../../variables/tokens' as *;
 @use '../../variables/colors/statuses' as *;
 
 .practice-questions-page {
     min-height: 60vh;
 
-    .practice-questions-content {
+    &__content {
         h1, h2, h3, h4, h5, h6 {
+            margin-block: $spacing-large $spacing-medium;
             color: var(--section-title);
-            margin-block: 1.5rem 1rem;
         }
 
         h1 {
-            font-size: 2rem;
             margin-block-start: 0;
+            font-size: $font-size-4x-large;
         }
 
         h2 {
-            font-size: 1.5rem;
+            font-size: $font-size-2x-large;
         }
 
         h3 {
@@ -27,64 +26,67 @@
         p {
             color: var(--body-text);
             line-height: 1.6;
-            margin-block-end: 1rem;
+
+            &:not(.selectable-questions p) {
+                margin-block-end: $spacing-medium;
+            }
         }
 
         ul, ol {
-            margin-inline-start: 1.5rem;
-            margin-block-end: 1rem;
+            margin-block-end: $spacing-medium;
+            margin-inline-start: $spacing-large;
             color: var(--body-text);
 
             li {
-                margin-block-end: 0.5rem;
+                margin-block-end: $spacing-1xs;
                 line-height: 1.6;
             }
         }
 
         code {
-            background-color: var(--message-bg);
             padding: 0.2rem 0.4rem;
+            background-color: var(--message-bg);
             border-radius: 4px;
             font-family: 'Courier New', monospace;
             font-size: 0.9em;
         }
 
         pre {
+            margin-block-end: $spacing-medium;
+            padding: $spacing-medium;
             background-color: var(--message-bg);
-            padding: 1rem;
             border-radius: 8px;
             overflow-x: auto;
-            margin-block-end: 1rem;
 
             code {
-                background-color: transparent;
                 padding: 0;
+                background-color: transparent;
             }
         }
 
         blockquote {
-            border-inline-start: 4px solid var(--card-border);
-            padding-inline-start: 1rem;
+            margin-block-end: $spacing-medium;
             margin-inline-start: 0;
-            margin-block-end: 1rem;
+            padding-inline-start: $spacing-medium;
             color: var(--body-text);
+            border-inline-start: $spacing-tiny solid var(--card-border);
             opacity: 0.9;
         }
 
         table {
+            margin-block-end: $spacing-medium;
             width: 100%;
             border-collapse: collapse;
-            margin-block-end: 1rem;
 
             th, td {
-                padding: 0.75rem;
-                text-align: start;
+                padding: $spacing-small;
                 border: 1px solid var(--card-border);
+                text-align: start;
             }
 
             th {
-                background-color: var(--message-bg);
                 color: var(--section-title);
+                background-color: var(--message-bg);
                 font-weight: 600;
             }
 
@@ -110,8 +112,68 @@
             border: none;
             border-top: 1px solid var(--card-border);
 
-            &:not(.step-by-step hr) {
-                margin: 2rem 0;
+            &:not(.selectable-questions hr) {
+                margin: $spacing-1xl 0;
+            }
+        }
+
+        .reveals {
+            margin-block-end: $spacing-medium;
+            flex-wrap: wrap;
+            gap: $spacing-small;
+            display: flex;
+
+            .reveal {
+                margin-block-end: 0;
+
+                &[open] {
+                    flex-basis: 100%;
+                }
+            }
+        }
+
+        .reveal {
+            margin-block-end: $spacing-medium;
+
+            summary {
+                list-style: none;
+                padding: $spacing-small $spacing-medium;
+                color: var(--body-text);
+                background-color: var(--card-bg);
+                border: 1px solid var(--card-border);
+                border-radius: $border-radius-medium;
+                font: inherit;
+                transition: background-color $transition-fast $ease;
+                cursor: pointer;
+                display: inline-block;
+
+                &::-webkit-details-marker {
+                    display: none;
+                }
+
+                &:hover, &:focus-visible {
+                    background-color: var(--message-bg);
+                }
+            }
+
+            &[open] > summary {
+                display: none;
+            }
+
+            > :not(summary) {
+                padding-inline-start: $spacing-large;
+                border-inline-start: $spacing-tiny solid var(--card-border);
+            }
+        }
+
+        @media print {
+            code, pre {
+                background-color: transparent;
+                border: 1px solid var(--card-border);
+            }
+
+            .reveals, .reveal {
+                display: none;
             }
         }
     }

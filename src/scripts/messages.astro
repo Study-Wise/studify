@@ -1,29 +1,17 @@
 ---
+import categories from '@/lib/modes';
 import { labels } from '@/lib/tools';
+import { GENERATION_RATE_LIMIT_MESSAGE } from '@/lib/user-errors';
 
-const { page, category, mode, id } = Astro.props;
+const { category, mode, id } = Astro.props;
+const characterName = categories[category]?.modes?.[mode]?.character?.name.split(' ')[0] ?? 'Studify';
 ---
-<script is:inline define:vars={{ page, category, mode, id, labels }}>
-    let threadId = 0;
-    let userSettings = {};
+<script is:inline define:vars={{ category, mode, id, labels, characterName, GENERATION_RATE_LIMIT_MESSAGE }}>
+    const chatMessages = document.querySelector('.chat-messages');
+    const messageInput = document.querySelector('#message-input');
+    const sendButton = document.querySelector('.chat-toolbar__send');
 
-    let messageInput, sendButton, spinner;
-
-    function getProviderAndTier() {
-        const settings = JSON.parse(localStorage.getItem('settings') || '{}');
-        return {
-            provider: settings.provider || 'openai',
-            tier: settings.tier || 'default',
-        };
-    }
-
-    let state = 'off';
-    document.addEventListener('visibilitychange', async () => {
-        if (document.visibilityState === 'hidden' && state === 'on') {
-            if (threadId) threadId = null;
-            state = 'on';
-        }
-    });
+    let threadId = null;
 
     // Adopt a thread created elsewhere on the page (e.g. by a file upload in the sidebar) so the first message is added to it instead of creating a separate thread
     window.addEventListener('thread-created', e => {
@@ -34,33 +22,10 @@ const { page, category, mode, id } = Astro.props;
     const API_ENDPOINT = '/api/message/generate';
 
     let isGenerating = false;
-    let isRedirecting = false;
-
-    // Leave the page locked while the browser navigates to the new chat
-    function redirectToChat(chatId) {
-        isRedirecting = true;
-        window.location.href = `/${category}/${mode}/chat/${chatId}`;
-    }
-
-    // Unlock the page if Back restores it from the back/forward cache mid-redirect
-    window.addEventListener('pageshow', e => {
-        if (e.persisted && isRedirecting) {
-            isRedirecting = false;
-            setLoadingState(false);
-        }
-    });
-
-    function handleEnterKey(e) {
-        if (e.key === 'Enter' && !e.shiftKey && e.target.value.trim() !== '') {
-            e.preventDefault();
-            if (!isGenerating && !sendButton.disabled) window.generateOutput();
-        }
-    }
 
     let streamRendering = false;
 
     window.generateOutput = async function generateOutput() {
-        if (isRedirecting) return;
         if (!messageInput) {
             displayError('Input field missing!');
             return;
@@ -71,65 +36,55 @@ const { page, category, mode, id } = Astro.props;
             return;
         }
 
-        // The file sidebar may have created this chat's thread (uploading on /chat/new rewrites the URL), so pick up that ID to send messages to the same thread
-        if (page === 'chat' && !threadId) threadId = getThreadIdFromUrl();
-
-        const { provider, tier } = getProviderAndTier();
-        if (!provider || !tier) {
-            displayError('Provider or tier not selected!');
-            return;
-        }
+        if (!threadId) threadId = getThreadIdFromUrl();
 
         const userMessage = messageInput.value;
 
-        // On the chat page the message moves into the conversation, so clear the input.
-        // The landing page keeps it until the redirect, so a failed attempt can be retried
-        if (page === 'chat') {
-            messageInput.value = '';
-            messageInput.style.height = 'auto';
-        }
+        messageInput.value = '';
+        messageInput.style.height = 'auto';
         if (sendButton) sendButton.disabled = true;
 
-        if (page === 'chat') {
-            document.querySelector('.chat-empty-state')?.remove();
-            await addMessage('user', userMessage);
-        }
+        document.querySelector('.empty-state:only-child')?.remove();
+        const studentMessageContent = await addMessage('user', userMessage);
 
-        setLoadingState(true);
-        if (page === 'chat') {
-            // "Studify is thinking…" bubble shown in the message list where the reply will appear
-            const chatMessages = document.querySelector('.chat-messages');
-            if (chatMessages && !document.getElementById('typing-indicator')) {
-                const indicator = document.createElement('div');
-                indicator.id = 'typing-indicator';
-                indicator.className = 'message assistant typing';
-                indicator.setAttribute('role', 'status');
+        isGenerating = true;
+        updateLoadingState();
+        if (chatMessages && !document.getElementById('typing-indicator')) {
+            const indicator = document.createElement('div');
+            indicator.id = 'typing-indicator';
+            indicator.className = 'message';
+            indicator.dataset.role = 'assistant';
+            indicator.dataset.state = 'typing';
+            indicator.setAttribute('role', 'status');
 
-                const content = document.createElement('div');
-                content.className = 'message-content';
+            const content = document.createElement('div');
+            content.className = 'message__content';
 
-                const dots = document.createElement('div');
-                dots.className = 'typing-dots';
-                dots.setAttribute('aria-hidden', 'true');
-                for (let i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
+            const dots = document.createElement('div');
+            dots.className = 'message__typing-dots';
+            dots.setAttribute('aria-hidden', 'true');
+            for (let i = 0; i < 3; i++) dots.appendChild(document.createElement('span'));
 
-                const label = document.createElement('span');
-                label.className = 'typing-label';
-                label.textContent = 'Studify is thinking…';
+            const label = document.createElement('span');
+            label.className = 'message__typing-label';
+            label.textContent = `${characterName} is thinking…`;
 
-                content.appendChild(dots);
-                content.appendChild(label);
-                indicator.appendChild(content);
-                chatMessages.appendChild(indicator);
-                chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
-            }
+            content.appendChild(dots);
+            content.appendChild(label);
+            indicator.appendChild(content);
+            chatMessages.appendChild(indicator);
+            chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
         }
         try {
-            // Visibility chosen in the sidebar, used when this message creates the thread
             const publicToggle = document.getElementById('public-toggle');
             const isPublic = publicToggle ? publicToggle.checked : false;
 
-            const { provider, tier } = getProviderAndTier();
+            let userSettings = {};
+            try {
+                userSettings = JSON.parse(localStorage.getItem('settings')) || {};
+            } catch {
+                // Use the defaults if stored settings cannot be read.
+            }
             const response = await fetch(API_ENDPOINT, {
                 method: 'POST',
                 headers: {
@@ -138,15 +93,17 @@ const { page, category, mode, id } = Astro.props;
                 },
                 body: JSON.stringify({
                     text: userMessage,
-                    provider: provider,
-                    tier: tier,
+                    provider: userSettings.provider || 'openai',
+                    tier: userSettings.tier || 'default',
                     id: threadId || null,
-                    settings: userSettings || {},
+                    settings: userSettings,
                     isPublic: isPublic,
                     category: category,
                     mode: mode
                 }),
             });
+
+            if (response.status === 429) throw new Error(GENERATION_RATE_LIMIT_MESSAGE);
 
             if (!response.ok) {
                 let errorMsg = `API Error (${response.status} ${response.statusText})`;
@@ -163,43 +120,6 @@ const { page, category, mode, id } = Astro.props;
 
             const contentType = response.headers.get('Content-Type') || '';
             if (contentType.includes('text/event-stream')) {
-                if (page === 'home') {
-                    // Landing page: wait for the reply to be saved, then open the new chat
-                    const reader = response.body.getReader();
-                    const decoder = new window.TextDecoder();
-                    let buffer = '';
-
-                    while (true) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-
-                        buffer += decoder.decode(value, { stream: true });
-                        const events = buffer.split('\n\n');
-                        buffer = events.pop() || '';
-
-                        for (const e of events) {
-                            if (!e.startsWith('data: ')) continue;
-                            let data;
-                            try {
-                                data = JSON.parse(e.slice(6));
-                            } catch (error) {
-                                console.error('Error parsing stream event:', error, e);
-                                continue;
-                            }
-
-                            if (data.type === 'error') throw new Error(data.error);
-                            if (data.type === 'done') {
-                                if (!data.id || !category || !mode) throw new Error('Failed to redirect to chat page.');
-                                redirectToChat(data.id);
-                                return;
-                            }
-                        }
-                    }
-
-                    throw new Error('The response ended before the chat was created. Please try again.');
-                }
-
-                const chatMessages = document.querySelector('.chat-messages');
                 if (chatMessages) {
                     const reader = response.body.getReader();
                     const decoder = new window.TextDecoder();
@@ -208,6 +128,7 @@ const { page, category, mode, id } = Astro.props;
                     let messageContent = null;
                     let toolCallLogDiv = null;
                     let doneData = null;
+                    let streamError = null;
                     const toolCallMap = new Map();
 
                     while (true) {
@@ -223,22 +144,32 @@ const { page, category, mode, id } = Astro.props;
                             try {
                                 const data = JSON.parse(e.slice(6));
 
-                                if (data.type === 'text') {
-                                    if (!messageDiv) {
-                                        removeTypingIndicator();
-                                        messageDiv = document.createElement('div');
-                                        messageDiv.className = 'message assistant';
-                                        messageContent = document.createElement('div');
-                                        messageContent.className = 'message-content';
-                                        messageDiv.appendChild(messageContent);
-                                        chatMessages.appendChild(messageDiv);
+                                if (data.type === 'student-message') {
+                                    if (studentMessageContent && typeof data.html === 'string') {
+                                        studentMessageContent.replaceChildren(...new window.DOMParser().parseFromString(data.html, 'text/html').body.childNodes);
+                                        void typesetMathJax([studentMessageContent]);
                                     }
+                                    continue;
+                                }
+
+                                if (!messageDiv && (data.type === 'text' || (data.type === 'done' && data.generatedText))) {
+                                    removeTypingIndicator();
+                                    messageDiv = document.createElement('div');
+                                    messageDiv.className = 'message';
+                                    messageDiv.dataset.role = 'assistant';
+                                    messageContent = document.createElement('div');
+                                    messageContent.className = 'message__content';
+                                    messageDiv.appendChild(messageContent);
+                                    chatMessages.appendChild(messageDiv);
+                                }
+
+                                if (data.type === 'text') {
                                     if (data.html && !streamRendering) {
                                         // Typeset the reply so far off screen, then swap it in, so raw LaTeX never shows
                                         (async () => {
                                             streamRendering = true;
                                             const staging = document.createElement('div');
-                                            staging.className = 'message-content stream-staging';
+                                            staging.className = 'message__content message__staging';
                                             staging.innerHTML = data.html;
                                             messageContent.after(staging);
                                             try {
@@ -257,18 +188,17 @@ const { page, category, mode, id } = Astro.props;
                                     if (!toolCallLogDiv) {
                                         toolCallLogDiv = document.createElement('div');
                                         toolCallLogDiv.className = 'tool-call-log';
-                                        // Keep the typing indicator below the tool calls until the reply text arrives
                                         chatMessages.insertBefore(toolCallLogDiv, messageDiv || document.getElementById('typing-indicator'));
                                     }
                                     const entry = document.createElement('div');
-                                    entry.className = 'tool-call-entry';
+                                    entry.className = 'tool-call-log__entry';
                                     const icon = document.createElement('span');
                                     icon.className = 'material-symbols-outlined';
                                     icon.setAttribute('aria-hidden', 'true');
                                     icon.dataset.state = 'pending';
                                     icon.textContent = 'schedule';
                                     const label = document.createElement('span');
-                                    label.className = 'tool-name';
+                                    label.className = 'tool-call-log__name';
                                     label.textContent = labels[data.toolName] || data.toolName;
                                     entry.appendChild(icon);
                                     entry.appendChild(label);
@@ -293,7 +223,7 @@ const { page, category, mode, id } = Astro.props;
                                     }
 
                                 }
-                                else if (data.type === 'error') throw new Error(data.error);
+                                else if (data.type === 'error') streamError = data.error;
                             } catch (error) {
                                 console.error('Error parsing stream event:', error, e);
                             }
@@ -303,27 +233,34 @@ const { page, category, mode, id } = Astro.props;
                     if (messageContent) {
                         await typesetMathJax([messageContent]);
                         if (typeof window.activateDesmos === 'function') {
-                            try { window.activateDesmos(); } catch (error) { console.warn('Desmos error:', error); }
+                            try {
+                                window.activateDesmos();
+                            } catch (error) {
+                                console.warn('Desmos error:', error);
+                            }
                         }
-                        if (typeof window.initializeStepByStep === 'function') {
-                            try { window.initializeStepByStep(); } catch (error) { console.warn('Step-by-step error:', error); }
+                        if (typeof window.initializeSelectableQuestions === 'function') {
+                            try {
+                                window.initializeSelectableQuestions();
+                            } catch (error) {
+                                console.warn('Selectable questions error:', error);
+                            }
                         }
                     }
 
                     if (doneData) {
                         if (doneData.clientToolCalls) await executeClientToolCalls(doneData.clientToolCalls);
 
-                        const isNewChat = id === 'new';
-                        if (doneData.id && !threadId) {
-                            window.dispatchEvent(new CustomEvent('thread-created', {
-                                detail: { id: doneData.id, source: 'messages' }
-                            }));
-                        }
-                        if (isNewChat && doneData.id && category && mode) {
-                            window.location.href = `/${category}/${mode}/chat/${doneData.id}`;
-                        }
+                        if (doneData.id && !threadId) window.dispatchEvent(new CustomEvent('thread-created', {
+                            detail: { id: doneData.id, source: 'messages' }
+                        }));
+                        if (id === 'new' && doneData.id && category && mode) window.location.href = `/${category}/${mode}/chat/${doneData.id}`;
                         else if (doneData.id) threadId = doneData.id;
                     }
+
+                    if (streamError) throw new Error(streamError);
+                    if (!doneData) throw new Error('The response ended before it finished. Please try again.');
+                    if (!messageContent && !doneData.clientToolCalls) throw new Error('The tutor returned an empty response. Please try again.');
 
                     chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
                 }
@@ -340,35 +277,12 @@ const { page, category, mode, id } = Astro.props;
                 else {
                     if (data.clientToolCalls) await executeClientToolCalls(data.clientToolCalls);
 
-                    if (page === 'home' && data.id && category && mode) redirectToChat(data.id);
-                    else if (page === 'chat') {
-                        const isNewChat = (id === 'new');
-
-                        if (isNewChat && data.id && category && mode) {
-                            window.location.href = `/${category}/${mode}/chat/${data.id}`;
-                        }
-                        else await addMessage('assistant', data);
+                    if (studentMessageContent && typeof data.studentHtml === 'string') {
+                        studentMessageContent.replaceChildren(...new window.DOMParser().parseFromString(data.studentHtml, 'text/html').body.childNodes);
+                        void typesetMathJax([studentMessageContent]);
                     }
-                    else if (page === 'home') displayError('Failed to redirect to chat page.');
-                }
-
-                if (page === 'home') {
-                    const chatButtonContainer = document.querySelector('.chat-button-container');
-                    if (chatButtonContainer) {
-                        const btn = document.createElement('a');
-                        btn.href = `/chat/${data.id}`;
-
-                        const icon = document.createElement('span');
-                        icon.classList.add('material-symbols-outlined');
-                        icon.setAttribute('aria-hidden', 'true');
-                        icon.textContent = 'chat';
-                        btn.appendChild(icon);
-
-                        btn.appendChild(document.createTextNode(' Open in Chat'));
-                        btn.classList.add('btn', 'bg-primary', 'chat-button');
-                        chatButtonContainer.appendChild(btn);
-                    }
-                    threadId = data.id;
+                    if (id === 'new' && data.id && category && mode) window.location.href = `/${category}/${mode}/chat/${data.id}`;
+                    else await addMessage('assistant', data);
                 }
             }
         } catch (error) {
@@ -376,7 +290,8 @@ const { page, category, mode, id } = Astro.props;
             displayError(error.message || 'Unexpected error.');
         } finally {
             removeTypingIndicator();
-            if (!isRedirecting) setLoadingState(false);
+            isGenerating = false;
+            updateLoadingState();
         }
     }
 
@@ -384,23 +299,18 @@ const { page, category, mode, id } = Astro.props;
         document.getElementById('typing-indicator')?.remove();
     }
 
-    function setLoadingState(isLoading) {
+    function updateLoadingState() {
         try {
-            isGenerating = isLoading;
-            if (isLoading) {
-                if (spinner) spinner.style.display = 'inline-block';
+            if (isGenerating) {
                 if (sendButton) sendButton.disabled = true;
                 if (messageInput) {
-                    if (messageInput.dataset.defaultPlaceholder === undefined) {
-                        messageInput.dataset.defaultPlaceholder = messageInput.placeholder;
-                    }
+                    if (messageInput.dataset.defaultPlaceholder === undefined) messageInput.dataset.defaultPlaceholder = messageInput.placeholder;
                     messageInput.placeholder = 'Waiting for response...';
                 }
                 const icon = sendButton?.querySelector('i.material-symbols-outlined');
                 if (icon) icon.style.display = 'none';
             }
             else {
-                if (spinner) spinner.style.display = 'none';
                 if (sendButton) sendButton.disabled = !messageInput?.value?.trim();
                 if (messageInput) {
                     messageInput.placeholder = messageInput.dataset.defaultPlaceholder ?? messageInput.placeholder;
@@ -410,7 +320,7 @@ const { page, category, mode, id } = Astro.props;
                 if (icon) icon.style.display = 'inline-block';
             }
         } catch (error) {
-            console.error('Error in setLoadingState:', error);
+            console.error('Error updating the loading state:', error);
         }
     }
 
@@ -433,7 +343,6 @@ const { page, category, mode, id } = Astro.props;
         }
     }
 
-    // Matches the MathJax delimiters configured in Layout.astro ($…$, $$…$$, \(…\), \[…\])
     const mathDelimiterPattern = /\$|\\\(|\\\[/;
     const mathJaxTimeout = 10000;
 
@@ -441,21 +350,18 @@ const { page, category, mode, id } = Astro.props;
         const validElements = (Array.isArray(elements) || elements instanceof NodeList || elements ? [...elements] : []).filter(element => element != null);
         if (validElements.length === 0) return;
 
-        // Hide messages that contain math until they are typeset so raw LaTeX never shows
         validElements
             .filter(element => mathDelimiterPattern.test(element.textContent || ''))
-            .forEach(element => element.classList.add('mathjax-pending'));
+            .forEach(element => element.dataset.mathjaxPending = '');
 
         let timer;
         try {
             // Loading, startup and typesetting can each stall on a hung request, so limit the whole wait
             await Promise.race([
                 (async () => {
-                    // MathJax loads async, so wait for its script if it hasn't run yet
                     if (!window.MathJax?.startup?.promise) {
                         const script = document.getElementById('MathJax-script');
                         if (!script) throw new Error('MathJax script not found.');
-                        // The error event may have fired before these listeners were attached
                         if (script.dataset.failed === 'true') throw new Error('MathJax failed to load.');
                         await new Promise((resolve, reject) => {
                             script.addEventListener('load', resolve, { once: true });
@@ -467,15 +373,13 @@ const { page, category, mode, id } = Astro.props;
                     await window.MathJax.startup.promise.catch(error => console.error('MathJax startup error:', error));
                     await window.MathJax.typesetPromise(validElements);
                 })(),
-                new Promise((_, reject) => {
-                    timer = setTimeout(() => reject(new Error('MathJax took too long to typeset.')), mathJaxTimeout);
-                }),
+                new Promise((_, reject) => timer = setTimeout(() => reject(new Error('MathJax took too long to typeset.')), mathJaxTimeout)),
             ]);
         } catch (error) {
             console.error('MathJax typesetting error:', error);
         } finally {
             clearTimeout(timer);
-            validElements.forEach(element => element.classList.remove('mathjax-pending'));
+            validElements.forEach(element => delete element.dataset.mathjaxPending);
         }
     }
 
@@ -484,52 +388,68 @@ const { page, category, mode, id } = Astro.props;
 
         for (const toolCall of toolCalls) {
             if (toolCall.toolName === 'open-content') {
-                const { type, threadId: tid, category: cat, mode: m, url: providedUrl } = toolCall.args;
-                const url = providedUrl || (type && tid && cat && m ? `/${cat}/${m}/${type}/${tid}` : null);
+                const { type, threadId: tid, category: cat, mode: m, url: providedUrl } = toolCall.args ?? {};
+                const viewButtonTexts = {
+                    'study-guide': 'View Full Study Guide',
+                    'reference-sheet': 'View Full Reference Sheet',
+                    'infographic': 'View Infographic',
+                    'flashcards': 'View Flashcards',
+                    'practice-questions': 'View Practice Questions',
+                    'webpage': 'View Webpage',
+                    'mind-map': 'View Mind Map',
+                    'additional-resources': 'View Resources',
+                    'slideshow': 'View Slideshow',
+                    'summary': 'View Summary',
+                };
+                if (typeof type !== 'string' || !Object.hasOwn(viewButtonTexts, type) || typeof tid !== 'string' || !/^[a-z0-9_-]+$/i.test(tid)) continue;
+                const routeSegment = /^[a-z0-9_-]+$/i;
+                const url = typeof providedUrl === 'string' &&
+                    /^\/(?:[a-z0-9_-]+\/){3}[a-z0-9_-]+$/i.test(providedUrl) &&
+                    providedUrl.endsWith(`/${type}/${tid}`)
+                    ? providedUrl
+                    : typeof cat === 'string' && typeof m === 'string' && routeSegment.test(cat) && routeSegment.test(m)
+                        ? `/${cat}/${m}/${type}/${tid}`
+                        : null;
 
                 if (url && type) {
                     const section = document.querySelector(`#generate-${type}-btn`)?.closest('.sidebar-section');
-                    const sectionBody = section?.querySelector('.section-body');
+                    const sectionBody = section?.querySelector('.sidebar-section__body');
 
                     if (sectionBody) {
-                        const viewButtonTexts = {
-                            'study-guide': 'View Full Study Guide',
-                            'reference-sheet': 'View Full Reference Sheet',
-                            'infographic': 'View Infographic',
-                            'flashcards': 'View Flashcards',
-                            'practice-questions': 'View Practice Questions',
-                            'webpage': 'View Webpage',
-                            'mind-map': 'View Mind Map',
-                            'additional-resources': 'View Resources',
-                            'summary': 'View Summary',
-                        };
+                        const link = document.createElement('a');
+                        link.className = 'sidebar-section__view';
+                        link.href = url;
+                        link.target = '_blank';
+                        link.rel = 'noopener';
+                        const icon = document.createElement('span');
+                        icon.className = 'material-symbols-outlined';
+                        icon.setAttribute('aria-hidden', 'true');
+                        icon.textContent = 'open_in_new';
+                        const label = document.createElement('span');
+                        label.textContent = viewButtonTexts[type];
+                        link.append(icon, label);
+                        sectionBody.replaceChildren(link);
 
-                        const buttonText = viewButtonTexts[type] || `View ${type}`;
-
-                        sectionBody.innerHTML = `
-                            <a href="${url}" class="view-full-btn" target="_blank">
-                                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
-                                <span>${buttonText}</span>
-                            </a>
-                        `;
-
-                        const sectionHeader = section.querySelector('.section-header');
-                        if (sectionHeader && !section.querySelector('.regenerate-btn')) {
-                            const threadIdAttr = document.querySelector(`[data-thread-id]`)?.getAttribute('data-thread-id') || '';
+                        const sectionHeader = section.querySelector('.sidebar-section__header');
+                        if (sectionHeader && !section.querySelector('.sidebar-section__regenerate')) {
+                            const threadIdAttr = document.querySelector(`[data-thread-id]`)?.dataset.threadId || '';
                             const regenerateBtn = document.createElement('button');
                             regenerateBtn.type = 'button';
-                            regenerateBtn.className = 'regenerate-btn';
+                            regenerateBtn.className = 'sidebar-section__regenerate';
                             regenerateBtn.id = `regenerate-${type}-btn`;
                             regenerateBtn.title = `Regenerate`;
                             regenerateBtn.setAttribute('aria-label', `Regenerate`);
-                            regenerateBtn.setAttribute('data-thread-id', threadIdAttr);
-                            regenerateBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">refresh</span>';
+                            regenerateBtn.dataset.threadId = threadIdAttr;
+                            const refreshIcon = document.createElement('span');
+                            refreshIcon.className = 'material-symbols-outlined';
+                            refreshIcon.setAttribute('aria-hidden', 'true');
+                            refreshIcon.textContent = 'refresh';
+                            regenerateBtn.append(refreshIcon);
                             sectionHeader.appendChild(regenerateBtn);
                         }
                     }
 
-                    // Open in new tab; if popup blocked, sidebar is already updated
-                    window.open(url, '_blank');
+                    window.open(url, '_blank', 'noopener');
                 }
             }
         }
@@ -542,7 +462,6 @@ const { page, category, mode, id } = Astro.props;
                 return;
             }
 
-            const chatMessages = document.querySelector('.chat-messages');
             if (!chatMessages) {
                 console.error('Chat messages container not found');
                 return;
@@ -555,7 +474,7 @@ const { page, category, mode, id } = Astro.props;
 
                     for (const entry of data.toolCallLog) {
                         const entryDiv = document.createElement('div');
-                        entryDiv.className = 'tool-call-entry';
+                        entryDiv.className = 'tool-call-log__entry';
 
                         const icon = document.createElement('span');
                         icon.className = 'material-symbols-outlined';
@@ -564,7 +483,7 @@ const { page, category, mode, id } = Astro.props;
                         icon.textContent = entry.status === 'success' ? 'check_circle' : 'error';
 
                         const label = document.createElement('span');
-                        label.className = 'tool-name';
+                        label.className = 'tool-call-log__name';
                         label.textContent = labels[entry.toolName] || entry.toolName;
 
                         entryDiv.appendChild(icon);
@@ -575,17 +494,17 @@ const { page, category, mode, id } = Astro.props;
                     chatMessages.appendChild(logDiv);
                 }
 
-                // Skip empty assistant messages (e.g. those that only made tool calls)
                 if (!data.generatedText || !data.generatedText.trim()) {
                     chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
                     return;
                 }
 
                 const messageDiv = document.createElement('div');
-                messageDiv.className = 'message assistant';
+                messageDiv.className = 'message';
+                messageDiv.dataset.role = 'assistant';
 
                 const messageContent = document.createElement('div');
-                messageContent.className = 'message-content';
+                messageContent.className = 'message__content';
 
                 messageContent.innerHTML = data.generatedText;
 
@@ -602,11 +521,11 @@ const { page, category, mode, id } = Astro.props;
                     }
                 }
 
-                if (typeof window.initializeStepByStep === 'function') {
+                if (typeof window.initializeSelectableQuestions === 'function') {
                     try {
-                        window.initializeStepByStep();
+                        window.initializeSelectableQuestions();
                     } catch (error) {
-                        console.warn('Error initializing step-by-step:', error);
+                        console.warn('Error initializing selectable questions:', error);
                     }
                 }
 
@@ -621,7 +540,6 @@ const { page, category, mode, id } = Astro.props;
             }
         }
         else if (role === 'user') {
-            const chatMessages = document.querySelector('.chat-messages');
             if (!chatMessages) {
                 console.error('Chat messages container not found');
                 return;
@@ -629,39 +547,23 @@ const { page, category, mode, id } = Astro.props;
 
             try {
                 const messageDiv = document.createElement('div');
-                messageDiv.className = `message ${role}`;
+                messageDiv.className = 'message';
+                messageDiv.dataset.role = role;
 
                 const messageContent = document.createElement('div');
-                messageContent.className = `message-content ${role === 'user' ? 'bg-primary' : ''}`;
+                messageContent.className = 'message__content';
+                if (role === 'user') messageContent.dataset.bg = 'primary';
 
-                messageContent.innerHTML = new window.marked.Marked({ breaks: true, gfm: true, renderer: { html: ({ text }) => text.replace(/</g, '&lt;') } }).parse(data);
+                data.split(/\r?\n/).forEach((line, index) => {
+                    if (index > 0) messageContent.append(document.createElement('br'));
+                    messageContent.append(line);
+                });
 
                 messageDiv.appendChild(messageContent);
                 chatMessages.appendChild(messageDiv);
                 chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'smooth' });
 
-                await typesetMathJax([messageContent]);
-
-                if (typeof window.activateDesmos === 'function') {
-                    try {
-                        window.activateDesmos();
-                    } catch (error) {
-                        console.warn('Error activating Desmos:', error);
-                    }
-                }
-
-                if (typeof window.initializeStepByStep === 'function') {
-                    try {
-                        window.initializeStepByStep();
-                    } catch (error) {
-                        console.warn('Error initializing step-by-step:', error);
-                    }
-                }
-
-                chatMessages.scrollTo({
-                    top: chatMessages.scrollHeight,
-                    behavior: 'smooth'
-                });
+                return messageContent;
 
             } catch (error) {
                 console.error('ERROR in createPlainMessage:', error);
@@ -670,23 +572,8 @@ const { page, category, mode, id } = Astro.props;
         }
     }
 
-    function initializeCommon() {
-        try {
-            userSettings = JSON.parse(localStorage?.getItem('settings') || '{}') || {};
-        } catch {
-            userSettings = {};
-        }
-
-        if (typeof window.generateOutput !== 'function') {
-            displayError('Error: Core function generateOutput failed to initialize.');
-        }
-    }
-
-    // Extract thread id from the chat page URL; null for "new" so the API creates a thread
     function getThreadIdFromUrl() {
-        let pathSegments = window.location.pathname;
-        if (pathSegments.endsWith('/')) pathSegments = pathSegments.slice(0, -1);
-        const idFromUrl = pathSegments.split('/').pop();
+        const idFromUrl = window.location.pathname.replace(/\/$/, '').split('/').pop();
         if (idFromUrl && idFromUrl !== 'chat' && idFromUrl !== 'new') return idFromUrl;
         return null;
     }
@@ -696,60 +583,45 @@ const { page, category, mode, id } = Astro.props;
         if (!target?.classList.contains('message')) return;
 
         target.scrollIntoView({ block: 'center' });
-        target.classList.add('highlighted');
-        setTimeout(() => target.classList.remove('highlighted'), 3000);
+        target.dataset.highlighted = '';
+        setTimeout(() => delete target.dataset.highlighted, 3000);
     }
 
     async function initializePage() {
-        if (page === 'home') {
-            initializeCommon();
+        if (typeof window.generateOutput !== 'function') displayError('Error: Core function generateOutput failed to initialize.');
+        threadId = getThreadIdFromUrl() || threadId;
 
-            messageInput = document.querySelector('.text-paste');
-            sendButton = document.querySelector('.generate-button');
-            spinner = sendButton?.querySelector('.spinner');
-
-            if (messageInput && sendButton) messageInput.addEventListener('keydown', handleEnterKey);
+        if (messageInput) {
+            messageInput.addEventListener('keydown', e => {
+                if (e.key === 'Enter' && !e.shiftKey && e.target.value.trim() !== '') {
+                    e.preventDefault();
+                    if (!isGenerating && !sendButton.disabled) window.generateOutput();
+                }
+            });
+            messageInput.addEventListener('input', () => sendButton.disabled = !messageInput.value.trim());
         }
-        else if (page === 'chat') {
-            initializeCommon();
 
-            const idFromUrl = getThreadIdFromUrl();
-            if (idFromUrl) threadId = idFromUrl;
-
-            sendButton = document.querySelector('.send-button');
-            messageInput = document.querySelector('#message-input');
-
-            if (messageInput) {
-                messageInput.addEventListener('keydown', handleEnterKey);
-                messageInput.addEventListener('input', () => {
-                    sendButton.disabled = !messageInput.value.trim();
-                });
-            }
-
-            if (sendButton && messageInput) {
-                sendButton.addEventListener('click', () => {
-                    if (!isGenerating) {
-                        window.generateOutput();
-                        messageInput.focus();
-                    }
-                });
-            }
-
-            const elementsToTypeset = document.querySelectorAll('.chat-messages .message-content');
-            await typesetMathJax(elementsToTypeset);
-            window.activateDesmos();
-            const chatMessages = document.querySelector('.chat-messages');
-            chatMessages?.scrollTo({ top: chatMessages.scrollHeight, behavior: 'instant' });
-
-            // The page scrolls to the bottom again when it finishes loading, so wait for that before scrolling to a linked message
-            if (document.readyState === 'complete') scrollToHashMessage();
-            else window.addEventListener('load', scrollToHashMessage, { once: true });
-            window.addEventListener('hashchange', scrollToHashMessage);
+        if (sendButton && messageInput) {
+            sendButton.addEventListener('click', () => {
+                if (!isGenerating) {
+                    window.generateOutput();
+                    messageInput.focus();
+                }
+            });
         }
+
+        const elementsToTypeset = document.querySelectorAll('.chat-messages .message__content');
+        await typesetMathJax(elementsToTypeset);
+        window.activateDesmos();
+        chatMessages?.scrollTo({ top: chatMessages.scrollHeight, behavior: 'instant' });
+
+        // The page scrolls to the bottom again when it finishes loading, so wait for that before scrolling to a linked message
+        if (document.readyState === 'complete') scrollToHashMessage();
+        else window.addEventListener('load', scrollToHashMessage, { once: true });
+        window.addEventListener('hashchange', scrollToHashMessage);
     }
 
     document.addEventListener('DOMContentLoaded', initializePage);
 
-    // Also call appropriate handler immediately in case DOM is already loaded
     if (document.readyState === 'complete' || document.readyState === 'interactive') initializePage();
 </script>

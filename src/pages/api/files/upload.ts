@@ -1,14 +1,15 @@
 import { nanoid } from 'nanoid';
-import { db } from '@/db/initialize';
+
+import { eq } from 'drizzle-orm';
+import db from '@/db';
 import { threadsTable } from '@/db/schema';
+
+import type { APIRoute } from 'astro';
+
 import { extractTextFromFile } from '@/lib/file-processing';
 import type { UploadedFile } from '@/lib/threads';
 import { userFilesUpload } from '@/lib/uploadthing';
 import { getUserErrorMessage } from '@/lib/user-errors';
-
-import { eq } from 'drizzle-orm';
-
-import type { APIRoute } from 'astro';
 
 export const POST: APIRoute = async ({ request, locals }) => {
     const requestId = nanoid();
@@ -16,43 +17,30 @@ export const POST: APIRoute = async ({ request, locals }) => {
     try {
         // Use the authenticated session user, never a client-supplied email
         const email = locals.user?.email;
-        if (!email) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Authentication required' }),
-                { status: 401 }
-            );
-        }
+        if (!email) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'Authentication required'
+        }), { status: 401 });
 
         const formData = await request.formData();
         const file = formData.get('file');
         const threadId = formData.get('threadId');
 
-        if (!(file instanceof File) || typeof threadId !== 'string' || !threadId) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: 'Missing required fields'
-                }),
-                { status: 400 }
-            );
-        }
+        if (!(file instanceof File) || typeof threadId !== 'string' || !threadId) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'Missing required fields'
+        }), { status: 400 });
 
-        // Validate file size (max 10MB)
-        const MAX_SIZE = 10 * 1024 * 1024; // 10MB
-        if (file.size > MAX_SIZE) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: 'File size exceeds 10MB limit'
-                }),
-                { status: 400 }
-            );
-        }
+        const MAX_SIZE = 10 * 1024 * 1024;
+        if (file.size > MAX_SIZE) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'File size exceeds 10MB limit'
+        }), { status: 400 });
 
         const allowedTypes = [
             // Images
-            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
-            'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff', 'image/apng',
+            'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml',
+            'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff',
             // Documents
             'application/pdf',
             'application/msword',
@@ -77,15 +65,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
             'text/plain', 'text/csv', 'text/html', 'text/markdown'
         ];
 
-        if (!allowedTypes.includes(file.type)) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: 'File type not supported'
-                }),
-                { status: 400 }
-            );
-        }
+        if (!allowedTypes.includes(file.type)) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'File type not supported'
+        }), { status: 400 });
 
         const thread = await db
             .select()
@@ -93,15 +76,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
             .where(eq(threadsTable.id, threadId))
             .limit(1);
 
-        if (!thread.length || thread[0].email !== email) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: 'Thread not found or unauthorized'
-                }),
-                { status: 403 }
-            );
-        }
+        if (!thread.length || thread[0].email !== email) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'Thread not found or unauthorized'
+        }), { status: 403 });
 
         const extractedText = await extractTextFromFile(file);
 

@@ -1,30 +1,15 @@
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-import { eq } from 'drizzle-orm';
-
-export async function generateReferenceSheet(threadId: string, userPrompt?: string) {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const threadData = parseThreadData(threads[0].thread);
-    const messages = threadData?.messages ?? [];
-
-    const uploadedFiles = threads[0].uploadedFiles ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
-    const uploadedFilesContext = buildUploadedFilesContext(uploadedFiles);
+export async function generateReferenceSheet(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
 
     const referenceSheetPrompt =
-`${buildContentSystemPrompt('Reference Sheet', uploadedFilesContext)}
+`${buildContentSystemPrompt('Reference Sheet', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 Output the content directly without any wrapping HTML tags or dialog elements.
 
@@ -45,18 +30,15 @@ Math formatting: use \`$…$\` for displaying math formulas/equations inline and
     const result = await generateText(
         referenceSheetPrompt,
         'Now generate the reference sheet based on the above conversation. Output ONLY the reference sheet content in markdown format. Do not include any explanations, commentary, or conversation - just the reference sheet.',
-        messages,
-        config.model,
-        config.provider,
+        getContentHistory(thread, currentTurn),
+        config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
     );
 
-    if (!result.text || result.text.length === 0) {
-        throw new Error('Generated reference sheet is empty');
-    }
+    if (!result.text || result.text.length === 0) throw new Error('Generated reference sheet is empty');
 
-    await saveContent(threadId, 'reference-sheet', result.text);
+    await saveContent(thread.id, 'reference-sheet', result.text);
 
     return result.text;
 }

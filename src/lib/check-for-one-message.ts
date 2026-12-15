@@ -1,12 +1,15 @@
 import { nanoid } from 'nanoid';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
-import config from '@/lib/ai.config';
-import { generateWelcomeMessage } from '@/lib/generate-welcome-message';
-import categories from '@/lib/modes';
-import type { Message } from '@/lib/threads';
 
 import { eq } from 'drizzle-orm';
+import db from '@/db';
+import { threadsTable } from '@/db/schema';
+
+import { generateText } from '@/lib/ai-service';
+import config from '@/lib/ai.config';
+import categories from '@/lib/modes';
+import generateModePrompt from '@/lib/prompt-generator';
+import type { Message } from '@/lib/threads';
+import { modules } from '@/lib/tools';
 
 export interface CheckForOneMessageParams {
     messages: Message[];
@@ -23,7 +26,6 @@ export async function checkForOneMessage({
     mode,
     isAuthorized
 }: CheckForOneMessageParams): Promise<Message[]> {
-    // Check if there's only one message (user or AI, not system) and generate welcome message if needed
     const nonSystemMessages = messages.filter(msg => msg.role !== 'system');
 
     if (nonSystemMessages.length === 1 && threadId && isAuthorized) {
@@ -31,22 +33,28 @@ export async function checkForOneMessage({
             const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
 
             if (threads.length > 0) {
-                const systemPrompt = await (categories[category || '']?.modes?.[mode || '']?.prompt || Promise.resolve(''));
+                const systemPrompt = await generateModePrompt(threadId);
 
                 const convoHistory: Message[] = [
                     { role: 'system', content: systemPrompt },
                     ...nonSystemMessages
                 ];
 
-                // Generate welcome message (pass a copy of convoHistory to avoid mutation)
-                const welcomeMessage = await generateWelcomeMessage({
+                const welcomeMessage = (await generateText(
                     systemPrompt,
-                    convoHistory: [...convoHistory],
-                    userModel: threads[0].model || config.model,
-                    provider: threads[0].provider || 'openai',
-                    tools: categories[category || '']?.modes?.[mode || '']?.tools || {},
-                    requestId: `page-load-${threadId}`
-                });
+                    config.prompts.welcomeMessage,
+                    convoHistory,
+                    config.tiers[config.tier],
+                    modules,
+                    categories[category || '']?.modes?.[mode || '']?.excludedTools,
+                    25,
+                    `page-load-${threadId}`,
+                    threads[0].email ? {
+                        threadId,
+                        email: threads[0].email,
+                        studentTurn: nonSystemMessages[0]?.role === 'user' ? nonSystemMessages[0] : undefined,
+                    } : undefined,
+                )).text;
 
                 const updatedMessages: Message[] = [
                     ...nonSystemMessages,

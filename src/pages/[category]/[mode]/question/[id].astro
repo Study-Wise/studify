@@ -1,12 +1,12 @@
 ---
-import { marked } from 'marked';
-import { db } from '@/db/initialize';
+import { eq } from 'drizzle-orm';
+import db from '@/db';
 import { questionTable } from '@/db/schema';
+
 import appConfig from '@/lib/app.config';
 import categories from '@/lib/modes';
 import { idToQuestion } from '@/lib/question-utils';
-
-import { eq } from 'drizzle-orm';
+import renderMarkdown from '@/lib/render-markdown';
 
 import Layout from '@/layouts/Layout.astro';
 import '@/styles/pages/content/question.scss';
@@ -25,20 +25,16 @@ let questionData = null;
 let parsedAnswer = null;
 
 try {
-    const results = await db.select().from(questionTable).where(eq(questionTable.id, id || ''));
-
-    if (results.length > 0) {
-        questionData = results[0];
-
-        const currentViewCount = parseInt(questionData.viewCount) || 0;
+    questionData = (await db.select().from(questionTable).where(eq(questionTable.id, id || '')))[0];
+    if (questionData) {
         await db.update(questionTable)
             .set({
-                viewCount: String(currentViewCount + 1),
+                viewCount: ((parseInt(questionData.viewCount) || 0) + 1).toString(),
                 updatedAt: new Date()
             })
             .where(eq(questionTable.id, id || ''));
 
-        parsedAnswer = await marked.parse(questionData.answer);
+        parsedAnswer = renderMarkdown(questionData.answer);
     }
 } catch (error) {
     console.error('Error fetching question:', error);
@@ -66,61 +62,52 @@ const pageDescription = questionData?.answer
     : `Find answers to questions about ${modeName} in ${categoryName}. Get expert help with ${displayQuestion}`;
 const canonicalURL = new URL(Astro.url.pathname, Astro.site);
 ---
-
 <Layout title={pageTitle} mathjax={true}>
     <Fragment slot="head">
         <meta name="description" content={pageDescription} />
         <meta name="keywords" content={`${modeName}, ${categoryName}, questions, ${displayQuestion}, education, learning, study help`} />
-
         <meta property="og:type" content="article" />
         <meta property="og:url" content={canonicalURL} />
         <meta property="og:title" content={pageTitle} />
         <meta property="og:description" content={pageDescription} />
-
         <meta property="twitter:card" content="summary_large_image" />
         <meta property="twitter:url" content={canonicalURL} />
         <meta property="twitter:title" content={pageTitle} />
         <meta property="twitter:description" content={pageDescription} />
-
-        <link rel="canonical" href={canonicalURL} />
-
-        <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData)} />
-
         <meta name="robots" content="index, follow" />
         <meta name="author" content={appConfig.name} />
         <meta name="category" content={categoryName} />
         <meta name="topic" content={modeName} />
+        <link rel="canonical" href={canonicalURL} />
+        <script is:inline type="application/ld+json" set:html={JSON.stringify(structuredData).replace(/</g, '\\u003c')} />
     </Fragment>
-
-    <div class="question-page">
+    <div class="question">
         {!questionData ? (
-            <article class="question-empty">
+            <article class="question__empty">
                 <header>
-                    <h1 class="question-question">{displayQuestion}</h1>
-                    <nav class="question-breadcrumb" aria-label="Breadcrumb">
+                    <h1 class="question__question">{displayQuestion}</h1>
+                    <nav class="question__breadcrumb" aria-label="Breadcrumb">
                         <ol>
                             <li><a href="/">Home</a></li>
                             <li><a href={`/${category}`}>{categoryName}</a></li>
-                            <li><a href={`/${category}/${mode}`}>{modeName}</a></li>
+                            <li><a href={`/${category}/${mode}/chat/new`}>{modeName}</a></li>
                             <li aria-current="page">Questions</li>
                         </ol>
                     </nav>
                 </header>
-
-                <div class="empty-state">
+                <div class="question__empty-state">
                     <span class="material-symbols-outlined" aria-hidden="true">help_outline</span>
                     <h2>Answer Not Found</h2>
                     <p>This question hasn't been answered yet. Our AI is generating a response.</p>
                     <p>Please check back shortly, or ask your question in a new chat session.</p>
-                    <a href={`/${category}/${mode}`} class="btn primary">Ask in {modeName}</a>
+                    <a href={`/${category}/${mode}/chat/new`} class="btn" data-variant="primary">Ask in {modeName}</a>
                 </div>
             </article>
         ) : (
-            <article class="question-content" itemscope itemtype="https://schema.org/Question">
+            <article class="question__content" itemscope itemtype="https://schema.org/Question">
                 <header>
-                    <h1 class="question-question" itemprop="name">{displayQuestion}</h1>
-
-                    <nav class="question-breadcrumb" aria-label="Breadcrumb">
+                    <h1 class="question__question" itemprop="name">{displayQuestion}</h1>
+                    <nav class="question__breadcrumb" aria-label="Breadcrumb">
                         <ol itemscope itemtype="https://schema.org/BreadcrumbList">
                             <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
                                 <a itemprop="item" href="/">
@@ -135,7 +122,7 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
                                 <meta itemprop="position" content="2" />
                             </li>
                             <li itemprop="itemListElement" itemscope itemtype="https://schema.org/ListItem">
-                                <a itemprop="item" href={`/${category}/${mode}`}>
+                                <a itemprop="item" href={`/${category}/${mode}/chat/new`}>
                                     <span itemprop="name">{modeName}</span>
                                 </a>
                                 <meta itemprop="position" content="3" />
@@ -146,38 +133,32 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site);
                             </li>
                         </ol>
                     </nav>
-
-                    <div class="question-meta">
-                        <span class="question-category">{categoryName}</span>
-                        <span class="question-separator">•</span>
-                        <span class="question-mode">{modeName}</span>
-                        <span class="question-separator">•</span>
-                        <span class="question-views">{parseInt(questionData.viewCount) + 1} views</span>
+                    <div class="question__meta">
+                        <span class="question__category">{categoryName}</span>
+                        <span class="question__separator">•</span>
+                        <span class="question__mode">{modeName}</span>
+                        <span class="question__separator">•</span>
+                        <span class="question__views">{parseInt(questionData.viewCount) + 1} views</span>
                     </div>
                 </header>
-
-                <div class="question-answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
+                <div class="question__answer" itemprop="acceptedAnswer" itemscope itemtype="https://schema.org/Answer">
                     <div itemprop="text" set:html={displayAnswer} />
                 </div>
-
-                <footer class="question-footer">
-                    <div class="question-helpful">
+                <footer class="question__footer">
+                    <div class="question__helpful">
                         <p>Was this answer helpful?</p>
-                        <div class="question-actions">
-                            <a href={`/${category}/${mode}`} class="btn secondary">Ask Another Question</a>
-                            <a href={`/${category}/${mode}/chat/new`} class="btn primary">Start a Chat</a>
+                        <div class="question__actions">
+                            <a href={`/${category}/${mode}/chat/new`} class="btn" data-variant="primary">Start a Chat</a>
                         </div>
                     </div>
-
-                    <div class="question-related">
+                    <div class="question__related">
                         <h2>Need More Help?</h2>
                         <p>Get personalized tutoring and detailed explanations in our interactive chat.</p>
-                        <a href={`/${category}/${mode}`} class="question-link">
+                        <a href={`/${category}/${mode}/chat/new`} class="question__link">
                             Explore {modeName} <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                         </a>
                     </div>
                 </footer>
-
                 <meta itemprop="dateCreated" content={questionData.createdAt.toISOString()} />
                 <meta itemprop="dateModified" content={questionData.updatedAt.toISOString()} />
             </article>

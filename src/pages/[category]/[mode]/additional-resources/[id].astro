@@ -1,88 +1,66 @@
 ---
 import categories from '@/lib/modes';
-import { checkThreadAccess } from '@/lib/auth/check-thread-access';
+import { getThreadByToken } from '@/lib/threads';
 import type { Resource } from '@/lib/content/generate/additional-resources';
 import { getLatestResources } from '@/lib/content/latest/additional-resources';
 
 import ContentActions from '@/components/ContentActions.astro';
+import AccessDenied from '@/components/content/AccessDenied.astro';
 import Layout from '@/layouts/Layout.astro';
 import '@/styles/pages/content/additional-resources.scss';
 import '@/styles/pages/content/globals.scss';
 
 const { category, mode, id } = Astro.params;
-const chatUrl = `/${category}/${mode}/chat/${id}`;
 
 const categoryObj = category ? categories[category] : null;
 const modeObj = categoryObj?.modes?.[mode || ''];
 
 if (!categoryObj || !modeObj) return Astro.redirect('/404');
 
-const categoryName = categoryObj?.name || category;
-const modeName = modeObj?.name || mode;
+if (!await getThreadByToken(id || '', true)) return new Response(null, { status: 404 });
 
-const user = Astro.locals.user;
+if (!Astro.locals.user) return Astro.redirect('/user/sign-in');
 
-const { isAuthorized, isPublic, threadExists } = await checkThreadAccess(id || '', user, category, mode);
-
-if (!threadExists) return new Response(null, { status: 404 });
-
-if (!user && !isPublic) return Astro.redirect('/user/sign-in');
-
-const { content: latestResourcesJSON } = (isAuthorized || isPublic)
-    ? await getLatestResources(id || '')
-    : { content: null };
+const latestResources = await getLatestResources(id || '', Astro.locals.user);
 
 let resourcesData = null;
-if (latestResourcesJSON) {
+if (latestResources?.content) {
     try {
-        resourcesData = JSON.parse(latestResourcesJSON);
+        resourcesData = JSON.parse(latestResources.content);
     } catch (error) {
         console.error('Error parsing resources JSON:', error);
     }
 }
 ---
-
-<Layout title={`Resources | ${modeName} | ${categoryName}`} className="resources-page content-page">
-    {!isAuthorized && !isPublic ? (
-        <div class="empty-state">
-            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
-            <h2>Access Denied</h2>
-            <p>You don't have permission to view these resources.</p>
-            <a href="/" class="btn primary">Go Home</a>
-        </div>
+<Layout title={`Resources | ${modeObj.name} | ${categoryObj.name}`} className="resources-page content-page">
+    {!latestResources ? (
+        <AccessDenied />
     ) : (
         <>
-            <ContentActions
-                contentType="additional-resources"
-                threadId={id || ''}
-                hasContent={!!resourcesData}
-                isAuthorized={isAuthorized}
-                chatUrl={chatUrl}
-            />
+            <ContentActions threadId={id || ''} hasContent={!!resourcesData} />
             {resourcesData ? (
                 <div class="content-container">
-                    <div class="resources-header">
-                        <h1 class="resources-title">{resourcesData.topic}</h1>
-                        <p class="resources-subtitle">Curated educational resources to enhance your learning</p>
+                    <div class="resources-page__header">
+                        <h1 class="resources-page__title">{resourcesData.topic}</h1>
+                        <p class="resources-page__subtitle">Curated educational resources to enhance your learning</p>
                     </div>
-
                     {resourcesData.simulations && resourcesData.simulations.length > 0 && (
-                        <section class="resource-section">
-                            <div class="section-header">
+                        <section class="resources-page__section">
+                            <div class="resources-page__section-header">
                                 <span class="material-symbols-outlined" aria-hidden="true">science</span>
                                 <h2>Interactive Simulations</h2>
                             </div>
-                            <div class="resource-grid">
+                            <div class="resources-page__grid">
                                 {resourcesData.simulations.map((resource: Resource) => (
-                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resource-card">
-                                        <div class="resource-icon simulation">
+                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resources-page__card">
+                                        <div class="resources-page__card-icon" data-type="simulation">
                                             <span class="material-symbols-outlined" aria-hidden="true">science</span>
                                         </div>
-                                        <div class="resource-content">
-                                            <h3 class="resource-title">{resource.title}</h3>
-                                            <p class="resource-snippet">{resource.snippet}</p>
-                                            <div class="resource-footer">
-                                                <span class="resource-source">{resource.source}</span>
+                                        <div class="resources-page__card-content">
+                                            <h3 class="resources-page__card-title">{resource.title}</h3>
+                                            <p class="resources-page__card-snippet">{resource.snippet}</p>
+                                            <div class="resources-page__card-footer">
+                                                <span class="resources-page__card-source">{resource.source}</span>
                                                 <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
                                             </div>
                                         </div>
@@ -93,22 +71,22 @@ if (latestResourcesJSON) {
                     )}
 
                     {resourcesData.videos && resourcesData.videos.length > 0 && (
-                        <section class="resource-section">
-                            <div class="section-header">
+                        <section class="resources-page__section">
+                            <div class="resources-page__section-header">
                                 <span class="material-symbols-outlined" aria-hidden="true">play_circle</span>
                                 <h2>Video Tutorials</h2>
                             </div>
-                            <div class="resource-grid">
+                            <div class="resources-page__grid">
                                 {resourcesData.videos.map((resource: Resource) => (
-                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resource-card">
-                                        <div class="resource-icon video">
+                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resources-page__card">
+                                        <div class="resources-page__card-icon" data-type="video">
                                             <span class="material-symbols-outlined" aria-hidden="true">play_circle</span>
                                         </div>
-                                        <div class="resource-content">
-                                            <h3 class="resource-title">{resource.title}</h3>
-                                            <p class="resource-snippet">{resource.snippet}</p>
-                                            <div class="resource-footer">
-                                                <span class="resource-source">{resource.source}</span>
+                                        <div class="resources-page__card-content">
+                                            <h3 class="resources-page__card-title">{resource.title}</h3>
+                                            <p class="resources-page__card-snippet">{resource.snippet}</p>
+                                            <div class="resources-page__card-footer">
+                                                <span class="resources-page__card-source">{resource.source}</span>
                                                 <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
                                             </div>
                                         </div>
@@ -119,22 +97,22 @@ if (latestResourcesJSON) {
                     )}
 
                     {resourcesData.articles && resourcesData.articles.length > 0 && (
-                        <section class="resource-section">
-                            <div class="section-header">
+                        <section class="resources-page__section">
+                            <div class="resources-page__section-header">
                                 <span class="material-symbols-outlined" aria-hidden="true">article</span>
                                 <h2>Articles & Guides</h2>
                             </div>
-                            <div class="resource-grid">
+                            <div class="resources-page__grid">
                                 {resourcesData.articles.map((resource: Resource) => (
-                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resource-card">
-                                        <div class="resource-icon article">
+                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resources-page__card">
+                                        <div class="resources-page__card-icon" data-type="article">
                                             <span class="material-symbols-outlined" aria-hidden="true">article</span>
                                         </div>
-                                        <div class="resource-content">
-                                            <h3 class="resource-title">{resource.title}</h3>
-                                            <p class="resource-snippet">{resource.snippet}</p>
-                                            <div class="resource-footer">
-                                                <span class="resource-source">{resource.source}</span>
+                                        <div class="resources-page__card-content">
+                                            <h3 class="resources-page__card-title">{resource.title}</h3>
+                                            <p class="resources-page__card-snippet">{resource.snippet}</p>
+                                            <div class="resources-page__card-footer">
+                                                <span class="resources-page__card-source">{resource.source}</span>
                                                 <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
                                             </div>
                                         </div>
@@ -145,22 +123,22 @@ if (latestResourcesJSON) {
                     )}
 
                     {resourcesData.tutorials && resourcesData.tutorials.length > 0 && (
-                        <section class="resource-section">
-                            <div class="section-header">
+                        <section class="resources-page__section">
+                            <div class="resources-page__section-header">
                                 <span class="material-symbols-outlined" aria-hidden="true">school</span>
-                                <h2>Step-by-Step Tutorials</h2>
+                                <h2>selectable-questions Tutorials</h2>
                             </div>
-                            <div class="resource-grid">
+                            <div class="resources-page__grid">
                                 {resourcesData.tutorials.map((resource: Resource) => (
-                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resource-card">
-                                        <div class="resource-icon tutorial">
+                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resources-page__card">
+                                        <div class="resources-page__card-icon" data-type="tutorial">
                                             <span class="material-symbols-outlined" aria-hidden="true">school</span>
                                         </div>
-                                        <div class="resource-content">
-                                            <h3 class="resource-title">{resource.title}</h3>
-                                            <p class="resource-snippet">{resource.snippet}</p>
-                                            <div class="resource-footer">
-                                                <span class="resource-source">{resource.source}</span>
+                                        <div class="resources-page__card-content">
+                                            <h3 class="resources-page__card-title">{resource.title}</h3>
+                                            <p class="resources-page__card-snippet">{resource.snippet}</p>
+                                            <div class="resources-page__card-footer">
+                                                <span class="resources-page__card-source">{resource.source}</span>
                                                 <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
                                             </div>
                                         </div>
@@ -171,22 +149,22 @@ if (latestResourcesJSON) {
                     )}
 
                     {resourcesData.documentation && resourcesData.documentation.length > 0 && (
-                        <section class="resource-section">
-                            <div class="section-header">
+                        <section class="resources-page__section">
+                            <div class="resources-page__section-header">
                                 <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
                                 <h2>Documentation & References</h2>
                             </div>
-                            <div class="resource-grid">
+                            <div class="resources-page__grid">
                                 {resourcesData.documentation.map((resource: Resource) => (
-                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resource-card">
-                                        <div class="resource-icon documentation">
+                                    <a href={resource.url} target="_blank" rel="noopener noreferrer" class="resources-page__card">
+                                        <div class="resources-page__card-icon" data-type="documentation">
                                             <span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
                                         </div>
-                                        <div class="resource-content">
-                                            <h3 class="resource-title">{resource.title}</h3>
-                                            <p class="resource-snippet">{resource.snippet}</p>
-                                            <div class="resource-footer">
-                                                <span class="resource-source">{resource.source}</span>
+                                        <div class="resources-page__card-content">
+                                            <h3 class="resources-page__card-title">{resource.title}</h3>
+                                            <p class="resources-page__card-snippet">{resource.snippet}</p>
+                                            <div class="resources-page__card-footer">
+                                                <span class="resources-page__card-source">{resource.source}</span>
                                                 <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
                                             </div>
                                         </div>

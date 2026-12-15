@@ -1,21 +1,20 @@
 // Uses USER_ACCESS_TOKEN env variable to authenticate in development
 
-import { account, user as userTable } from '@/db/auth-schema';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
-import type { ThreadAccessResult } from '@/lib/auth/check-thread-access';
-import type { UserRole, User } from '@/lib/auth/types';
-
 import { eq } from 'drizzle-orm';
+import db from '@/db';
+import { account, user as userTable } from '@/db/auth-schema';
+import { threadsTable } from '@/db/schema';
 
-export function isDev(): boolean {
-    return (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development';
-}
+import appConfig from '@/lib/app.config';
+import type { ThreadAccessResult } from '@/lib/auth/thread-access';
+import type { User } from '@/lib/auth/types';
+
+export const isDev = (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development';
 
 const DEV_ACCESS_TOKEN = import.meta.env.USER_ACCESS_TOKEN || process.env.USER_ACCESS_TOKEN || null;
 
 export async function getDevUserId(): Promise<string | null> {
-    if (!isDev()) return null;
+    if (!isDev) return null;
     if (!DEV_ACCESS_TOKEN) return null;
 
     try {
@@ -44,14 +43,8 @@ export async function getDevUser(): Promise<User | null> {
         if (!user) return null;
 
         return {
-            id: user.id,
-            name: user.name,
-            email: user.email,
-            emailVerified: user.emailVerified,
-            image: user.image,
-            role: user.role === 'admin' || user.role === 'moderator' ? user.role : 'user',
-            createdAt: user.createdAt,
-            updatedAt: user.updatedAt,
+            ...user,
+            role: user.role === appConfig.adminRole || user.role === appConfig.moderatorRole ? user.role : 'user',
         };
     } catch (error) {
         console.error('Error fetching dev user:', error);
@@ -59,42 +52,27 @@ export async function getDevUser(): Promise<User | null> {
     }
 }
 
-export async function getDevUserRole(): Promise<UserRole | ''> {
-    return (await getDevUser())?.role || '';
-}
-
-export async function isDevUserAdmin(): Promise<boolean> {
-    return (await getDevUserRole()) === 'admin';
-}
-
 export async function isDevUserModerator(): Promise<boolean> {
-    return ['moderator', 'admin'].includes(await getDevUserRole());
+    return [appConfig.moderatorRole, appConfig.adminRole].includes((await getDevUser())?.role || '');
 }
 
 export async function isDevUserPremium(): Promise<boolean> {
-    return ['premium', 'moderator', 'admin'].includes(await getDevUserRole());
+    return [appConfig.premiumRole, appConfig.moderatorRole, appConfig.adminRole].includes((await getDevUser())?.role || '');
 }
 
-// Similar to checkThreadAccess but uses the dev access token
 export async function checkDevThreadAccess(
     threadId: string,
     urlCategory?: string,
     urlMode?: string
 ): Promise<ThreadAccessResult> {
-    if (!isDev()) {
-        return {
-            isAuthorized: false,
-            isPublic: false,
-            isPublicThread: false,
-            threadOwner: null,
-            threadExists: false,
-        };
-    }
+    if (!isDev) return {
+        isAuthorized: false,
+        isPublic: false,
+    };
 
     const devUser = await getDevUser();
     let threadOwner: string | null = null;
     let isPublicThread = false;
-    let threadExists = false;
 
     const userEmail = devUser?.email || null;
 
@@ -106,7 +84,6 @@ export async function checkDevThreadAccess(
                 .where(eq(threadsTable.id, threadId));
 
             if (thread) {
-                threadExists = true;
                 threadOwner = thread.email;
                 isPublicThread = thread.isPublic;
 
@@ -117,9 +94,6 @@ export async function checkDevThreadAccess(
                     return {
                         isAuthorized: false,
                         isPublic: false,
-                        isPublicThread: false,
-                        threadOwner: null,
-                        threadExists,
                     };
                 }
                 if (urlMode && thread.mode !== urlMode) {
@@ -129,9 +103,6 @@ export async function checkDevThreadAccess(
                     return {
                         isAuthorized: false,
                         isPublic: false,
-                        isPublicThread: false,
-                        threadOwner: null,
-                        threadExists,
                     };
                 }
 
@@ -152,18 +123,8 @@ export async function checkDevThreadAccess(
         }
     }
 
-    const isAuthorized = Boolean(
-        threadId &&
-            ((threadOwner && threadOwner === userEmail) ||
-                !threadOwner ||
-                devUser?.role === 'admin')
-    );
-
     return {
-        isAuthorized: isAuthorized,
-        isPublic: !isAuthorized && isPublicThread,
-        isPublicThread: isPublicThread,
-        threadOwner,
-        threadExists,
+        isAuthorized: !!threadId && (!threadOwner || threadOwner === userEmail || devUser?.role === appConfig.adminRole),
+        isPublic: isPublicThread && !(threadId && (!threadOwner || threadOwner === userEmail || devUser?.role === appConfig.adminRole)),
     };
 }

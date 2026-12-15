@@ -1,23 +1,21 @@
 import Exa from 'exa-js';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
+import { z } from 'zod';
+
+import { generateObject } from '@/lib/ai-service';
+import config from '@/lib/ai.config';
 import findSimulations from '@/lib/phet';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { VendorError } from '@/lib/user-errors';
 import { saveContent } from '@/lib/content/latest';
-
-import { eq } from 'drizzle-orm';
+import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
 const exa = new Exa(import.meta.env.EXA_SEARCH_API_KEY || process.env.EXA_SEARCH_API_KEY);
 
-// Categories that get PhET simulations, and modes within them that PhET doesn't cover
 const SIMULATION_CATEGORIES = ['science'];
 const SIMULATION_EXCLUDED_MODES = ['computer-science'];
 
-// Sites that hand over the exact homework answer, which conflicts with the "no direct answers" policy
 const ANSWER_DUMP_DOMAINS = ['bartleby.com', 'brainly.com', 'studyx.com', 'askfilo.com', 'chegg.com', 'coursehero.com', 'numerade.com'];
 
-// Domains each search leaves out or is limited to
 const EXCLUDED_DOMAINS = ['youtube.com', 'youtu.be', ...ANSWER_DUMP_DOMAINS];
 const DOCUMENTATION_DOMAINS = ['wikipedia.org', 'docs.python.org', 'developer.mozilla.org', 'mathworld.wolfram.com', 'britannica.com', 'scholar.google.com', 'openstax.org', 'ocw.mit.edu'];
 
@@ -39,34 +37,19 @@ interface ResourceCollection {
     generatedAt: string;
 }
 
-export async function generateResources(threadId: string, userPrompt?: string): Promise<string> {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
+export async function generateResources(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]): Promise<string> {
+    const thread = await getContentThread(threadId);
 
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const threadData = parseThreadData(threads[0].thread);
-    const messages = threadData?.messages ?? [];
-
-    const uploadedFiles = threads[0].uploadedFiles ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
-    const conversationText = messages
-        .filter(msg => msg.role === 'user')
-        .map(msg => msg.content)
-        .join(' ');
-
-    const uploadedFilesText = uploadedFiles
-        .filter(f => f.extractedText)
-        .map(f => f.extractedText)
-        .join(' ');
-
-    const combinedText = `${conversationText} ${uploadedFilesText}`.trim();
-    let topicSummary = combinedText.slice(0, 500);
-    if (userPrompt) topicSummary += ` ${userPrompt}`;
+    const topicSummary = (await generateObject(
+        `You decide what to search the web for to find educational resources (simulations, videos, articles, tutorials and documentation) that help a student with this conversation. Return one concise search topic: a short phrase of at most 12 words naming the concept or subject the student is studying. Do not return the student's exact homework question or any answer to it.${buildUploadedFilesContext(thread.uploadedFiles ?? [])}${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`,
+        'Return ONLY the search topic.',
+        getContentHistory(thread, currentTurn),
+        config.tiers[config.tier],
+        z.object({ topic: z.string().describe('A short search phrase naming the concept the student is studying') }),
+    )).topic;
 
     const resourceCollection: ResourceCollection = {
-        topic: threads[0].title || 'Study Resources',
+        topic: thread.title || 'Study Resources',
         simulations: [],
         videos: [],
         articles: [],
@@ -76,8 +59,7 @@ export async function generateResources(threadId: string, userPrompt?: string): 
     };
 
     try {
-        // Science threads also get interactive PhET simulations
-        if (SIMULATION_CATEGORIES.includes(threads[0].category) && !SIMULATION_EXCLUDED_MODES.includes(threads[0].mode)) {
+        if (SIMULATION_CATEGORIES.includes(thread.category) && !SIMULATION_EXCLUDED_MODES.includes(thread.mode)) {
             const simulations = await findSimulations(topicSummary);
             resourceCollection.simulations = simulations.map<Resource>(simulation => ({
                 title: simulation.title,
@@ -88,7 +70,6 @@ export async function generateResources(threadId: string, userPrompt?: string): 
             }));
         }
 
-        // Search for YouTube educational videos
         const videoResults = await exa.searchAndContents(
             `${topicSummary} educational video tutorial explanation`,
             {
@@ -106,7 +87,6 @@ export async function generateResources(threadId: string, userPrompt?: string): 
             source: new URL(result.url).hostname
         }));
 
-        // Search for articles and explanations
         const articleResults = await exa.searchAndContents(
             `${topicSummary} explanation guide article`,
             {
@@ -124,7 +104,6 @@ export async function generateResources(threadId: string, userPrompt?: string): 
             source: new URL(result.url).hostname
         }));
 
-        // Search for tutorials and step-by-step guides
         const tutorialResults = await exa.searchAndContents(
             `${topicSummary} tutorial step by step how to`,
             {
@@ -142,7 +121,6 @@ export async function generateResources(threadId: string, userPrompt?: string): 
             source: new URL(result.url).hostname
         }));
 
-        // Search for official documentation and reference materials
         const docResults = await exa.searchAndContents(
             `${topicSummary} documentation reference official`,
             {
@@ -165,7 +143,6 @@ export async function generateResources(threadId: string, userPrompt?: string): 
         throw new VendorError('Exa', 'Failed to search for educational resources', { cause: error });
     }
 
-    // Use https, and drop links already listed in an earlier section. URLs are compared ignoring protocol, "www.", case and trailing slashes.
     const seenUrls = new Set<string>();
     const sections: (keyof Pick<ResourceCollection, 'simulations' | 'videos' | 'articles' | 'tutorials' | 'documentation'>)[] = ['simulations', 'videos', 'articles', 'tutorials', 'documentation'];
     for (const section of sections) {
@@ -183,7 +160,7 @@ export async function generateResources(threadId: string, userPrompt?: string): 
 
     const content = JSON.stringify(resourceCollection, null, 2);
 
-    await saveContent(threadId, 'additional-resources', content);
+    await saveContent(thread.id, 'additional-resources', content);
 
     return content;
 }

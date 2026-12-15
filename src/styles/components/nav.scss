@@ -1,24 +1,24 @@
-@use '../variables/globals' as *;
 @use '../variables/tokens' as *;
+@use '../variables/colors/globals' as *;
 @use 'sass:color';
 
-.header-nav {
-    display: flex;
-    gap: 15px;
+.nav {
     flex-wrap: wrap;
+    gap: 15px;
+    display: flex;
 
-    .nav-btn {
-        display: flex;
-        align-items: center;
-        gap: 0.25em;
-        text-decoration: none;
+    &__button {
         padding: 8px 12px;
         border-radius: $border-radius-medium;
+        align-items: center;
+        gap: 0.25em;
         font-weight: $font-weight-medium;
+        text-decoration: none;
         white-space: nowrap;
         transition: all $transition-fast $ease;
+        display: flex;
 
-        &:hover, &:focus-visible, &.active {
+        &:hover, &:focus-visible, &[aria-current="page"] {
             color: $header-text;
         }
 
@@ -26,7 +26,7 @@
             background-color: color.adjust($section-title-light, $lightness: -10%);
         }
 
-        &.active {
+        &[aria-current="page"] {
             background-color: color.adjust($section-title-light, $lightness: 10%);
             font-weight: $font-weight-semibold;
 
@@ -36,21 +36,21 @@
         }
     }
 
-    &:not(.lite) .nav-btn {
-        background-color: $section-title-light;
+    &:not([data-mode="lite"]) &__button {
         color: $header-text;
+        background-color: $section-title-light;
     }
 
-    &.lite .nav-btn {
-        &:not(:hover, :focus-visible, .active) {
-            color: $section-title-light;
+    &[data-mode="lite"] &__button {
+        &:not(:hover, :focus-visible, [aria-current="page"]) {
+            color: var(--section-title);
         }
     }
 
     @media (width <= $breakpoint-medium) {
         gap: 10px;
 
-        .nav-btn {
+        &__button {
             padding: 6px 10px;
             font-size: 0.95rem;
         }

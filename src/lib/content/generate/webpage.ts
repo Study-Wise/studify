@@ -1,32 +1,16 @@
-import type { GatewayProviderOptions } from '@ai-sdk/gateway';
-import { generateText, stepCountIs } from 'ai';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
+import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData, type Message } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-import { eq } from 'drizzle-orm';
-
-export async function generateWebpage(threadId: string, userPrompt?: string) {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const threadData = parseThreadData(threads[0].thread);
-    const messages = threadData?.messages ?? [];
-
-    const uploadedFiles = threads[0].uploadedFiles ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
-    const uploadedFilesContext = buildUploadedFilesContext(uploadedFiles);
+export async function generateWebpage(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
 
     const webpagePrompt =
-`${buildContentSystemPrompt('Webpage', uploadedFilesContext)}
+`${buildContentSystemPrompt('Webpage', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 This should be a comprehensive resource that presents the concepts discussed in an engaging, visual format.
 
@@ -47,7 +31,7 @@ Content to include:
 - Main concepts with explanations
 - Visual representations of formulas (use proper mathematical notation)
 - Example problems with solutions
-- Interactive elements (like expandable sections for step-by-step solutions)
+- Interactive elements (like expandable sections for selectable-questions solutions)
 - Summary or key takeaways section
 
 Math formatting: Use MathJax or KaTeX (include the CDN) to render mathematical formulas properly. Use \\(...\\) for inline math and \\[...\\] for display math.
@@ -58,46 +42,30 @@ You may remove or modify sections as you see fit based on relevance to the topic
 
 ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELSE BEFORE OR AFTER THE HTML.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
-    const conversationMessages = messages.filter(msg => msg.role !== 'system' && msg.content !== '');
-    const messagesForAI: Message[] = [
-        {
-            role: 'system',
-            content: webpagePrompt
-        },
-        ...conversationMessages,
-        {
-            role: 'user',
-            content: 'Now generate the webpage based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.'
-        }
-    ];
-
-    // Generate the webpage with Claude Haiku via the AI Gateway, falling back to GPT-5.3 Codex
-    const result = await generateText({
-        model: 'anthropic/claude-haiku-4.5',
-        messages: messagesForAI,
-        tools: Object.fromEntries(
-            Object.entries(modules).filter(([key]) => !config.contentGenerationExcludeTools.includes(key))
-        ),
-        stopWhen: stepCountIs(5),
-        temperature: 0.7,
-        providerOptions: {
-            gateway: {
-                models: ['openai/gpt-5.3-codex'],
-            } satisfies GatewayProviderOptions
-        }
-    });
+    const result = await generateText(
+        webpagePrompt,
+        'Now generate the webpage based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
+        getContentHistory(thread, currentTurn),
+        config.tiers[config.tier],
+        modules,
+        config.contentGenerationExcludeTools,
+        5,
+        undefined,
+        thread.email ? { threadId: thread.id, email: thread.email } : undefined,
+        [],
+        0.7,
+    );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated webpage is empty');
 
-    // Strip away any text before and after the HTML
     const htmlStart = result.text.indexOf('<!DOCTYPE html>');
     const htmlEnd = result.text.lastIndexOf('</html>');
 
-    const content = (htmlStart !== -1 && htmlEnd !== -1)
-        ? result.text.substring(htmlStart, htmlEnd + 7) // +7 for '</html>' length
-        : result.text;
+    if (htmlStart === -1 || htmlEnd < htmlStart) throw new Error('Generated webpage is not a complete HTML document');
 
-    await saveContent(threadId, 'webpage', content);
+    const content = result.text.substring(htmlStart, htmlEnd + 7);
+
+    await saveContent(thread.id, 'webpage', content);
 
     return content;
 }

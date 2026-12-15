@@ -51,7 +51,7 @@
                 "hooks": [
                     {
                         "type": "command",
-                        "command": "node ~/.claude/hooks/index.js",
+                        "command": "node ~/.claude/hooks/index.js --grep-mode=readonly",
                         "timeout": 20
                     }
                 ]
@@ -118,10 +118,12 @@
             "Bash(nvm use)",
             "Bash(npm run check)",
             "Bash(ls:*)",
-            "Edit(*)",
-            "Write(*)"
+            "Edit",
+            "Write"
         ],
         "deny": [
+            "Bash(npx astro check)",
+            "Bash(* npx astro check)",
             "Bash(* git add *)",
             "Bash(* git commit *)",
             "Bash(* git push *)",

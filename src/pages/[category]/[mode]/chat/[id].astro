@@ -1,20 +1,20 @@
 ---
-import { marked, Marked } from 'marked';
 import { checkForOneMessage } from '@/lib/check-for-one-message';
 import categories from '@/lib/modes';
+import renderMarkdown from '@/lib/render-markdown';
 import { getMessages, getMessagesLength, getThreadByToken, type Message } from '@/lib/threads';
 import { labels } from '@/lib/tools';
-import { checkThreadAccess } from '@/lib/auth/check-thread-access';
+import { getThreadAccess } from '@/lib/auth/thread-access';
 
+import CharacterImage from '@/components/CharacterImage.astro';
 import Footer from '@/components/Footer.astro';
-import ChatTitle from '@/components/chat/ChatTitle.astro';
-import Header from '@/components/chat/Header.astro';
+import ChatHeader from '@/components/chat/Header.astro';
 import LeftSidebar from '@/components/chat/LeftSidebar.astro';
 import RightSidebar from '@/components/chat/RightSidebar.astro';
 import Toolbar from '@/components/chat/Toolbar.astro';
 import Layout from '@/layouts/Layout.astro';
 import MessagesScript from '@/scripts/messages.astro';
-import StepByStepScript from '@/scripts/step-by-step.astro';
+import SelectableQuestionsScript from '@/scripts/selectable-questions.astro';
 import '@/styles/pages/chat.scss';
 
 let { category, mode, id } = Astro.params || { category: '', mode: '', id: '' };
@@ -27,37 +27,22 @@ if (!categoryObj || !modeObj) return Astro.redirect('/404');
 const categoryName = categoryObj?.name || category;
 const modeName = modeObj?.name || mode;
 
-const examplePrompts = [
-    `Explain the basics of ${modeName}`,
-    `Quiz me on ${modeName}`,
-    `What are common mistakes students make in ${modeName}?`,
-];
-
 const user = Astro.locals.user;
 const user_email = user?.email || null;
 
 let isAuthorized = id === 'new';
 let isPublic = false;
 
-// Admins are authorized to view other users' threads but only the owner can rename them
-let isOwner = false;
-let isPublicThread = false;
-
 if (id !== 'new') {
-    const accessCheck = await checkThreadAccess(id || '', user, category, mode);
+    const accessCheck = await getThreadAccess(id || '', user, category, mode);
     isAuthorized = accessCheck.isAuthorized;
     isPublic = accessCheck.isPublic;
-    isOwner = !!user_email && accessCheck.threadOwner === user_email;
-    isPublicThread = accessCheck.isPublicThread;
-
 }
 
 const thread = id !== 'new' ? await getThreadByToken(id ?? '', (isAuthorized || isPublic)) : null;
 
-// Unknown thread IDs pass the access check as unclaimed, so start a fresh chat instead of rendering an empty one
 if (id !== 'new' && isAuthorized && !thread) return Astro.redirect(`/${category}/${mode}/chat/new`);
 
-// For new chats, user must be authenticated
 if ((id === 'new' && !user) || (!user && !isPublic)) return Astro.redirect(`/user/sign-in?returnBackUrl=${encodeURIComponent(`/${category}/${mode}/chat/${id}`)}`);
 
 const threadTitle = thread?.title || null;
@@ -77,101 +62,90 @@ if (id !== 'new') {
     });
 }
 
-// Pre-process messages to convert markdown to HTML (server-side)
-marked.setOptions({ breaks: true, gfm: true });
-const userMarked = new Marked({ breaks: true, gfm: true, renderer: { html: ({ text }) => text.replace(/</g, '&lt;') } });
-const processedMessages = await Promise.all(
-    messages
-        .filter(message => message.role !== 'system')
-        .map(async message => ({
-            ...message,
-            htmlContent: await (message.role === 'user' ? userMarked : marked).parse(message.content),
-            toolCallLog: message.toolCallLog ?? []
-        }))
-);
+const processedMessages = messages
+    .filter(message => message.role !== 'system')
+    .map(message => ({
+        ...message,
+        htmlContent: renderMarkdown(message.content, message.role === 'user' ? 'student' : 'material'),
+        toolCallLog: message.toolCallLog ?? [],
+    }));
 
-// Matches the MathJax delimiters configured in Layout.astro ($…$, $$…$$, \(…\), \[…\])
 const mathDelimiterPattern = /\$|\\\(|\\\[/;
 
 export const inNav = 'hide';
 ---
-<Layout title={`${threadTitle || (id === 'new' ? 'New Chat' : 'Chat')} | ${modeName} | ${categoryName}`} container={false} isChatArea={true} className="chat-page" hideCopyright={true} mathjax={true} desmos={modeObj.desmos === true}>
-    <header class="chat-header">
-        <div class="chat-title-container">
-            <ChatTitle title={threadTitle || (id === 'new' ? 'New Chat' : 'Chat')} threadId={id || ''} canRename={isOwner} />
-            <nav class="subject-breadcrumb" aria-label="Subject">
-                <ol>
-                    <li>{categoryName}</li>
-                    <li><a href={`/${category}/${mode}`}>{modeName}</a></li>
-                </ol>
-            </nav>
-        </div>
-        <Header pTitle={threadTitle || (id === 'new' ? 'New Chat' : 'Chat')} />
-    </header>
-    <input type="radio" name="sidebar-drawer" id="sidebar-drawer-closed" class="sidebar-drawer-input sr-only" checked />
-    <div class="sidebar-drawer-toggles">
-        <label class="sidebar-drawer-toggle left" for="sidebar-drawer-left">
+<Layout title={`${threadTitle?.replace(/\\[()[\]]|(?<!\\)\$/g, '').replace(/\\([a-zA-Z]+|[{}$])/g, '$1') || (id === 'new' ? 'New Chat' : 'Chat')} | ${modeName} | ${categoryName}`} container={false} isChatArea={true} className="chat-page" hideCopyright={true} mathjax={true} desmos={modeObj.desmos === true}>
+    <ChatHeader title={threadTitle || (id === 'new' ? 'New Chat' : 'Chat')} threadId={id || ''} canRename={!!user_email && thread?.email === user_email} />
+    <input type="radio" name="sidebar-drawer" id="sidebar-drawer-closed" class="sidebar-drawer__input sr-only" checked />
+    <div class="sidebar-drawer__toggles">
+        <label class="sidebar-drawer__toggle" data-side="left" for="sidebar-drawer-left">
             <span class="material-symbols-outlined" aria-hidden="true">folder_shared</span>
             <span>Files &amp; Sharing</span>
         </label>
-        <label class="sidebar-drawer-toggle right" for="sidebar-drawer-right">
-            <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
-            <span>Study Materials</span>
-        </label>
+        {modeObj.sidebarSections?.studyMaterials && (
+            <label class="sidebar-drawer__toggle" data-side="right" for="sidebar-drawer-right">
+                <span class="material-symbols-outlined" aria-hidden="true">auto_awesome</span>
+                <span>Study Materials</span>
+            </label>
+        )}
     </div>
-    <label class="sidebar-drawer-backdrop" for="sidebar-drawer-closed"></label>
-    <section class="chat-container">
-        <input type="radio" name="sidebar-drawer" id="sidebar-drawer-left" class="sidebar-drawer-input left sr-only" />
+    <label class="sidebar-drawer__backdrop" for="sidebar-drawer-closed"></label>
+    <section class="chat-container" data-sidebars={modeObj.sidebarSections?.studyMaterials ? 'both' : 'left'}>
+        <input type="radio" name="sidebar-drawer" id="sidebar-drawer-left" class="sidebar-drawer__input sr-only" data-side="left" />
         <LeftSidebar
-            isPublic={isPublicThread}
-            isAuthorized={isAuthorized}
+            isPublic={thread?.isPublic}
+            {isAuthorized}
             threadId={id || ''}
-            uploadedFiles={uploadedFiles}
-            email={user_email || ''}
-            category={category || ''}
+            {uploadedFiles}
+            {category}
             mode={mode || ''}
+            sidebarSections={modeObj.sidebarSections}
         />
         <section class="chat-section">
             <div class="chat-messages">
-                {isAuthorized && processedMessages.length === 0 ? (
-                    <div class="chat-empty-state">
-                        {modeObj.icon && <div class="empty-state-icon" aria-hidden="true">{modeObj.icon}</div>}
-                        <h3>Let's study {modeName}!</h3>
-                        <p>{modeObj.description}. Ask a question below to get started.</p>
-                        <div class="example-prompts">
-                            {examplePrompts.map(prompt => (
-                                <button type="button" class="example-prompt">{prompt}</button>
-                            ))}
-                        </div>
+                {isAuthorized && (
+                    <div class="empty-state">
+                        <CharacterImage mode={modeObj} />
+                        {modeObj.character && <div class="empty-state__name">{modeObj.character.name}</div>}
+                        <h3 class="empty-state__hook">{modeObj.hook ?? `Let's study ${modeName}!`}</h3>
+                        <p>{modeObj.description}.{processedMessages.length === 0 ? ' Ask a question below to get started.' : ''}</p>
+                        {processedMessages.length === 0 && (
+                            <div class="empty-state__prompts">
+                                {modeObj.examplePrompts?.slice().sort(() => Math.random() - 0.5).slice(0, 3).map(prompt => (
+                                    <button type="button" class="empty-state__prompt">{prompt}</button>
+                                ))}
+                            </div>
+                        )}
                     </div>
-                ) : isAuthorized || isPublic ? (
+                )}
+                {isAuthorized || isPublic ? (
                     processedMessages.map(message => (
                         <>
                             {message.toolCallLog.length > 0 && (
                                 <div class="tool-call-log">
                                     {message.toolCallLog.map(entry => (
-                                        <div class="tool-call-entry">
+                                        <div class="tool-call-log__entry">
                                             <span class="material-symbols-outlined" aria-hidden="true" data-state={entry.status}>
                                                 {entry.status === 'success' ? 'check_circle' : 'error'}
                                             </span>
-                                            <span class="tool-name">{labels[entry.toolName] ?? entry.toolName}</span>
+                                            <span class="tool-call-log__name">{labels[entry.toolName] ?? entry.toolName}</span>
                                         </div>
                                     ))}
                                 </div>
                             )}
-                            <div id={message.id && `message-${message.id}`} class:list={['message', message.role]}>
-                                <div class:list={['message-content', { 'bg-primary': message.role === 'user', 'mathjax-pending': mathDelimiterPattern.test(message.htmlContent) }]} set:html={message.htmlContent} />
+                            <div id={message.id && `message-${message.id}`} class="message" data-role={message.role}>
+                                <div class="message__content" data-bg={message.role === 'user' ? 'primary' : undefined} data-mathjax-pending={mathDelimiterPattern.test(message.content) ? '' : undefined} set:html={message.htmlContent} />
                             </div>
                         </>
                     ))
                 ) : (
                     <div class="unauthorized-message">
-                        <div class="message assistant">
-                            <div class="message-content">
-                                <div class="unauthorized-content">
+                        <div class="message unauthorized-message__message" data-role="assistant">
+                            <div class="message__content unauthorized-message__content">
+                                <div class="unauthorized-message__body">
                                     <h3>Access Denied</h3>
                                     <p>You don't have permission to view this conversation.</p>
-                                    <a href="/" class="btn primary">Go Home</a>
+                                    <a href="/" class="btn" data-variant="primary">Go Home</a>
                                 </div>
                             </div>
                         </div>
@@ -181,26 +155,28 @@ export const inNav = 'hide';
             {isAuthorized && <Toolbar />}
             <Footer hideCopyright={true} />
         </section>
-        <input type="radio" name="sidebar-drawer" id="sidebar-drawer-right" class="sidebar-drawer-input right sr-only" />
-        <RightSidebar
-            threadId={id || ''}
-            category={category || ''}
-            mode={mode || ''}
-            isAuthorized={isAuthorized}
-            isPublic={isPublic}
-        />
+        {modeObj.sidebarSections?.studyMaterials && (
+            <>
+                <input type="radio" name="sidebar-drawer" id="sidebar-drawer-right" class="sidebar-drawer__input sr-only" data-side="right" />
+                <RightSidebar
+                    threadId={id || ''}
+                    {category}
+                    {mode}
+                    {isAuthorized}
+                    {isPublic}
+                />
+            </>
+        )}
     </section>
     <script is:inline>
         const clientMessages = []
-        const classesToIgnore = ['message'];
         const messageEles = document.querySelectorAll('.chat-messages > .message');
         const outputTabs = ['study-guide', 'reference-sheet'];
 
         setTimeout(() => {
             messageEles.forEach(message => {
-                const classes = [...message.classList].filter(cls => !classesToIgnore.includes(cls));
-                const type = classes.join(',')
-                const content = message.querySelector('.message-content').innerHTML.trim();
+                const type = message.dataset.role;
+                const content = message.querySelector('.message__content').innerHTML.trim();
                 const tabShown = outputTabs[0]
 
                 clientMessages.push({
@@ -211,12 +187,12 @@ export const inNav = 'hide';
             });
         }, 1000);
 
-        document.querySelectorAll('.example-prompt').forEach(button => {
+        document.querySelectorAll('.empty-state__prompt').forEach(button => {
             button.addEventListener('click', () => {
                 const messageInput = document.getElementById('message-input');
                 messageInput.value = button.textContent;
                 messageInput.dispatchEvent(new Event('input'));
-                document.querySelector('.send-button').click();
+                document.querySelector('.chat-toolbar__send').click();
             });
         });
 
@@ -226,7 +202,6 @@ export const inNav = 'hide';
             chatMessages.scrollTo({ top: chatMessages.scrollHeight, behavior: 'instant' });
         });
     </script>
-    <script is:inline src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
-    <MessagesScript page="chat" category={category} mode={mode} id={id} />
-    <StepByStepScript />
+    <MessagesScript category={category} mode={mode} id={id} />
+    <SelectableQuestionsScript />
 </Layout>

@@ -1,0 +1,37 @@
+---
+import renderMarkdown from '@/lib/render-markdown';
+import type { PracticeQuestionData } from '@/lib/content/latest/practice-questions';
+
+import SelectableQuestionsScript from '@/scripts/selectable-questions.astro';
+
+interface Props {
+    steps: PracticeQuestionData['quiz'];
+    name: string;
+}
+
+const { steps, name } = Astro.props;
+---
+<section class="selectable-questions">
+    {steps.map((step, stepIndex) => (
+        <>
+            <div class="step">
+                <p class="step-description" set:html={renderMarkdown(step.description, 'inline')} />
+                <p class="step-question" set:html={renderMarkdown(step.question, 'inline')} />
+                <div class="step-question-choices">
+                    {step.choices.map((choice, choiceIndex) => (
+                        <>
+                            <label for={`${name}-${stepIndex}-${choiceIndex}`} class="step-question-choice" data-type={choice.correct ? 'correct' : undefined}>
+                                <input id={`${name}-${stepIndex}-${choiceIndex}`} name={`${name}-${stepIndex}`} type="radio" class="step-question-radio" />
+                                <div class="step-question-choice-content" set:html={renderMarkdown(choice.text, 'inline')} />
+                                <p class="answer-explanation"><span class="answer-verdict">{choice.correct ? 'Correct!' : 'Incorrect!'}</span> <Fragment set:html={renderMarkdown(choice.explanation, 'inline')} /></p>
+                            </label>
+                            {choiceIndex < step.choices.length - 1 && <hr class="divider" />}
+                        </>
+                    ))}
+                </div>
+            </div>
+            {stepIndex < steps.length - 1 && <hr class="divider" />}
+        </>
+    ))}
+</section>
+<SelectableQuestionsScript />

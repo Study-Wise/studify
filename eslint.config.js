@@ -67,6 +67,14 @@ export default [
         }
     },
     {
+        files: ['src/lib/cache.config.ts'],
+        languageOptions: {
+            globals: {
+                Request: 'readonly'
+            }
+        }
+    },
+    {
         files: ['src/**/*.astro'],
         languageOptions: {
             parser: parsers.astroParser,
@@ -116,7 +124,7 @@ export default [
             ...tsPlugin.configs.recommended.rules,
             '@typescript-eslint/no-explicit-any': 'error',
             '@typescript-eslint/no-unused-vars': 'off',
-            'arrow-parens': ['error', 'as-needed'],
+            'arrow-parens': 'off',
             'no-multiple-empty-lines': [
                 'error',
                 {

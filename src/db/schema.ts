@@ -1,8 +1,8 @@
-import config from '@/lib/ai.config';
-import type { ThreadData, UploadedFile } from '@/lib/threads';
-import type { ThreadContent } from '@/lib/content/latest/index';
-
 import { pgTable, varchar, timestamp, jsonb, boolean, text } from 'drizzle-orm/pg-core';
+
+import config from '@/lib/ai.config';
+import type { JSONValue, ThreadData, UploadedFile } from '@/lib/threads';
+import type { ThreadContent } from '@/lib/content/latest/index';
 
 const threadsTable = pgTable('threads', {
     id: text('id').primaryKey(),
@@ -11,10 +11,8 @@ const threadsTable = pgTable('threads', {
     uploadedFiles: jsonb('uploadedFiles').$type<UploadedFile[]>().notNull().default([]),
     content: jsonb('content').$type<ThreadContent>().notNull().default({}),
     email: text('email'),
-    category: text('category').notNull().default(config.defaultCategory),
-    mode: text('mode').notNull().default(config.defaultMode),
-    model: text('model').notNull().default(config.model),
-    provider: text('provider').notNull().default(config.provider),
+    category: text('category').notNull().default(config.defaults.category),
+    mode: text('mode').notNull().default(config.defaults.mode),
     isPublic: boolean('isPublic').notNull().default(false),
     createdAt: timestamp('createdAt').notNull().defaultNow(),
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
@@ -34,4 +32,11 @@ const questionTable = pgTable('questions', {
     updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 });
 
-export { threadsTable, questionTable };
+const teamPfpsTable = pgTable('teamPfps', {
+    username: text('username').primaryKey(),
+    images: jsonb('images').$type<Record<string, JSONValue>>().notNull().default({}),
+    createdAt: timestamp('createdAt').notNull().defaultNow(),
+    updatedAt: timestamp('updatedAt').notNull().defaultNow(),
+});
+
+export { threadsTable, questionTable, teamPfpsTable };

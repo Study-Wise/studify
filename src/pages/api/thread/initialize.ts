@@ -1,59 +1,46 @@
 import { nanoid } from 'nanoid';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
-import config from '@/lib/ai.config';
-import { getValidModelAndProvider } from '@/lib/models';
-import { isUserAdmin } from '@/lib/auth/admin';
 
 import { eq } from 'drizzle-orm';
+import db from '@/db';
+import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';
 
+import config from '@/lib/ai.config';
+import appConfig from '@/lib/app.config';
+import { getUserRole } from '@/lib/auth';
+
 export const POST: APIRoute = async ({ request, locals }) => {
     try {
-        const { category, mode, provider, tier, isPublic } = await request.json();
+        const { category, mode, isPublic } = await request.json();
 
-        if (!locals.user) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Authentication required' }),
-                {
-                    status: 401,
-                    headers: { 'Content-Type': 'application/json' },
-                }
-            );
-        }
+        if (!locals.user) return new Response(JSON.stringify({ status: 'error', error: 'Authentication required' }), {
+            status: 401,
+            headers: { 'Content-Type': 'application/json' },
+        });
 
-        if (!(await isUserAdmin(locals.user.email))) {
+        if ((await getUserRole(locals.user.email)) !== appConfig.adminRole) {
             if (
                 (await db.select().from(threadsTable).where(eq(threadsTable.email, locals.user.email))).length
-                >= config.maxThreadsPerUser
-            ) {
-                return new Response(
-                    JSON.stringify({
-                        status: 'error',
-                        error: `You have reached the maximum limit of ${config.maxThreadsPerUser} threads. Please delete some threads before creating new ones.`
-                    }),
-                    {
-                        status: 400,
-                        headers: { 'Content-Type': 'application/json' },
-                    }
-                );
-            }
+                >= config.freeLimits.threadsPerUser
+            ) return new Response(JSON.stringify({
+                status: 'error',
+                error: `You have reached the maximum limit of ${config.freeLimits.threadsPerUser} threads. Please delete some threads before creating new ones.`
+            }), {
+                status: 400,
+                headers: { 'Content-Type': 'application/json' },
+            });
         }
 
         const newThreadId = nanoid();
-
-        const { model: initialModel, provider: initialProvider } = await getValidModelAndProvider(provider, tier);
 
         await db.insert(threadsTable).values({
             id: newThreadId,
             title: '',
             thread: { messages: [] },
             email: locals.user.email,
-            category: category || config.defaultCategory,
-            mode: mode || config.defaultMode,
-            model: initialModel,
-            provider: initialProvider,
+            category: category || config.defaults.category,
+            mode: mode || config.defaults.mode,
             isPublic: isPublic === true,
             isDev: (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development'
         });

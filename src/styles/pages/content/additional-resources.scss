@@ -1,190 +1,221 @@
-@use '../../variables/globals' as *;
 @use '../../variables/tokens' as *;
+@use '../../variables/colors/globals' as *;
 @use 'sass:list';
 @use 'sass:map';
 
 .resources-page {
-    min-height: calc(100dvh - 4rem);
+    min-height: calc(100dvh - $sizing-massive);
 
-    .resources-header {
-        margin-block-end: 2rem;
+    &__header {
+        margin-block-end: $spacing-1xl;
         text-align: center;
+    }
 
-        .resources-title {
-            font-size: 2rem;
-            font-weight: 700;
-            color: var(--body-text);
-            margin-block-end: 0.5rem;
+    &__title {
+        margin-block-end: $spacing-1xs;
+        color: var(--body-text);
+        font-size: $font-size-4x-large;
+        font-weight: 700;
+    }
+
+    &__subtitle {
+        color: rgb(from var(--body-text) r g b / 70%);
+        font-size: $font-size-base;
+    }
+
+    &__section {
+        margin-block-end: $spacing-huge;
+    }
+
+    &__section-header {
+        margin-block-end: $spacing-large;
+        padding-block-end: $spacing-small;
+        border-block-end: 2px solid var(--border-color);
+        align-items: center;
+        gap: $spacing-small;
+        display: flex;
+
+        .material-symbols-outlined {
+            color: list.nth(map.get($accent-colors, primary), 1);
+            font-size: 1.75rem;
         }
 
-        .resources-subtitle {
-            font-size: 1rem;
-            color: rgb(from var(--body-text) r g b / 70%);
+        h2 {
+            margin: 0;
+            color: var(--body-text);
+            font-size: $font-size-2x-large;
+            font-weight: 600;
         }
     }
 
-    .resource-section {
-        margin-block-end: 3rem;
+    &__grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: $spacing-large;
+    }
 
-        .section-header {
-            display: flex;
-            align-items: center;
-            gap: 0.75rem;
-            margin-block-end: 1.5rem;
-            padding-block-end: 0.75rem;
-            border-block-end: 2px solid var(--border-color);
+    &__card {
+        height: 100%;
+        color: inherit;
+        background-color: var(--message-bg);
+        border: 1px solid var(--border-color);
+        border-radius: $border-radius-large;
+        flex-direction: column;
+        text-decoration: none;
+        transition: all 0.2s $ease;
+        overflow: hidden;
+        display: flex;
 
-            .material-symbols-outlined {
-                font-size: 1.75rem;
-                color: list.nth(map.get($accent-colors, primary), 1);
-            }
+        &:hover {
+            box-shadow: 0 0 12px rgb(0 0 0 / 10%);
+            border-color: list.nth(map.get($accent-colors, primary), 1);
+            translate: 0 -2px;
+        }
+    }
 
-            h2 {
-                font-size: 1.5rem;
-                font-weight: 600;
-                color: var(--body-text);
-                margin: 0;
-            }
+    &__card:hover &__card-icon {
+        transform: scale(1.05);
+    }
+
+    &__card-icon {
+        height: 80px;
+        justify-content: center;
+        align-items: center;
+        transition: transform 0.2s $ease;
+        display: flex;
+
+        .material-symbols-outlined {
+            color: white;
+            font-size: 2.5rem;
         }
 
-        .resource-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-            gap: 1.5rem;
+        &[data-type="simulation"] {
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, nonary), 1), list.nth(map.get($accent-colors, nonary), 2));
         }
 
-        .resource-card {
-            display: flex;
-            flex-direction: column;
-            background-color: var(--message-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 0.75rem;
-            overflow: hidden;
-            transition: all 0.2s $ease;
-            text-decoration: none;
-            color: inherit;
-            height: 100%;
-
-            &:hover {
-                translate: 0 -2px;
-                box-shadow: 0 0 12px rgb(0 0 0 / 10%);
-                border-color: list.nth(map.get($accent-colors, primary), 1);
-
-                .resource-icon {
-                    transform: scale(1.05);
-                }
-            }
-
-            .resource-icon {
-                display: flex;
-                align-items: center;
-                justify-content: center;
-                height: 80px;
-                transition: transform 0.2s $ease;
-
-                .material-symbols-outlined {
-                    font-size: 2.5rem;
-                    color: white;
-                }
-
-                &.simulation {
-                    background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
-                }
-
-                &.video {
-                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                }
-
-                &.article {
-                    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
-                }
-
-                &.tutorial {
-                    background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
-                }
-
-                &.documentation {
-                    background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
-                }
-            }
-
-            .resource-content {
-                display: flex;
-                flex-direction: column;
-                flex: 1;
-                padding: 1.25rem;
-
-                .resource-title {
-                    font-size: 1.125rem;
-                    font-weight: 600;
-                    color: var(--body-text);
-                    margin-block-end: 0.75rem;
-                    line-height: 1.4;
-                    display: -webkit-box;
-
-                    --lc: 2;
-
-                    -webkit-line-clamp: var(--lc);
-                    line-clamp: var(--lc);
-                    -webkit-box-orient: vertical;
-                    overflow: hidden;
-                }
-
-                .resource-snippet {
-                    font-size: 0.875rem;
-                    color: rgb(from var(--body-text) r g b / 70%);
-                    line-height: 1.5;
-                    margin-block-end: 1rem;
-                    display: -webkit-box;
-
-                    --lc: 3;
-
-                    -webkit-line-clamp: var(--lc);
-                    line-clamp: var(--lc);
-                    -webkit-box-orient: vertical;
-                    overflow: hidden;
-                    flex: 1;
-                }
-
-                .resource-footer {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    padding-block-start: 0.75rem;
-                    border-block-start: 1px solid var(--border-color);
-
-                    .resource-source {
-                        font-size: 0.75rem;
-                        color: rgb(from var(--body-text) r g b / 50%);
-                        font-weight: 500;
-                    }
-
-                    .material-symbols-outlined {
-                        font-size: 1rem;
-                        color: list.nth(map.get($accent-colors, primary), 1);
-                    }
-                }
-            }
+        &[data-type="video"] {
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, quaternary), 1), list.nth(map.get($accent-colors, quaternary), 2));
         }
+
+        &[data-type="article"] {
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, denary), 1), list.nth(map.get($accent-colors, denary), 2));
+        }
+
+        &[data-type="tutorial"] {
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, primary), 1), list.nth(map.get($accent-colors, primary), 2));
+        }
+
+        &[data-type="documentation"] {
+            background: linear-gradient(135deg, list.nth(map.get($accent-colors, tertiary), 1), list.nth(map.get($accent-colors, tertiary), 2));
+        }
+    }
+
+    &__card-content {
+        flex: 1;
+        padding: 1.25rem;
+        flex-direction: column;
+        display: flex;
+    }
+
+    &__card-title {
+        --lc: 2;
+
+        margin-block-end: $spacing-small;
+        color: var(--body-text);
+        font-size: 1.125rem;
+        font-weight: 600;
+        line-height: 1.4;
+        -webkit-line-clamp: var(--lc);
+        line-clamp: var(--lc);
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+    }
+
+    &__card-snippet {
+        --lc: 3;
+
+        flex: 1;
+        margin-block-end: $spacing-medium;
+        color: rgb(from var(--body-text) r g b / 70%);
+        font-size: 0.875rem;
+        line-height: 1.5;
+        -webkit-line-clamp: var(--lc);
+        line-clamp: var(--lc);
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+    }
+
+    &__card-footer {
+        padding-block-start: $spacing-small;
+        border-block-start: 1px solid var(--border-color);
+        justify-content: space-between;
+        align-items: center;
+        display: flex;
+
+        .material-symbols-outlined {
+            color: list.nth(map.get($accent-colors, primary), 1);
+            font-size: $font-size-base;
+        }
+    }
+
+    &__card-source {
+        color: rgb(from var(--body-text) r g b / 50%);
+        font-size: $font-size-1x-small;
+        font-weight: 500;
     }
 
     @media (width <= $breakpoint-medium) {
-        padding: 1rem;
+        padding: $spacing-medium;
 
-        .resources-header {
-            .resources-title {
-                font-size: 1.5rem;
-            }
+        &__title {
+            font-size: $font-size-2x-large;
+        }
 
-            .resources-subtitle {
-                font-size: 0.875rem;
+        &__subtitle {
+            font-size: 0.875rem;
+        }
+
+        &__grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media print {
+        min-height: 0;
+
+        &__section {
+            margin-block-end: $spacing-large;
+        }
+
+        &__grid {
+            grid-template-columns: 1fr;
+            gap: $spacing-small;
+        }
+
+        &__card {
+            height: auto;
+            background-color: transparent;
+            break-inside: avoid;
+
+            &::after {
+                content: attr(href);
+                padding: 0 1.25rem $spacing-small;
+                font-size: 0.75rem;
+                overflow-wrap: anywhere;
             }
         }
 
-        .resource-section {
-            .resource-grid {
-                grid-template-columns: 1fr;
-            }
+        &__card-icon {
+            display: none;
+        }
+
+        &__card-title, &__card-snippet {
+            --lc: none;
+
+            -webkit-line-clamp: var(--lc);
+            line-clamp: var(--lc);
         }
     }
 }

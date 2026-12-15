@@ -1,0 +1,92 @@
+<script>
+    const themeSwitcher = document.getElementById('theme-switcher');
+    const themeMenu = document.getElementById('theme-menu');
+    const switcherIcon = themeSwitcher?.querySelector('.material-symbols-outlined');
+    const menuItems = Array.from(themeMenu?.querySelectorAll<HTMLButtonElement>('.theme-switcher__menu-item') ?? []);
+
+    const storedTheme = localStorage.getItem('user-theme') ?? 'system';
+
+    setTheme(menuItems.some(item => item.dataset.themeValue === storedTheme) ? storedTheme : 'system');
+
+    function setTheme(value: string) {
+        const selectedItem = menuItems.find(item => item.dataset.themeValue === value);
+        if (!selectedItem) return;
+
+        menuItems.forEach(item => item.setAttribute('aria-checked', (item === selectedItem).toString()));
+
+        if (switcherIcon) switcherIcon.textContent = selectedItem.dataset.themeIcon ?? '';
+        themeSwitcher?.setAttribute('aria-label', `Theme: ${selectedItem.querySelector('.theme-switcher__menu-label')?.textContent ?? value}`);
+        document.documentElement.dataset.theme = value;
+        localStorage.setItem('user-theme', value);
+    }
+
+    function openMenu() {
+        themeMenu?.removeAttribute('hidden');
+        themeSwitcher?.setAttribute('aria-expanded', 'true');
+        (menuItems.find(item => item.getAttribute('aria-checked') === 'true') ?? menuItems[0])?.focus();
+    }
+
+    function closeMenu(returnFocus: boolean) {
+        themeMenu?.setAttribute('hidden', '');
+        themeSwitcher?.setAttribute('aria-expanded', 'false');
+        if (returnFocus) themeSwitcher?.focus();
+    }
+
+    function focusItem(index: number) {
+        menuItems[(index + menuItems.length) % menuItems.length]?.focus();
+    }
+
+    themeSwitcher?.addEventListener('click', e => {
+        e.stopPropagation();
+        if (themeMenu && !themeMenu.hasAttribute('hidden')) closeMenu(false);
+        else openMenu();
+    });
+
+    themeSwitcher?.addEventListener('keydown', e => {
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            openMenu();
+        }
+    });
+
+    menuItems.forEach(item => {
+        item.addEventListener('click', () => {
+            setTheme(item.dataset.themeValue ?? 'system');
+            closeMenu(true);
+        });
+    });
+
+    themeMenu?.addEventListener('click', e => e.stopPropagation());
+
+    themeMenu?.addEventListener('keydown', e => {
+        const currentIndex = menuItems.findIndex(item => item === document.activeElement);
+
+        switch (e.key) {
+            case 'ArrowDown':
+                e.preventDefault();
+                focusItem(currentIndex + 1);
+                break;
+            case 'ArrowUp':
+                e.preventDefault();
+                focusItem(currentIndex - 1);
+                break;
+            case 'Home':
+                e.preventDefault();
+                focusItem(0);
+                break;
+            case 'End':
+                e.preventDefault();
+                focusItem(menuItems.length - 1);
+                break;
+            case 'Escape':
+                e.preventDefault();
+                closeMenu(true);
+                break;
+            case 'Tab':
+                closeMenu(true);
+                break;
+        }
+    });
+
+    document.addEventListener('click', () => themeMenu && !themeMenu.hasAttribute('hidden') && closeMenu(false));
+</script>

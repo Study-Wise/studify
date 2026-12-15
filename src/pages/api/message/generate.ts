@@ -1,44 +1,36 @@
 import { nanoid } from 'nanoid';
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
-import {
-    streamText,
-    extractToolData,
-    generateTitle,
-} from '@/lib/ai-service';
-import config from '@/lib/ai.config';
-import { generateWelcomeMessage } from '@/lib/generate-welcome-message';
-import { getValidModelAndProvider, providers } from '@/lib/models';
-import categories from '@/lib/modes';
-import type { Mode } from '@/lib/modes';
-import generateModePrompt from '@/lib/prompt-generator';
-import { parseThreadData, type Message } from '@/lib/threads';
-import type { ToolContext } from '@/lib/tools';
-import { VendorError, getUserErrorMessage } from '@/lib/user-errors';
-import isValidEmail from '@/lib/validation';
-import { isUserAdmin } from '@/lib/auth/admin';
 
 import { and, eq, type InferSelectModel } from 'drizzle-orm';
+import db from '@/db';
+import { threadsTable } from '@/db/schema';
 
 import type { APIRoute } from 'astro';
 
-type Thread = InferSelectModel<typeof threadsTable>;
-
+import { generateText, streamText, extractToolData, generateTitle } from '@/lib/ai-service';
+import config from '@/lib/ai.config';
+import appConfig from '@/lib/app.config';
+import { getUserRole } from '@/lib/auth';
+import categories from '@/lib/modes';
+import generateModePrompt from '@/lib/prompt-generator';
+import renderMarkdown from '@/lib/render-markdown';
+import { parseThreadData, type Message } from '@/lib/threads';
+import { modules } from '@/lib/tools';
+import type { ToolContext } from '@/lib/tools';
+import { VendorError, getUserErrorMessage, THREAD_NOT_FOUND_MESSAGE } from '@/lib/user-errors';
+import isValidEmail from '@/lib/validation';
 const MATH_CLOSERS: Record<string, string> = { '$$': '$$', '$': '$', '\\(': '\\)', '\\[': '\\]' };
+const standaloneGenerationTools = new Set(['generate-content', 'generate-image', 'grade-explanation', 'hint-ladder', 'step-checker']);
 
 export const POST: APIRoute = async ({ request, locals }) => {
     const requestId = nanoid();
     const startTime = Date.now();
 
     try {
-        const { text: userPrompt, id: thread_id, provider, tier, isPublic = false, category, mode } = await request.json();
+        const { text: userPrompt, id: thread_id, tier, isPublic = false, category, mode } = await request.json();
 
-        let modeObj: Mode = {name: '', description: ''};
-        if (category && mode) modeObj = categories[category]?.modes?.[mode];
-        else console.warn(`⚠️ [${requestId}] No category/mode specified, using default mode`);
+        const modeObj = categories[category || config.defaults.category]?.modes?.[mode || config.defaults.mode];
 
         let current_thread_id: string | undefined = thread_id;
-        let isNewThread = false;
 
         if (!locals.user) {
             console.error(`❌ [${requestId}] Authentication required but not provided`);
@@ -51,11 +43,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        const user_email = locals.user.email;
-        const isAdmin = await isUserAdmin(user_email);
+        const role = await getUserRole(locals.user.email);
 
-        if (!isValidEmail(user_email)) {
-            console.error(`❌ [${requestId}] Invalid email format:`, user_email);
+        if (!isValidEmail(locals.user.email)) {
+            console.error(`❌ [${requestId}] Invalid email format:`, locals.user.email);
             return new Response(
                 JSON.stringify({ status: 'error', error: 'Invalid email' }),
                 {
@@ -65,49 +56,43 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
+        if (
+            role !== appConfig.adminRole &&
+            (!current_thread_id || (await db.select().from(threadsTable).where(eq(threadsTable.id, current_thread_id))).length === 0) &&
+            (await db.select().from(threadsTable).where(eq(threadsTable.email, locals.user.email))).length >= config.freeLimits.threadsPerUser
+        ) {
+            console.error(`❌ [${requestId}] Thread limit exceeded for user:`, locals.user.email);
+            return new Response(
+                JSON.stringify({
+                    status: 'error',
+                    error: `You have reached the maximum limit of ${config.freeLimits.threadsPerUser} threads. Please delete some threads before creating new ones.`
+                }),
+                {
+                    status: 400,
+                    headers: { 'Content-Type': 'application/json' },
+                }
+            );
+        }
+
         if (!current_thread_id) {
             try {
-
-                if (user_email) {
-                    if (!isAdmin) {
-                        if ((await db.select().from(threadsTable).where(eq(threadsTable.email, user_email))).length >= config.maxThreadsPerUser) {
-                            console.error(`❌ [${requestId}] Thread limit exceeded for user:`, user_email);
-                            return new Response(
-                                JSON.stringify({
-                                    status: 'error',
-                                    error: `You have reached the maximum limit of ${config.maxThreadsPerUser} threads. Please delete some threads before creating new ones.`
-                                }),
-                                {
-                                    status: 400,
-                                    headers: { 'Content-Type': 'application/json' },
-                                }
-                            );
-                        }
-                    }
-                }
-
                 const newThreadId = nanoid();
                 if (!newThreadId) {
                     console.error(`❌ [${requestId}] Failed to generate thread ID`);
                     throw new Error('Failed to generate thread ID');
                 }
 
-                const resolved = await getValidModelAndProvider(provider, tier);
-
                 await db.insert(threadsTable).values({
                     id: newThreadId,
                     title: '',
                     thread: { messages: [] },
-                    email: user_email,
-                    category: category || config.defaultCategory,
-                    mode: mode || config.defaultMode,
-                    model: resolved.model,
-                    provider: resolved.provider,
+                    email: locals.user.email,
+                    category: category || config.defaults.category,
+                    mode: mode || config.defaults.mode,
                     isPublic: isPublic,
                     isDev: (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development'
                 });
                 current_thread_id = newThreadId;
-                isNewThread = true;
             } catch (error) {
                 console.error(`❌ [${requestId}] Error generating thread:`, error);
                 return new Response(
@@ -120,26 +105,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
             }
         }
 
-        let systemPrompt = await (modeObj.prompt || generateModePrompt(categories[config.defaultCategory].modes[config.defaultMode], config.defaultCategory)) + `
-<thread-context>
-threadId: ${current_thread_id}
-category: ${category || config.defaultCategory}
-mode: ${mode || config.defaultMode}
-</thread-context>
+        let convoHistory: Message[] = [];
 
-Use the above thread context when calling tools that require category or mode parameters. Content tools always operate on this thread automatically.
-
-IMPORTANT: When the user asks you to search, look up information, or use a tool, you MUST actually call the appropriate tool. Do NOT pretend or hallucinate that you used a tool—instead make the actual tool call and use the real results. If a tool call is available and relevant to the user's request, use it.
-`;
-
-        const objPlace: Message = {
-            role: 'system',
-            content: systemPrompt,
-        }
-
-        let convoHistory: Message[] = [objPlace];
-
-        let userData: Thread | undefined = undefined;
+        let userData: InferSelectModel<typeof threadsTable> | undefined = undefined;
         if (current_thread_id) {
             try {
                 const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, current_thread_id));
@@ -147,10 +115,10 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                 if (threads.length > 0) {
                     userData = threads[0];
 
-                    if (userData.email && userData.email !== user_email) {
+                    if (userData.email && userData.email !== locals.user.email) {
                         console.error(`❌ [${requestId}] Unauthorized access attempt:`, {
                             threadOwner: userData.email,
-                            requestingUser: user_email
+                            requestingUser: locals.user.email
                         });
                         return new Response(
                             JSON.stringify({ error: 'Unauthorized access to thread' }),
@@ -166,15 +134,18 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                         typeof userData.thread === 'object' &&
                         'messages' in userData.thread &&
                         Array.isArray(userData.thread.messages)
-                    ) {
-                        convoHistory = [objPlace, ...parseThreadData(userData.thread).messages];
-                    }
-                    else {
-                        console.warn(`⚠️ [${requestId}] No valid conversation history found in thread data, keeping system message only`);
-                    }
+                    ) convoHistory = parseThreadData(userData.thread).messages;
+                    else console.warn(`⚠️ [${requestId}] No valid conversation history found in thread data, keeping system message only`);
                 }
                 else {
-                    console.warn(`⚠️ [${requestId}] Thread not found in database, using system message only:`, current_thread_id);
+                    console.error(`❌ [${requestId}] Thread not found in database:`, current_thread_id);
+                    return new Response(
+                        JSON.stringify({ status: 'error', error: THREAD_NOT_FOUND_MESSAGE }),
+                        {
+                            status: 404,
+                            headers: { 'Content-Type': 'application/json' },
+                        }
+                    );
                 }
             } catch (error) {
                 console.error(`❌ [${requestId}] Error fetching conversation history:`, error);
@@ -188,31 +159,17 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
             }
         }
 
-        if (userData) {
-            const uploadedFiles = userData.uploadedFiles || [];
-            if (uploadedFiles.length > 0) {
-                const fileList = uploadedFiles
-                    .map(f => {
-                        const header = `--- File: ${f.name} (${f.type}, ${f.size} bytes) ---`;
-                        return f.extractedText ? `${header}\n${f.extractedText}` : header;
-                    })
-                    .join('\n\n');
-                systemPrompt += `\n\n### Uploaded Files\nThe user has uploaded the following files to this conversation. Use this content to inform your responses:\n\n${fileList}`;
+        const systemPrompt = await generateModePrompt(current_thread_id);
+        if (convoHistory[0]?.role === 'system') convoHistory[0] = { role: 'system', content: systemPrompt };
+        else convoHistory.unshift({ role: 'system', content: systemPrompt });
 
-                convoHistory[0] = { role: 'system', content: systemPrompt };
-            }
-        }
-
-        if (!isAdmin) {
-            const currentUserMessageCount = convoHistory.filter(msg => msg.role === 'user').length;
-            const newUserMessageCount = currentUserMessageCount + 1;
-
-            if (newUserMessageCount > config.maxMessagesPerThread) {
+        if (role !== appConfig.adminRole) {
+            if (convoHistory.filter(msg => msg.role === 'user').length + 1 > config.freeLimits.messagesPerThread) {
                 console.error(`❌ [${requestId}] User message limit exceeded for thread:`, current_thread_id);
                 return new Response(
                     JSON.stringify({
                         status: 'error',
-                        error: `This thread has reached the maximum limit of ${config.maxMessagesPerThread} user messages. Please start a new conversation.`
+                        error: `This thread has reached the maximum limit of ${config.freeLimits.messagesPerThread} user messages. Please start a new conversation.`
                     }),
                     {
                         status: 400,
@@ -222,53 +179,33 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
             }
         }
 
-        let userModel: string;
-        let selectedProvider: string;
+        const visualFiles = (userData?.uploadedFiles ?? []).filter(file => file.type.startsWith('image/') || file.type === 'application/pdf');
 
-        if (userData && userData.model && userData.provider) {
-            // Use stored model and provider directly (already resolved at thread creation)
-            userModel = userData.model;
-            selectedProvider = userData.provider;
-        }
-        else {
-            const { model: resolvedModel, provider: resolvedProvider } = await getValidModelAndProvider(provider, tier);
+        const studentTurn = { id: nanoid(), content: userPrompt };
+        convoHistory.push({ ...studentTurn, role: 'user' });
+        const toolContext: ToolContext = {
+            threadId: current_thread_id!,
+            email: locals.user.email,
+            studentTurn,
+        };
 
-            userModel = resolvedModel;
-            selectedProvider = resolvedProvider;
-        }
-
-        // Server-verified context for tools: thread ownership was checked above, so tools must use this rather than any thread ID chosen by the model
-        const toolContext: ToolContext = { threadId: current_thread_id!, email: user_email };
-
-        // --- Special handling for first message: Generate AI welcome response ---
-        if (convoHistory.length === 1) {
-            let messagesSaved = false;
+        // The first turn consists of the system prompt and the new student message.
+        if (convoHistory.length === 2) {
+            const firstMessageState = { created: !thread_id, saved: false };
             try {
-                convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
-
-                const tools = modeObj.tools || {};
-                const welcomeMessage = await generateWelcomeMessage({
-                    systemPrompt,
-                    convoHistory,
-                    userModel,
-                    provider: selectedProvider,
-                    tools,
-                    requestId,
-                    toolContext
-                });
+                const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
+                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[tier || config.tier], tools, undefined, 25, requestId, toolContext, visualFiles)).text;
 
                 convoHistory.push({ id: nanoid(), role: 'assistant', content: welcomeMessage });
 
                 const convoHistoryWithoutSystem = convoHistory.filter(msg => msg.role !== 'system');
 
-                if (isNewThread || userData) {
+                if (firstMessageState.created || userData) {
                     await db.update(threadsTable)
                         .set({
                             thread: { messages: convoHistoryWithoutSystem },
-                            category: category || config.defaultCategory,
-                            mode: mode || config.defaultMode,
-                            model: userModel,
-                            provider: selectedProvider,
+                            category: category || config.defaults.category,
+                            mode: mode || config.defaults.mode,
                             updatedAt: new Date()
                         })
                         .where(eq(threadsTable.id, current_thread_id!));
@@ -278,46 +215,34 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                         id: current_thread_id,
                         title: '',
                         thread: { messages: convoHistoryWithoutSystem },
-                        email: user_email,
-                        category: category || config.defaultCategory,
-                        mode: mode || config.defaultMode,
-                        model: userModel,
-                        provider: provider,
+                        email: locals.user.email,
+                        category: category || config.defaults.category,
+                        mode: mode || config.defaults.mode,
                         isPublic: isPublic,
                         isDev: (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development'
                     }).onConflictDoUpdate({
                         target: threadsTable.id,
                         set: {
                             thread: { messages: convoHistoryWithoutSystem },
-                            category: category || config.defaultCategory,
-                            mode: mode || config.defaultMode,
-                            model: userModel,
-                            provider: provider,
+                            category: category || config.defaults.category,
+                            mode: mode || config.defaults.mode,
                             updatedAt: new Date()
                         }
                     });
                 }
-                messagesSaved = true;
-
-                const convoTitle = await generateTitle({
-                    convoHistory,
-                    userModel: config.model,
-                    provider: config.provider
-                });
+                firstMessageState.saved = true;
 
                 await db.update(threadsTable)
                     .set({
-                        title: convoTitle,
+                        title: await generateTitle(convoHistory, config.tiers[config.tier]),
                         updatedAt: new Date()
                     })
                     .where(eq(threadsTable.id, current_thread_id!));
 
-                const { marked } = await import('marked');
-                marked.setOptions({ breaks: true, gfm: true });
-
                 return new Response(
                     JSON.stringify({
-                        generatedText: await marked.parse(welcomeMessage),
+                        generatedText: renderMarkdown(welcomeMessage),
+                        studentHtml: renderMarkdown(userPrompt, 'student'),
                         generatedTitle: true,
                         id: current_thread_id,
                     }),
@@ -329,42 +254,37 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
             } catch (error) {
                 console.error(`❌ [${requestId}] Error handling first message:`, error);
 
-                // The thread was created for this message, so remove it rather than leave an empty, untitled chat behind when the first reply fails
-                if (isNewThread && !messagesSaved) {
+                if (firstMessageState.created && !firstMessageState.saved) {
                     try {
                         await db.delete(threadsTable)
-                            .where(and(eq(threadsTable.id, current_thread_id!), eq(threadsTable.email, user_email)));
-                    } catch (error) {
-                        console.error(`❌ [${requestId}] Failed to remove empty thread:`, error);
+                            .where(and(eq(threadsTable.id, current_thread_id!), eq(threadsTable.email, locals.user.email)));
+                    } catch (deleteError) {
+                        console.error(`❌ [${requestId}] Failed to remove empty thread:`, deleteError);
                     }
                 }
                 throw error;
             }
         }
 
-        // Add the user message to the history that gets saved. streamText works on a filtered copy, so a user message it appends never reaches this array
-        convoHistory.push({ id: nanoid(), role: 'user', content: userPrompt });
-
-        const tools = modeObj.tools || {};
+        const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
         let streamResult: Awaited<ReturnType<typeof streamText>>;
         try {
             streamResult = await streamText(
                 systemPrompt,
                 userPrompt,
                 convoHistory,
-                userModel,
-                selectedProvider,
+                config.tiers[tier || config.tier],
                 tools,
                 undefined,
                 25,
                 requestId,
-                toolContext
+                toolContext,
+                visualFiles
             );
         } catch (error) {
             console.error(`❌ [${requestId}] Failed to start AI stream:`, error);
-            const vendorError = new VendorError(providers[selectedProvider]?.name ?? selectedProvider, 'Failed to start AI stream', { cause: error });
             return new Response(
-                JSON.stringify({ error: getUserErrorMessage(vendorError, 'get a response', requestId) }),
+                JSON.stringify({ error: getUserErrorMessage(new VendorError(config.tiers[tier || config.tier].split('/')[0], 'Failed to start AI stream', { cause: error }), 'get a response', requestId) }),
                 { status: 500, headers: { 'Content-Type': 'application/json' } }
             );
         }
@@ -375,103 +295,81 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
         }
         const isDev = (import.meta.env.NODE_ENV || process.env.NODE_ENV) === 'development';
 
-        // The title as stored when this request started; generated titles only replace this value
-        const storedTitle = userData?.title ?? 'Untitled Conversation';
-
-        const responseStream = new ReadableStream({
+        return new Response(new ReadableStream({
             async start(controller) {
                 try {
+                    controller.enqueue(sendEvent({ type: 'student-message', html: renderMarkdown(userPrompt, 'student') }));
                     let streamedText = '';
-                    let lastHtmlAt = 0;
-                    const { marked } = await import('marked');
-                    marked.setOptions({ breaks: true, gfm: true });
-
+                    const htmlThrottle: { lastAt: number; html: string | undefined } = { lastAt: 0, html: undefined };
                     for await (const part of streamResult.fullStream) {
                         const streamPart = part;
                         if (streamPart.type === 'text-delta') {
-                            const textDelta = streamPart.text || '';
-                            streamedText += textDelta;
-                            let html: string | undefined;
-                            if (Date.now() - lastHtmlAt >= config.streamHtmlInterval) {
-                                lastHtmlAt = Date.now();
-                                // Leave out a formula that is still being written, so half a formula never shows
+                            streamedText += streamPart.text || '';
+                            if (Date.now() - htmlThrottle.lastAt >= config.streamHtmlInterval) {
+                                htmlThrottle.lastAt = Date.now();
                                 let open: RegExpMatchArray | undefined;
                                 for (const match of streamedText.matchAll(/\$\$|\$|\\[()[\]]/g)) {
                                     if (!open && MATH_CLOSERS[match[0]]) open = match;
                                     else if (open && match[0] === MATH_CLOSERS[open[0]]) open = undefined;
                                 }
-                                html = await marked.parse(open ? streamedText.slice(0, open.index) : streamedText);
+                                htmlThrottle.html = renderMarkdown(open ? streamedText.slice(0, open.index) : streamedText);
                             }
-                            controller.enqueue(sendEvent({ type: 'text', text: textDelta, html }));
+                            controller.enqueue(sendEvent({ type: 'text', text: streamPart.text || '', html: htmlThrottle.html }));
+                            htmlThrottle.html = undefined;
                         }
-                        else if (streamPart.type === 'tool-call') {
-                            const toolCallId = streamPart.toolCallId || '';
-                            const toolName = streamPart.toolName || '';
-                            controller.enqueue(sendEvent({ type: 'tool-call', toolCallId, toolName }));
-                        }
+                        else if (streamPart.type === 'tool-call') controller.enqueue(sendEvent({ type: 'tool-call', toolCallId: streamPart.toolCallId || '', toolName: streamPart.toolName || '' }));
                         else if (streamPart.type === 'tool-result') {
                             try {
-                                const raw = streamPart.output;
-                                const parsed = typeof raw === 'string' ? JSON.parse(raw) : raw;
-                                if (typeof parsed === 'object' && parsed !== null && 'status' in parsed && parsed.status === 'error') {
-                                console.warn(`⚠️ [${requestId}] Tool returned an error status:`, parsed);
-                            }
+                                const parsed = typeof streamPart.output === 'string' ? JSON.parse(streamPart.output) : streamPart.output;
+                                controller.enqueue(sendEvent({
+                                    type: 'tool-result',
+                                    toolCallId: streamPart.toolCallId || '',
+                                    toolName: streamPart.toolName || '',
+                                    status: typeof parsed === 'object' && parsed !== null && 'status' in parsed && parsed.status === 'error' ? 'error' : 'success'
+                                }));
                             } catch {
-                                // JSON parse error ignored, status remains as initial value
+                                controller.enqueue(sendEvent({ type: 'tool-result', toolCallId: streamPart.toolCallId || '', toolName: streamPart.toolName || '', status: 'success' }));
                             }
                         }
-                        else if (streamPart.type === 'error') {
-                            throw new VendorError(providers[selectedProvider]?.name ?? selectedProvider, 'AI stream failed', { cause: streamPart.error });
-                        }
+                        else if (streamPart.type === 'error') throw new VendorError(config.tiers[tier || config.tier].split('/')[0], 'AI stream failed', { cause: streamPart.error });
                     }
 
                     const [fullText, steps] = await Promise.all([streamResult.text, streamResult.steps]);
-                    const { clientToolCalls, toolCallLog } = extractToolData(steps);
+                    const { clientToolCalls, toolCallLog: completedToolCalls } = extractToolData(steps);
+                    const toolCallLog = completedToolCalls.map(entry => standaloneGenerationTools.has(entry.toolName)
+                        ? { ...entry, result: '' }
+                        : entry
+                    );
 
                     const assistantMessage: Message = { id: nanoid(), role: 'assistant', content: fullText };
                     if (toolCallLog.length > 0) assistantMessage.toolCallLog = toolCallLog;
                     convoHistory.push(assistantMessage);
-                    const messages = convoHistory.filter(msg => msg.role !== 'system');
+                    const convoHistoryWithoutSystem = convoHistory.filter(msg => msg.role !== 'system');
                     if (current_thread_id && userData) {
-                        // Leave the title out: the user may have renamed the chat while this response streamed
                         await db.update(threadsTable)
-                            .set({ thread: { messages }, updatedAt: new Date(), isDev })
+                            .set({ thread: { messages: convoHistoryWithoutSystem }, updatedAt: new Date(), isDev })
                             .where(eq(threadsTable.id, current_thread_id!));
                     }
                     else if (current_thread_id) {
                         await db.insert(threadsTable).values({
                             id: current_thread_id,
-                            title: storedTitle,
-                            thread: { messages },
-                            email: user_email,
-                            category: category || config.defaultCategory,
-                            mode: mode || config.defaultMode,
-                            model: userModel,
-                            provider: selectedProvider,
+                            title: userData?.title ?? 'Untitled Conversation',
+                            thread: { messages: convoHistoryWithoutSystem },
+                            email: locals.user.email,
+                            category: category || config.defaults.category,
+                            mode: mode || config.defaults.mode,
                             isPublic: isPublic,
                             isDev,
                         }).onConflictDoUpdate({
                             target: threadsTable.id,
-                            set: { thread: { messages }, updatedAt: new Date(), isDev },
+                            set: { thread: { messages: convoHistoryWithoutSystem }, updatedAt: new Date(), isDev },
                         });
-                    }
-
-                    if (!userData?.title) {
-                        try {
-                            const title = await generateTitle({ convoHistory, userModel, provider: selectedProvider });
-                            await db.update(threadsTable)
-                                .set({ title, updatedAt: new Date() })
-                                // Skip if the chat was renamed while the title was generated
-                                .where(and(eq(threadsTable.id, current_thread_id!), eq(threadsTable.title, storedTitle)));
-                        } catch (error) {
-                            console.error(`❌ [${requestId}] Title generation failed:`, error);
-                        }
                     }
 
                     controller.enqueue(sendEvent({
                         type: 'done',
                         id: current_thread_id,
-                        generatedText: await marked.parse(fullText),
+                        generatedText: renderMarkdown(fullText),
                         toolCallLog: toolCallLog.length > 0 ? toolCallLog : undefined,
                         clientToolCalls: clientToolCalls.length > 0 ? clientToolCalls : undefined,
                     }));
@@ -479,10 +377,9 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
 
                     if (!userData?.title) {
                         try {
-                            const title = await generateTitle({ convoHistory, userModel, provider: selectedProvider });
+                            const title = await generateTitle(convoHistory, config.tiers[tier || config.tier]);
                             await db.update(threadsTable)
                                 .set({ title, updatedAt: new Date() })
-                                // Skip if the chat was renamed while the title was generated
                                 .where(and(eq(threadsTable.id, current_thread_id!), eq(threadsTable.title, userData?.title ?? 'Untitled Conversation')));
                         } catch (error) {
                             console.error(`❌ [${requestId}] Title generation failed:`, error);
@@ -494,9 +391,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
                     controller.close();
                 }
             }
-        });
-
-        return new Response(responseStream, {
+        }), {
             status: 200,
             headers: {
                 'Content-Type': 'text/event-stream',
@@ -509,7 +404,7 @@ IMPORTANT: When the user asks you to search, look up information, or use a tool,
         console.error(`💥 [${requestId}] Fatal error in generate.ts after ${totalDuration}ms:`, error);
         console.error(`💥 [${requestId}] Error details:`, {
             errorName: error instanceof Error ? error.name : 'Unknown',
-            errorMessage: error instanceof Error ? error.message : String(error),
+            errorMessage: error instanceof Error ? error.message : error,
             errorStack: error instanceof Error ? error.stack : 'No stack trace',
             errorType: typeof error
         });

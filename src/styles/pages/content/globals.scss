@@ -1,22 +1,21 @@
-@use '../../variables/globals' as *;
 @use '../../variables/mixins' as *;
 @use '../../variables/tokens' as *;
+@use '../../variables/colors/globals' as *;
 
 .content-page {
     &.container .content-container {
         border-inline: 1px solid var(--card-border);
-        border-radius: 1rem;
+        border-radius: $border-radius-1xl;
     }
 
     .content-container {
+        padding: $spacing-1xl;
         min-height: 100%;
         background-color: var(--card-bg);
-        padding: 2rem;
-        border-block: 1px solid var(--card-border);
         box-shadow: 0 0 12px var(--card-shadow);
+        border-block: 1px solid var(--card-border);
 
-        &.mind-map-container,
-        &.webpage-container {
+        &.mind-map-page__container, &.webpage-page__container {
             padding: 0;
             overflow: hidden;
         }
@@ -31,9 +30,65 @@
                 text-box-trim: trim-both;
             }
         }
+
+        :is(ul, ol) li {
+            margin-block-end: $spacing-medium;
+        }
+
+        table {
+            margin-block-end: $spacing-medium;
+            width: 100%;
+            border-collapse: collapse;
+
+            th, td {
+                padding: $spacing-small;
+                border: 1px solid var(--card-border);
+                text-align: start;
+            }
+
+            th {
+                color: var(--section-title);
+                background-color: var(--message-bg);
+                font-weight: $font-weight-semibold;
+            }
+        }
     }
 
     .empty-state {
         @include empty-state;
+    }
+}
+
+@media print {
+    .content-actions {
+        display: none !important;
+    }
+
+    .content-page {
+        min-height: 0;
+
+        &.container .content-container, .content-container {
+            padding: 0;
+            background-color: transparent;
+            box-shadow: none;
+            border: none;
+            border-radius: 0;
+
+            table {
+                break-inside: auto;
+
+                th {
+                    background-color: transparent;
+                }
+
+                tr {
+                    break-inside: avoid;
+                }
+            }
+
+            img {
+                break-inside: avoid;
+            }
+        }
     }
 }

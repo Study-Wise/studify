@@ -1,72 +1,72 @@
 @use '../variables/tokens' as *;
 
-.sign-out-container {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+.sign-out {
+    padding: $spacing-1xl $spacing-medium;
     min-height: 60vh;
-    padding: $spacing-extra-large $spacing-medium;
-}
+    justify-content: center;
+    align-items: center;
+    display: flex;
 
-.sign-out-card {
-    background-color: var(--card-bg);
-    border: 1px solid var(--card-border);
-    border-radius: $border-radius-extra-large;
-    padding: $spacing-huge $spacing-extra-large;
-    max-width: 400px;
-    width: 100%;
-    text-align: center;
-    box-shadow: 0 0 12px rgb(0 0 0 / 10%);
-}
+    &__card {
+        padding: $spacing-huge $spacing-1xl;
+        width: 100%;
+        max-width: 400px;
+        background-color: var(--card-bg);
+        box-shadow: 0 0 12px rgb(0 0 0 / 10%);
+        border: 1px solid var(--card-border);
+        border-radius: $border-radius-1xl;
+        text-align: center;
+    }
 
-.sign-out-icon {
-    font-size: 4rem;
-    color: #ef4444;
-    margin-block-end: $spacing-medium;
+    &__icon {
+        margin-block-end: $spacing-medium;
+        color: #ef4444;
+        font-size: $font-size-6x-large;
+    }
+
+    &__button-group {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-small;
+    }
 }
 
 h1 {
-    margin: $spacing-medium 0 $spacing-extra-small;
+    margin: $spacing-medium 0 $spacing-1xs;
     color: var(--card-text);
     font-size: 1.75rem;
 }
 
 p {
+    margin-block-end: $spacing-1xl;
     color: rgb(from var(--card-text) r g b / 70%);
-    margin-block-end: $spacing-extra-large;
     font-size: $font-size-base;
-}
-
-.button-group {
-    display: flex;
-    flex-direction: column;
-    gap: $spacing-small;
 }
 
 .btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: $spacing-extra-small;
     padding: $spacing-small $spacing-large;
+    border: none;
     border-radius: $border-radius-medium;
+    justify-content: center;
+    align-items: center;
+    gap: $spacing-1xs;
+    font-family: inherit;
     font-size: $font-size-base;
     font-weight: $font-weight-medium;
-    cursor: pointer;
-    transition: all $transition-fast $ease;
     text-decoration: none;
-    border: none;
-    font-family: inherit;
+    transition: all $transition-fast $ease;
+    cursor: pointer;
+    display: flex;
 }
 
-.btn.primary {
-    background-color: #ef4444;
+.btn[data-variant="primary"] {
     color: white;
+    background-color: #ef4444;
 
     &:hover {
         background-color: #dc2626;
-        translate: 0 -1px;
         box-shadow: 0 0 8px rgb(239 68 68 / 30%);
+        translate: 0 -1px;
     }
 
     &:active {
@@ -74,9 +74,9 @@ p {
     }
 }
 
-.btn.secondary {
-    background-color: var(--card-bg);
+.btn[data-variant="secondary"] {
     color: var(--card-text);
+    background-color: var(--card-bg);
     border: 1px solid var(--card-border);
 
     &:hover {

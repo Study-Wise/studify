@@ -1,0 +1,68 @@
+<script>
+    function initFlashcards() {
+        const deck = document.querySelector('.flashcards__deck');
+        if (!(deck instanceof window.HTMLElement)) return;
+
+        const flashcards = Array.from(deck.querySelectorAll('.flashcards__card')).filter((card): card is HTMLElement => card instanceof window.HTMLElement);
+
+        const buttons = Object.fromEntries(['prev', 'next', 'flip'].map(action => [action, deck.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)]));
+        const currentSpan = deck.querySelector<HTMLElement>('.flashcards__current');
+
+        if (!(currentSpan instanceof window.HTMLElement)) return;
+
+        let currentIndex = 0;
+
+        function updateDisplay() {
+            flashcards.forEach((card, i) => {
+                card.dataset.current = i === currentIndex ? 'true' : 'false';
+                if (i !== currentIndex) card.dataset.flipped = 'false';
+            });
+            if (currentSpan) currentSpan.textContent = (currentIndex + 1).toString();
+            if (buttons.prev) buttons.prev.disabled = currentIndex === 0;
+            if (buttons.next) buttons.next.disabled = currentIndex === flashcards.length - 1;
+        }
+
+        function flipCurrent() {
+            if (flashcards[currentIndex]) flashcards[currentIndex].dataset.flipped = flashcards[currentIndex].dataset.flipped === 'true' ? 'false' : 'true';
+        }
+
+        buttons.prev?.addEventListener('click', () => {
+            if (currentIndex > 0) {
+                currentIndex--;
+                updateDisplay();
+            }
+        });
+
+        buttons.next?.addEventListener('click', () => {
+            if (currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                updateDisplay();
+            }
+        });
+
+        buttons.flip?.addEventListener('click', flipCurrent);
+
+        flashcards.forEach(card => card.addEventListener('click', () => card.dataset.flipped = card.dataset.flipped === 'true' ? 'false' : 'true'));
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' && currentIndex > 0) {
+                currentIndex--;
+                updateDisplay();
+            }
+            else if (e.key === 'ArrowRight' && currentIndex < flashcards.length - 1) {
+                currentIndex++;
+                updateDisplay();
+            }
+            else if (e.key === ' ' || e.key === 'Enter') {
+                if (e.target instanceof Element && e.target.closest('button, a, input, textarea, select')) return;
+                e.preventDefault();
+                flipCurrent();
+            }
+        });
+
+        updateDisplay();
+    }
+
+    initFlashcards();
+    document.addEventListener('astro:page-load', initFlashcards);
+</script>

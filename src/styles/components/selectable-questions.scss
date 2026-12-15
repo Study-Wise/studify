@@ -1,0 +1,170 @@
+@use '../variables/tokens' as *;
+@use '../variables/colors/globals' as *;
+@use 'sass:list';
+@use 'sass:map';
+@use 'sass:math' as math;
+
+@mixin steps-border($bor: var(--card-border), $bdr: $border-radius-huge, $pad: $spacing-medium, $padding: true) {
+    @if $padding {
+        padding: $pad;
+    }
+
+    border: solid 1px $bor;
+    border-radius: $bdr;
+}
+
+.selectable-questions {
+    --bor: var(--card-border);
+
+    box-sizing: border-box;
+    background-color: var(--card-bg);
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-medium;
+    counter-reset: --quiz-total 0 --quiz-correct 0;
+
+    @include steps-border;
+
+    .divider {
+        height: 1px;
+        background-color: var(--bor);
+        border: none;
+    }
+
+    &::after {
+        content: 'Score: ' counter(--quiz-correct) ' / ' counter(--quiz-total);
+        color: var(--body-text);
+        font-weight: $font-weight-semibold;
+    }
+
+    &:not(:has(.step-question-radio:checked))::after {
+        display: none;
+    }
+
+    .retry-wrong {
+        padding: $spacing-small $spacing-medium;
+        color: var(--body-text);
+        background-color: var(--card-bg);
+        border: 1px solid var(--bor);
+        border-radius: $border-radius-medium;
+        align-self: flex-start;
+        font: inherit;
+        cursor: pointer;
+
+        &:hover,
+        &:focus-visible {
+            background-color: var(--message-bg);
+        }
+    }
+
+    &:not(:has(.step-question-choice:not([data-type="correct"]) .step-question-radio:checked)) .retry-wrong {
+        display: none;
+    }
+
+    .step {
+        counter-increment: --quiz-total;
+        box-sizing: border-box;
+        background-color: var(--card-bg);
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-medium;
+
+        &:has(.step-question-choice[data-type="correct"] .step-question-radio:checked) {
+            counter-increment: --quiz-total --quiz-correct;
+        }
+
+        .step-question-choices {
+            display: flex;
+            flex-direction: column;
+            overflow: clip;
+
+            @include steps-border($bdr: $border-radius-1xl, $padding: false);
+
+            .step-question-choice {
+                position: relative;
+                background-color: var(--card-bg);
+                border-radius: $border-radius-1xs;
+                transition: background-color $transition-fast $ease, scale 0.1s $ease;
+                cursor: pointer;
+
+                &:hover .step-question-choice-content {
+                    --choice-bg: rgb(from #{list.nth(map.get($accent-colors, primary), 1)} r g b / 30%);
+                }
+
+                &:active {
+                    scale: 0.98;
+                }
+
+                .step-question-choice-content {
+                    padding: math.div($spacing-medium, 2) $spacing-medium;
+                    background-color: var(--choice-bg, transparent);
+                    border-radius: $border-radius-1xs;
+                    transition: background-color $transition-fast $ease;
+                }
+
+                &[data-type="correct"] {
+                    --choice-color: hsl(120deg 73% 50%);
+                }
+
+                &:not([data-type="correct"]) {
+                    --choice-color: hsl(0deg 100% 50%);
+                }
+
+                &[data-type="correct"] .step-question-radio:checked ~ .step-question-choice-content {
+                    --choice-bg: hsl(120deg 73% 75%);
+
+                    color: $body-text;
+                }
+
+                &:not([data-type="correct"]) .step-question-radio:checked ~ .step-question-choice-content {
+                    --choice-bg: hsl(0deg 100% 80%);
+                }
+
+                .answer-explanation {
+                    position: relative;
+                    box-sizing: border-box;
+                    padding: $spacing-medium;
+                    background-color: rgb(from var(--card-bg) h s calc(l - 3%));
+                    border-inline-start: solid math.div($spacing-1xl, 8) var(--choice-color);
+                    overflow: hidden;
+                }
+
+                .step-question-radio:not(:checked) ~ .answer-explanation .answer-verdict {
+                    display: none;
+                }
+
+                .step-question-radio {
+                    position: absolute;
+                    inset-block-start: -1px;
+                    inset-inline-start: -1px;
+                    width: 0;
+                    height: 0;
+                    visibility: hidden;
+                }
+            }
+
+            &:has(.step-question-radio:checked) .step-question-choice[data-type="correct"]:not(:has(.step-question-radio:checked)) .step-question-choice-content {
+                --choice-bg: hsl(120deg 73% 87%);
+
+                color: $body-text;
+            }
+
+            .step-question-choice:not([data-type="correct"]) .step-question-radio:not(:checked) ~ .answer-explanation,
+            &:not(:has(.step-question-radio:checked)) .step-question-radio:not(:checked) ~ .answer-explanation {
+                display: none;
+            }
+        }
+    }
+}
+
+@media print {
+    .selectable-questions {
+        &::after, .retry-wrong, .answer-explanation {
+            display: none;
+        }
+
+        .step {
+            break-inside: avoid;
+        }
+    }
+}

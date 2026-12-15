@@ -1,60 +1,44 @@
 ---
+import { GENERATION_RATE_LIMIT_MESSAGE } from '@/lib/user-errors';
+import { getThreadAccess } from '@/lib/auth/thread-access';
+
 import '@/styles/components/content-actions.scss';
 
 const {
-    contentType,
     threadId,
     hasContent,
-    isAuthorized,
-    chatUrl,
     generateVerb = 'Generate',
     regenerateVerb = 'Regenerate',
 } = Astro.props;
 
+const { category, mode } = Astro.params;
+const { isAuthorized } = await getThreadAccess(threadId, Astro.locals.user, category, mode);
+const contentType = Astro.routePattern.split('/')[3];
+const chatUrl = `/${category}/${mode}/chat/${threadId}`;
+
 const contentTypeName = contentType.replace(/-/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase());
 ---
-
 <div class="content-actions">
-    <a href={chatUrl} class="action-btn secondary">
+    <a href={chatUrl} class="content-actions__button" data-variant="secondary">
         <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
         <span>Back to Chat</span>
     </a>
-
     {isAuthorized && (
-        <button
-            type="button"
-            id={`${contentType}-action-btn`}
-            class="action-btn primary"
-            data-thread-id={threadId}
-            data-content-type={contentType}
-            data-has-content={hasContent.toString()}
-        >
+        <button type="button" id={`${contentType}-action-btn`} class="content-actions__button" data-variant="primary" data-thread-id={threadId} data-content-type={contentType} data-has-content={hasContent.toString()}>
             <span class="material-symbols-outlined" aria-hidden="true">{hasContent ? 'refresh' : 'auto_awesome'}</span>
             <span>{hasContent ? `${regenerateVerb} ${contentTypeName}` : `${generateVerb} ${contentTypeName}`}</span>
         </button>
     )}
 </div>
 
-<script is:inline define:vars={{ contentType, contentTypeName, threadId, hasContent, generateVerb, regenerateVerb }}>
+<script is:inline define:vars={{ contentType, contentTypeName, threadId, generateVerb, regenerateVerb, GENERATION_RATE_LIMIT_MESSAGE }}>
     const actionBtn = document.getElementById(`${contentType}-action-btn`);
-    const apiEndpoint = `/api/${contentType}/generate`;
-    const contentClassName = contentType.replace(/-/g, '-') + '-content';
-
-    // Content types that use markdown
-    const markdownTypes = ['study-guide', 'reference-sheet', 'flashcards', 'practice-questions'];
-    // Content types that use iframes
-    const iframeTypes = ['mind-map', 'webpage', 'slideshow'];
-    // Content types that use images
-    const imageTypes = ['infographic'];
 
     if (actionBtn) {
         actionBtn.addEventListener('click', async () => {
-            const currentHasContent = actionBtn.getAttribute('data-has-content') === 'true';
-            const isRegenerate = currentHasContent;
-
             let userPrompt = '';
-            if (isRegenerate) {
-                const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${contentTypeName.toLowerCase()}? This will replace the existing one.`;
+            if (actionBtn.dataset.hasContent === 'true') {
+                const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${contentTypeName.toLowerCase()}? This will replace the existing ${contentTypeName.endsWith('s') ? 'ones' : 'one'}.`;
                 const answer = await window.showPrompt(confirmMessage, { title: `${regenerateVerb} ${contentTypeName}?`, confirmLabel: regenerateVerb, icon: 'refresh', inputLabel: 'What should change? (optional)', placeholder: 'For example: make it shorter, or add more examples', maxLength: 500 });
                 if (answer === null) return;
                 userPrompt = answer;
@@ -62,119 +46,32 @@ const contentTypeName = contentType.replace(/-/g, ' ').replace(/\b\w/g, (c: stri
 
             actionBtn.setAttribute('disabled', 'true');
             const originalContent = actionBtn.innerHTML;
-            const loadingText = `${(isRegenerate ? regenerateVerb : generateVerb).replace(/^(\w+?)e?\b/, '$1ing')}…`;
-            actionBtn.innerHTML = `<span class="material-symbols-outlined spinning" aria-hidden="true">progress_activity</span><span>${loadingText}</span>`;
+            const loadingText = `${(actionBtn.dataset.hasContent === 'true' ? regenerateVerb : generateVerb).replace(/^(\w+?)e?\b/, '$1ing')}…`;
+            actionBtn.innerHTML = `<span class="material-symbols-outlined content-actions__spinner" aria-hidden="true">progress_activity</span><span>${loadingText}</span>`;
 
             const startedAt = Date.now();
             const timerLabel = actionBtn.lastElementChild;
             const timer = window.setInterval(() => {
                 const seconds = Math.floor((Date.now() - startedAt) / 1000);
-                timerLabel.textContent = `${loadingText} ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+                timerLabel.textContent = `${loadingText} ${Math.floor(seconds / 60)}:${(seconds % 60).toString().padStart(2, '0')}`;
             }, 1000);
 
             try {
-                const response = await fetch(apiEndpoint, {
+                const response = await fetch(`/api/${contentType}/generate`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ threadId, userPrompt }),
                 });
 
+                if (response.status === 429) throw new Error(GENERATION_RATE_LIMIT_MESSAGE);
+
                 const data = response.headers.get('Content-Type')?.includes('application/json') ? await response.json() : null;
 
-                if (!response.ok || !data) {
-                    throw new Error(data?.error || `Failed to generate ${contentTypeName.toLowerCase()} (server error ${response.status}). Please try again.`);
-                }
+                if (!response.ok || !data) throw new Error(data?.error || `Failed to generate ${contentTypeName.toLowerCase()} (server error ${response.status}). Please try again.`);
 
-                if (data.status === 'success') {
-                    const content = data.content || data.infographic;
-                    const page = content ? document.querySelector(`.${contentType}-page, .${contentType.replace(/-/g, '')}-page`) : null;
-                    if (page) {
-                        const emptyState = page.querySelector('.empty-state');
+                if (data.status !== 'success') throw new Error(data.error || `Failed to generate ${contentTypeName.toLowerCase()}`);
 
-                        if (markdownTypes.includes(contentType)) {
-                            const marked = window.marked || await new Promise((resolve, reject) => {
-                                const script = document.createElement('script');
-                                script.src = 'https://cdn.jsdelivr.net/npm/marked/marked.min.js';
-                                script.addEventListener('load', () => resolve(window.marked));
-                                script.addEventListener('error', reject);
-                                document.head.appendChild(script);
-                            });
-                            const parsedContent = marked.parse(content);
-
-                            let contentContainer = page.querySelector('.content-container');
-                            let contentDiv = page.querySelector(`.${contentClassName}`);
-
-                            if (emptyState && !contentContainer) {
-                                contentContainer = document.createElement('div');
-                                contentContainer.className = 'content-container';
-                                contentDiv = document.createElement('div');
-                                contentDiv.className = contentClassName;
-                                contentContainer.appendChild(contentDiv);
-                                emptyState.replaceWith(contentContainer);
-                            }
-
-                            if (contentDiv) {
-                                window.MathJax?.typesetClear?.([contentDiv]);
-                                // Reset equation numbers and labels
-                                window.MathJax?.texReset?.();
-                                contentDiv.innerHTML = parsedContent;
-
-                                if (window.MathJax?.typesetPromise) {
-                                    try {
-                                        await window.MathJax.startup?.promise;
-                                        await window.MathJax.typesetPromise([contentDiv]);
-                                    } catch (error) {
-                                        console.error('MathJax typesetting error:', error);
-                                    }
-                                }
-                            }
-
-                            // Render any Desmos graphs in the new content
-                            window.activateDesmos?.();
-                            window.initializeStepByStep?.();
-                        }
-                        else if (iframeTypes.includes(contentType)) {
-                            let container = page.querySelector(`.${contentType}-container`);
-                            let iframe = page.querySelector('iframe');
-
-                            if (emptyState && !container) {
-                                container = document.createElement('div');
-                                container.className = `${contentType}-container`;
-                                iframe = document.createElement('iframe');
-                                iframe.title = contentTypeName;
-                                iframe.className = `${contentType}-iframe`;
-                                iframe.sandbox = 'allow-scripts';
-                                container.appendChild(iframe);
-                                emptyState.replaceWith(container);
-                            }
-
-                            if (iframe) iframe.srcdoc = content;
-                        }
-                        else if (imageTypes.includes(contentType)) {
-                            // For infographic, content is an object with imageUrl
-                            const imageUrl = typeof content === 'object' ? content.imageUrl : content;
-                            let contentContainer = page.querySelector('.content-container');
-                            let img = page.querySelector('.infographic-image');
-
-                            if (emptyState && !contentContainer) {
-                                contentContainer = document.createElement('div');
-                                contentContainer.className = 'content-container';
-                                img = document.createElement('img');
-                                img.className = 'infographic-image';
-                                img.alt = 'Generated Infographic';
-                                contentContainer.appendChild(img);
-                                emptyState.replaceWith(contentContainer);
-                            }
-
-                            if (img) img.src = imageUrl;
-                        }
-                    }
-
-                    actionBtn.setAttribute('data-has-content', 'true');
-                    actionBtn.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">refresh</span><span>${regenerateVerb} ${contentTypeName}</span>`;
-                    actionBtn.removeAttribute('disabled');
-                }
-                else throw new Error(data.error || `Failed to generate ${contentTypeName.toLowerCase()}`);
+                window.location.reload();
             } catch (error) {
                 console.error(`Error generating ${contentTypeName.toLowerCase()}:`, error);
                 window.showError?.(error instanceof Error ? error.message : `Failed to generate ${contentTypeName.toLowerCase()}. Please try again.`);

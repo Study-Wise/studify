@@ -1,15 +1,15 @@
 import { nanoid } from 'nanoid';
-import { db } from '@/db/initialize';
+
+import { eq } from 'drizzle-orm';
+import db from '@/db';
 import { questionTable } from '@/db/schema';
+
+import type { APIRoute } from 'astro';
+
 import { generateText, paraphraseQuestion } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { questionToId } from '@/lib/question-utils';
-import type { Message } from '@/lib/threads';
 import { getUserErrorMessage } from '@/lib/user-errors';
-
-import { eq } from 'drizzle-orm';
-
-import type { APIRoute } from 'astro';
 
 export const POST: APIRoute = async ({ request }) => {
     const requestId = nanoid();
@@ -35,22 +35,17 @@ export const POST: APIRoute = async ({ request }) => {
 
         const existingQuestions = await db.select().from(questionTable).where(eq(questionTable.id, questionId));
 
-        if (existingQuestions.length > 0) {
-            return new Response(
-                JSON.stringify({
-                    id: questionId,
-                    question: existingQuestions[0].question,
-                    answer: existingQuestions[0].answer,
-                    category: existingQuestions[0].category,
-                    mode: existingQuestions[0].mode,
-                    exists: true
-                }),
-                {
-                    status: 200,
-                    headers: { 'Content-Type': 'application/json' },
-                }
-            );
-        }
+        if (existingQuestions.length > 0) return new Response(JSON.stringify({
+            id: questionId,
+            question: existingQuestions[0].question,
+            answer: existingQuestions[0].answer,
+            category: existingQuestions[0].category,
+            mode: existingQuestions[0].mode,
+            exists: true
+        }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' },
+        });
 
         const systemPrompt = `You are an educational AI assistant specializing in ${category} - ${mode}.
 Provide a comprehensive, well-structured answer to the following question.
@@ -61,27 +56,21 @@ Your answer should be:
 - Include examples where appropriate
 - Suitable for students seeking help`;
 
-        const convoHistory: Message[] = [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: paraphrasedQuestion }
-        ];
-
         const aiResult = await generateText(
             systemPrompt,
             paraphrasedQuestion,
-            convoHistory,
-            config.model,
-            config.provider,
+            [],
+            config.tiers[config.tier],
             {},
             undefined,
             5,
-            requestId
+            requestId,
         );
 
         const metadata = {
             generatedAt: new Date().toISOString(),
-            modelUsed: config.model,
-            providerUsed: config.provider
+            modelUsed: config.tiers[config.tier].split('/').slice(1).join('/'),
+            providerUsed: config.tiers[config.tier].split('/')[0]
         };
 
         const result = {

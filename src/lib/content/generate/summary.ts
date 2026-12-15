@@ -1,30 +1,15 @@
-import { db } from '@/db/initialize';
-import { threadsTable } from '@/db/schema';
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
-import { parseThreadData } from '@/lib/threads';
+import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
-import { eq } from 'drizzle-orm';
-
-export async function generateSummary(threadId: string, userPrompt?: string) {
-    const threads = await db.select().from(threadsTable).where(eq(threadsTable.id, threadId));
-
-    if (threads.length === 0) throw new Error('Thread not found');
-
-    const threadData = parseThreadData(threads[0].thread);
-    const messages = threadData?.messages ?? [];
-
-    const uploadedFiles = threads[0].uploadedFiles ?? [];
-
-    if (messages.length === 0) throw new Error('No messages found in thread');
-
-    const uploadedFilesContext = buildUploadedFilesContext(uploadedFiles);
+export async function generateSummary(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
+    const thread = await getContentThread(threadId);
 
     const summaryPrompt =
-`${buildContentSystemPrompt('Chat Summary', uploadedFilesContext)}
+`${buildContentSystemPrompt('Chat Summary', buildUploadedFilesContext(thread.uploadedFiles ?? []))}
 
 FAITHFULNESS RULES:
 - Summarize ONLY what was actually said in the conversation. Every fact, step, formula, number and result in the summary must appear in the conversation itself.
@@ -50,16 +35,15 @@ REMEMBER: Output ONLY the Chat Summary in markdown format. No other content type
     const result = await generateText(
         summaryPrompt,
         'Now generate a comprehensive summary based on the above conversation. Include only what was actually said in it; do not solve or add anything that was not. Output ONLY the summary content in markdown format. Do not include any explanations, commentary, or conversation - just the summary.',
-        messages,
-        config.model,
-        config.provider,
+        getContentHistory(thread, currentTurn),
+        config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated summary is empty');
 
-    await saveContent(threadId, 'summary', result.text);
+    await saveContent(thread.id, 'summary', result.text);
 
     return result.text;
 }

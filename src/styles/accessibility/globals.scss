@@ -10,22 +10,18 @@
             position: static;
             width: auto;
             height: auto;
-            overflow: visible;
             clip-path: none;
             white-space: normal;
+            overflow: visible;
         }
     }
 }
 
-button,
-a:not(.skip-link),
-input[type="button"],
-input[type="submit"],
-input[type="reset"],
-.clickable,
-.interactive {
-    min-height: 1rem;
-    min-width: 1rem;
+a:not(.skip-link), button,
+input[type="button"], input[type="submit"], input[type="reset"],
+.clickable, .interactive {
+    min-width: $sizing-medium;
+    min-height: $sizing-medium;
 
     &:is(a:not([class])) {
         @supports (min-height: auto) {
@@ -43,23 +39,11 @@ input[type="reset"],
     }
 }
 
-[aria-live="polite"],
-[aria-live="assertive"] {
+[aria-live="polite"]:not(.dialog),
+[aria-live="assertive"]:not(.dialog) {
     position: absolute;
     left: -10000px;
     width: 1px;
     height: 1px;
     overflow: hidden;
-
-    &:not(:empty) {
-        position: static;
-        width: auto;
-        height: auto;
-        overflow: visible;
-        padding: 1rem;
-        background-color: var(--card-bg);
-        border: 1px solid var(--card-border);
-        border-radius: 0.5rem;
-        margin-block: 1rem;
-    }
 }

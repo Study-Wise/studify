@@ -1,19 +1,20 @@
 import { nanoid } from 'nanoid';
-import { db } from '@/db/initialize';
+
+import { eq } from 'drizzle-orm';
+import db from '@/db';
 import { threadsTable } from '@/db/schema';
+
+import type { APIRoute } from 'astro';
+
 import { chunkedUploads, cleanupStaleUploads } from '@/lib/chunked-upload-store';
 import { extractTextFromFile } from '@/lib/file-processing';
 import type { UploadedFile } from '@/lib/threads';
 import { userFilesUpload } from '@/lib/uploadthing';
 import { getUserErrorMessage } from '@/lib/user-errors';
 
-import { eq } from 'drizzle-orm';
-
-import type { APIRoute } from 'astro';
-
 const allowedTypes = [
-    'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp', 'image/svg+xml',
-    'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff', 'image/apng',
+    'image/jpeg', 'image/jpg', 'image/png', 'image/webp', 'image/svg+xml',
+    'image/bmp', 'image/x-windows-bmp', 'image/tiff', 'image/x-tiff',
     'application/pdf',
     'application/msword',
     'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -36,42 +37,30 @@ export const POST: APIRoute = async ({ request, locals }) => {
 
     try {
         // Use the authenticated session user, never a client-supplied email
-        if (!locals.user?.email) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Authentication required' }),
-                { status: 401 }
-            );
-        }
+        if (!locals.user?.email) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'Authentication required'
+        }), { status: 401 });
 
-        // Clean up stale uploads periodically
         cleanupStaleUploads();
 
         const { uploadId } = await request.json();
 
-        if (!uploadId) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Missing uploadId' }),
-                { status: 400 }
-            );
-        }
+        if (!uploadId) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'Missing uploadId'
+        }), { status: 400 });
 
         const upload = chunkedUploads.get(uploadId);
-        if (!upload || upload.email !== locals.user?.email) {
-            return new Response(
-                JSON.stringify({ status: 'error', error: 'Upload not found or expired' }),
-                { status: 404 }
-            );
-        }
+        if (!upload || upload.email !== locals.user?.email) return new Response(JSON.stringify({
+            status: 'error',
+            error: 'Upload not found or expired'
+        }), { status: 404 });
 
-        if (upload.receivedChunks !== upload.totalChunks) {
-            return new Response(
-                JSON.stringify({
-                    status: 'error',
-                    error: `Missing chunks: received ${upload.receivedChunks}/${upload.totalChunks}`
-                }),
-                { status: 400 }
-            );
-        }
+        if (upload.receivedChunks !== upload.totalChunks) return new Response(JSON.stringify({
+            status: 'error',
+            error: `Missing chunks: received ${upload.receivedChunks}/${upload.totalChunks}`
+        }), { status: 400 });
 
         if (!allowedTypes.includes(upload.fileType)) {
             chunkedUploads.delete(uploadId);
@@ -95,7 +84,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             );
         }
 
-        // Reassemble file from chunks
         chunkedUploads.delete(uploadId);
 
         const file = new File(

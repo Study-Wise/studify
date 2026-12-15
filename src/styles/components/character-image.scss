@@ -1,0 +1,121 @@
+@use '../variables/tokens' as *;
+@use 'sass:math';
+
+@font-face {
+    font-family: 'Twemoji Country Flags';
+    src: url('https://cdn.jsdelivr.net/npm/country-flag-emoji-polyfill@0.1/dist/TwemojiCountryFlags.woff2') format('woff2');
+    unicode-range: U+1F1E6-1F1FF;
+    font-display: swap;
+}
+
+@property --avatar-motion {
+    syntax: '<custom-ident>';
+    inherits: true;
+    initial-value: running;
+}
+
+.character-image-icon {
+    font-family: 'Twemoji Country Flags', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+}
+
+.character-image-wrapper {
+    @supports (animation-timeline: scroll()) {
+        animation-name: --avatar-motion-gate;
+        animation-fill-mode: both;
+        animation-timeline: scroll(nearest);
+        animation-range: 0 240px;
+    }
+
+    aspect-ratio: 1;
+    border-radius: $border-radius-full;
+    overflow: clip;
+
+    > svg, > img {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+    }
+
+    &[data-crop="head"] > img {
+        $head-scale: 1.35;
+
+        translate: 0 #{math.div($head-scale - 1, 8) * 3 * 100%};
+        scale: #{$head-scale * 100%};
+    }
+
+    @keyframes --avatar-mouth {
+        0%, 44% {
+            d: var(--rest);
+        }
+
+        47%, 91% {
+            d: var(--smile);
+        }
+
+        94%, 100% {
+            d: var(--rest);
+        }
+    }
+
+    @keyframes --avatar-smile {
+        0%, 44% {
+            d: var(--rest);
+            fill: none;
+        }
+
+        47%, 91% {
+            d: var(--smile);
+            fill: white;
+        }
+
+        94%, 100% {
+            d: var(--rest);
+            fill: none;
+        }
+    }
+
+    @keyframes --avatar-blink {
+        0%, 97%, 100% {
+            transform: scaleY(1);
+        }
+
+        98.5% {
+            transform: scaleY(0);
+        }
+    }
+
+    @keyframes --avatar-motion-gate {
+        0% {
+            --avatar-motion: running;
+        }
+
+        100% {
+            --avatar-motion: paused;
+        }
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+        .avatar__mouth {
+            animation: --avatar-mouth 16s ease-in-out infinite;
+
+            &[fill="none"] {
+                animation-name: --avatar-smile;
+            }
+        }
+
+        .avatar__eye {
+            animation: --avatar-blink 12s infinite;
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+
+        & .avatar__mouth, & .avatar__eye {
+            animation-play-state: var(--avatar-motion);
+        }
+
+        &:hover :is(.avatar__mouth, .avatar__eye) {
+            animation-play-state: paused;
+        }
+    }
+}

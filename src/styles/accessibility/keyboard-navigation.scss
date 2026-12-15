@@ -6,8 +6,7 @@
     outline-offset: 2px;
 }
 
-.nav-btn:focus-visible,
-.fancy-button:focus-visible {
+:is(.nav__button, .fancy-button):focus-visible {
     box-shadow: 0 0 0 2px $color-focus, 0 0 0 4px rgb(from $color-focus r g b / 20%);
 }
 
@@ -18,20 +17,20 @@
     top: 0;
     left: $pos;
     padding: $spacing-small;
-    background-color: #000;
     color: #fff;
-    border-radius: $border-radius-extra-small;
+    background-color: #000;
+    border-radius: $border-radius-1xs;
     font-size: $font-size-small;
-    text-decoration: none;
     line-height: $line-height-none;
+    text-decoration: none;
     z-index: $z-index-dropdown;
     transition: translate $transition-slow;
     translate: 0 -100%;
 
     &:focus-visible {
-        translate: 0 $pos;
         outline: 2px solid #fff;
         outline-offset: 2px;
+        translate: 0 $pos;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -43,7 +42,7 @@
     outline: none;
 }
 
-.nav-btn:focus-visible,
+.nav__button:focus-visible,
 .fancy-button:focus-visible,
 button:focus-visible {
     box-shadow: 0 0 0 2px $color-focus, 0 0 0 4px rgb(from $color-focus r g b / 20%);
@@ -58,9 +57,9 @@ button:focus-visible {
     }
 }
 
-:not(.message-input):user-invalid {
-    border-color: $color-error;
+:not(.chat-toolbar__input):user-invalid {
     box-shadow: 0 0 0 1px $color-error;
+    border-color: $color-error;
 }
 
 @media (prefers-contrast: high) {
