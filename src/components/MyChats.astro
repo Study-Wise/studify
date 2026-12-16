@@ -20,7 +20,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
     return acc;
 }, {});
 ---
-<div class="my-chats">
+<div class="my-chats" data-filter-key={`profile-chat-filters:${user.id}`}>
     {threads.length > 0 && (
         <>
             <div class="my-chats__search">
@@ -37,6 +37,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
                     ))}
                 </select>
             </div>
+            <p id="chat-count" role="status">{threads.length} {threads.length === 1 ? 'chat' : 'chats'}</p>
             <p class="my-chats__no-results" id="no-results" hidden>No chats match your search.</p>
         </>
     )}
@@ -113,6 +114,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
 <script is:inline>
     const searchInput = document.getElementById('chat-search-input');
     const filterSelect = document.getElementById('chat-filter');
+    const filterKey = document.querySelector('.my-chats')?.dataset.filterKey;
 
     function applyFilters() {
         const query = searchInput.value.trim().toLowerCase();
@@ -127,11 +129,32 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
         // Hide the mode and category sections that have no matching chats left
         document.querySelectorAll('.my-chats__mode, .my-chats__category').forEach(section => section.hidden = !section.querySelector('.my-chats__thread:not([hidden])'));
 
-        document.getElementById('no-results').hidden = document.querySelector('.my-chats__thread:not([hidden])');
+        const count = document.querySelectorAll('.my-chats__thread:not([hidden])').length;
+        document.getElementById('chat-count').textContent = `${count} ${count === 1 ? 'chat' : 'chats'}`;
+        document.getElementById('no-results').hidden = count > 0;
     }
 
-    searchInput?.addEventListener('input', applyFilters);
-    filterSelect?.addEventListener('change', applyFilters);
+    function saveFilters() {
+        try {
+            sessionStorage.setItem(filterKey, JSON.stringify({ query: searchInput.value, subject: filterSelect.value }));
+        } catch {
+            // Filters still work when storage is unavailable.
+        }
+        applyFilters();
+    }
+
+    if (searchInput && filterSelect && filterKey) {
+        try {
+            const saved = JSON.parse(sessionStorage.getItem(filterKey));
+            if (typeof saved?.query === 'string') searchInput.value = saved.query;
+            if (Array.from(filterSelect.options).some(option => option.value === saved?.subject)) filterSelect.value = saved.subject;
+        } catch {
+            // Use the default filters when storage is unavailable or invalid.
+        }
+        applyFilters();
+        searchInput.addEventListener('input', saveFilters);
+        filterSelect.addEventListener('change', saveFilters);
+    }
 
     document.querySelector('.my-chats')?.addEventListener('click', async e => {
         const deleteButton = e.target.closest('.my-chats__thread-delete');
@@ -176,7 +199,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
                 filterSelect.querySelector(`option[value="${category}"]`)?.closest('optgroup')?.remove();
             }
 
-            applyFilters();
+            saveFilters();
 
             // Reload to show the empty state when no chats remain
             if (!document.querySelector('.my-chats .my-chats__thread')) {
