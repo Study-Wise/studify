@@ -29,6 +29,13 @@
 
                 const { error } = await authClient.signOut();
                 if (error) throw new Error(error.message || 'Sign out failed');
+
+                try {
+                    localStorage.removeItem('profile-chat-filters');
+                } catch {
+                    // Local storage can be unavailable; sign-out still succeeds.
+                }
+
                 window.location.href = '/';
             } catch (error) {
                 console.error('Sign out error:', error);

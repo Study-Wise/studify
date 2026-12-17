@@ -37,6 +37,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
                     ))}
                 </select>
             </div>
+            <p id="chat-count" role="status">{threads.length} chat{threads.length === 1 ? '' : 's'}</p>
             <p class="my-chats__no-results" id="no-results" hidden>No chats match your search.</p>
         </>
     )}
@@ -115,6 +116,12 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
     const filterSelect = document.getElementById('chat-filter');
 
     function applyFilters() {
+        try {
+            localStorage.setItem('profile-chat-filters', JSON.stringify({ query: searchInput.value, subject: filterSelect.value }));
+        } catch {
+            // Filters still work when storage is unavailable.
+        }
+
         const query = searchInput.value.trim().toLowerCase();
         const subject = filterSelect.value;
 
@@ -127,11 +134,23 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
         // Hide the mode and category sections that have no matching chats left
         document.querySelectorAll('.my-chats__mode, .my-chats__category').forEach(section => section.hidden = !section.querySelector('.my-chats__thread:not([hidden])'));
 
-        document.getElementById('no-results').hidden = document.querySelector('.my-chats__thread:not([hidden])');
+        const count = document.querySelectorAll('.my-chats__thread:not([hidden])').length;
+        document.getElementById('chat-count').textContent = `${count} chat${count === 1 ? '' : 's'}`;
+        document.getElementById('no-results').hidden = count > 0;
     }
 
-    searchInput?.addEventListener('input', applyFilters);
-    filterSelect?.addEventListener('change', applyFilters);
+    if (searchInput && filterSelect) {
+        try {
+            const saved = JSON.parse(localStorage.getItem('profile-chat-filters'));
+            if (typeof saved?.query === 'string') searchInput.value = saved.query;
+            if (Array.from(filterSelect.options).some(option => option.value === saved?.subject)) filterSelect.value = saved.subject;
+        } catch {
+            // Use the default filters when storage is unavailable or invalid.
+        }
+        applyFilters();
+        searchInput.addEventListener('input', applyFilters);
+        filterSelect.addEventListener('change', applyFilters);
+    }
 
     document.querySelector('.my-chats')?.addEventListener('click', async e => {
         const deleteButton = e.target.closest('.my-chats__thread-delete');
