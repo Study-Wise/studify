@@ -19,7 +19,6 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
     (categoryThreads[thread.mode] ??= []).push(thread);
     return acc;
 }, {});
-const filterKey = `profile-chat-filters:${user.id}`;
 ---
 <div class="my-chats">
     {threads.length > 0 && (
@@ -112,7 +111,7 @@ const filterKey = `profile-chat-filters:${user.id}`;
     )}
 </div>
 
-<script is:inline define:vars={{ filterKey }}>
+<script is:inline>
     const searchInput = document.getElementById('chat-search-input');
     const filterSelect = document.getElementById('chat-filter');
 
@@ -136,7 +135,7 @@ const filterKey = `profile-chat-filters:${user.id}`;
 
     function saveFilters() {
         try {
-            sessionStorage.setItem(filterKey, JSON.stringify({ query: searchInput.value, subject: filterSelect.value }));
+            localStorage.setItem('profile-chat-filters', JSON.stringify({ query: searchInput.value, subject: filterSelect.value }));
         } catch {
             // Filters still work when storage is unavailable.
         }
@@ -145,7 +144,7 @@ const filterKey = `profile-chat-filters:${user.id}`;
 
     if (searchInput && filterSelect) {
         try {
-            const saved = JSON.parse(sessionStorage.getItem(filterKey));
+            const saved = JSON.parse(localStorage.getItem('profile-chat-filters'));
             if (typeof saved?.query === 'string') searchInput.value = saved.query;
             if (Array.from(filterSelect.options).some(option => option.value === saved?.subject)) filterSelect.value = saved.subject;
         } catch {
