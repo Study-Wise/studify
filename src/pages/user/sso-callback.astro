@@ -4,7 +4,8 @@ import { getSafeReturnBackUrl } from '@/lib/auth/return-url';
 import Layout from '@/layouts/Layout.astro';
 import '@/styles/pages/auth.scss';
 
-if (Astro.locals.user) return Astro.redirect(getSafeReturnBackUrl(Astro.url.searchParams.get('returnBackUrl')));
+const redirectUrl = getSafeReturnBackUrl(Astro.url.searchParams.get('returnBackUrl'));
+if (Astro.locals.user) return Astro.redirect(redirectUrl);
 ---
 <Layout title="Completing Sign In" className="auth-page">
     <div class="auth-page__container">
@@ -16,9 +17,7 @@ if (Astro.locals.user) return Astro.redirect(getSafeReturnBackUrl(Astro.url.sear
     </div>
 </Layout>
 
-<script is:inline define:vars={{ getSafeReturnBackUrl }}>
-    const redirectUrl = getSafeReturnBackUrl(new URLSearchParams(window.location.search).get('returnBackUrl'));
-
+<script is:inline define:vars={{ redirectUrl }}>
     try {
         // window.location.replace can throw when navigation is blocked, for example in restricted browser contexts.
         // On failure the catch retries the redirect once after a short delay.
