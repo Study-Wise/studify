@@ -3,13 +3,25 @@
         document.querySelectorAll('.selectable-questions').forEach(section => {
             if (section.querySelector('.retry-wrong')) return;
 
+            const progress = section.querySelector('.quiz-progress');
+            function updateProgress() {
+                if (progress) progress.value = section.querySelectorAll('.step-question-radio:checked').length;
+            }
+
             const retryButton = document.createElement('button');
             retryButton.type = 'button';
             retryButton.className = 'retry-wrong';
             retryButton.textContent = 'Retry wrong ones';
             section.append(retryButton);
 
-            retryButton.addEventListener('click', () => section.querySelectorAll('.step-question-choice:not([data-type="correct"]) .step-question-radio:checked').forEach(radio => radio.checked = false));
+            retryButton.addEventListener('click', () => {
+                section.querySelectorAll('.step-question-choice:not([data-type="correct"]) .step-question-radio:checked').forEach(radio => radio.checked = false);
+                updateProgress();
+            });
+            if (progress) {
+                section.addEventListener('change', updateProgress);
+                updateProgress();
+            }
         });
     }
 

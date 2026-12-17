@@ -7,15 +7,26 @@ import SelectableQuestionsScript from '@/scripts/selectable-questions.astro';
 interface Props {
     steps: PracticeQuestionData['quiz'];
     name: string;
+    showProgress?: boolean;
 }
 
-const { steps, name } = Astro.props;
+const { steps, name, showProgress = false } = Astro.props;
 ---
 <section class="selectable-questions">
+    {showProgress && steps.length > 0 && (
+        <label>
+            Questions answered
+            <progress class="quiz-progress" max={steps.length} value="0"></progress>
+        </label>
+    )}
     {steps.map((step, stepIndex) => (
         <>
             <div class="step">
-                <p class="step-description" set:html={renderMarkdown(step.description, 'inline')} />
+                {showProgress ? (
+                    <p class="step-description">Question {stepIndex + 1} of {steps.length}</p>
+                ) : (
+                    <p class="step-description" set:html={renderMarkdown(step.description, 'inline')} />
+                )}
                 <p class="step-question" set:html={renderMarkdown(step.question, 'inline')} />
                 <div class="step-question-choices">
                     {step.choices.map((choice, choiceIndex) => (
