@@ -213,7 +213,9 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                                         call.icon.dataset.state = data.status;
                                         call.icon.textContent = data.status === 'success' ? 'check_circle' : 'error';
                                     }
-
+                                    if (typeof data.materialType === 'string') window.dispatchEvent(new CustomEvent('study-material-ready', {
+                                        detail: { type: data.materialType, threadId },
+                                    }));
                                 }
                                 else if (data.type === 'done') {
                                     doneData = data;

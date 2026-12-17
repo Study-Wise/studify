@@ -325,7 +325,10 @@ export const POST: APIRoute = async ({ request, locals }) => {
                                     type: 'tool-result',
                                     toolCallId: streamPart.toolCallId || '',
                                     toolName: streamPart.toolName || '',
-                                    status: typeof parsed === 'object' && parsed !== null && 'status' in parsed && parsed.status === 'error' ? 'error' : 'success'
+                                    status: typeof parsed === 'object' && parsed !== null && 'status' in parsed && parsed.status === 'error' ? 'error' : 'success',
+                                    materialType: streamPart.toolName === 'generate-content' && parsed?.status === 'success' && parsed.generated === true &&
+                                        streamPart.input && typeof streamPart.input === 'object' && 'type' in streamPart.input && typeof streamPart.input.type === 'string'
+                                        ? streamPart.input.type : undefined,
                                 }));
                             } catch {
                                 controller.enqueue(sendEvent({ type: 'tool-result', toolCallId: streamPart.toolCallId || '', toolName: streamPart.toolName || '', status: 'success' }));
