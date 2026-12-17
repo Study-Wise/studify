@@ -63,11 +63,8 @@ const regenerateButtonId = `regenerate-${id}-btn`;
     const existingNoun = title.endsWith('s') ? 'ones' : 'one';
 
     const generateBtn = document.getElementById(generateButtonId);
-    let regenerateBtn = document.getElementById(regenerateButtonId);
-
-    async function generateContent(tid, isRegenerate = false, btnOverride = null, userPrompt = '') {
-        const btn = btnOverride || (isRegenerate ? regenerateBtn : generateBtn);
-        if (!btn) return;
+    async function generateContent(btn, isRegenerate = false, userPrompt = '') {
+        if (!btn.dataset.threadId) return;
 
         btn.setAttribute('disabled', 'true');
         const originalContent = btn.innerHTML;
@@ -94,7 +91,7 @@ const regenerateButtonId = `regenerate-${id}-btn`;
                 headers: {
                     'Content-Type': 'application/json',
                 },
-                body: JSON.stringify({ threadId: tid, userPrompt }),
+                body: JSON.stringify({ threadId: btn.dataset.threadId, userPrompt }),
             });
 
             if (response.status === 429) throw new Error(GENERATION_RATE_LIMIT_MESSAGE);
@@ -102,7 +99,7 @@ const regenerateButtonId = `regenerate-${id}-btn`;
             const data = await response.json();
 
             if (data.status === 'success') {
-                const section = generateBtn?.closest('.sidebar-section') || regenerateBtn?.closest('.sidebar-section');
+                const section = btn.closest('.sidebar-section');
                 if (section) {
                     const sectionBody = section.querySelector('.sidebar-section__body');
                     const sectionHeader = section.querySelector('.sidebar-section__header');
@@ -123,17 +120,10 @@ const regenerateButtonId = `regenerate-${id}-btn`;
                         newRegenerateBtn.id = regenerateButtonId;
                         newRegenerateBtn.title = `Regenerate ${title}`;
                         newRegenerateBtn.setAttribute('aria-label', `Regenerate ${title}`);
-                        newRegenerateBtn.dataset.threadId = threadId;
+                        newRegenerateBtn.dataset.threadId = btn.dataset.threadId;
                         newRegenerateBtn.innerHTML = '<span class="material-symbols-outlined" aria-hidden="true">refresh</span>';
                         sectionHeader.appendChild(newRegenerateBtn);
 
-                        newRegenerateBtn.addEventListener('click', async () => {
-                            const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${title.toLowerCase()}? This will replace the existing ${existingNoun}.`;
-                            const userPrompt = await window.showPrompt(confirmMessage, { title: `${regenerateVerb} ${title}?`, confirmLabel: regenerateVerb, icon: 'refresh', inputLabel: 'What should change? (optional)', placeholder: 'For example: make it shorter, or add more examples', maxLength: 500 });
-                            if (userPrompt !== null) generateContent(threadId, true, newRegenerateBtn, userPrompt);
-                        });
-
-                        regenerateBtn = newRegenerateBtn;
                     }
                 }
 
@@ -155,15 +145,12 @@ const regenerateButtonId = `regenerate-${id}-btn`;
         }
     }
 
-    if (generateBtn) generateBtn.addEventListener('click', () => generateBtn.dataset.threadId && generateContent(generateBtn.dataset.threadId, false));
-
-    if (regenerateBtn) {
-        regenerateBtn.addEventListener('click', async () => {
-            if (regenerateBtn.dataset.threadId) {
-                const confirmMessage = `Are you sure you want to ${regenerateVerb.toLowerCase()} the ${title.toLowerCase()}? This will replace the existing ${existingNoun}.`;
-                const userPrompt = await window.showPrompt(confirmMessage, { title: `${regenerateVerb} ${title}?`, confirmLabel: regenerateVerb, icon: 'refresh', inputLabel: 'What should change? (optional)', placeholder: 'For example: make it shorter, or add more examples', maxLength: 500 });
-                if (userPrompt !== null) generateContent(regenerateBtn.dataset.threadId, true, null, userPrompt);
-            }
-        });
-    }
+    generateBtn?.addEventListener('click', () => generateContent(generateBtn));
+    (generateBtn ?? document.getElementById(regenerateButtonId))?.closest('.sidebar-section')?.addEventListener('click', async event => {
+        if (!(event.target instanceof Element)) return;
+        const btn = event.target.closest(`#${regenerateButtonId}`);
+        if (!btn?.dataset.threadId) return;
+        const userPrompt = await window.showPrompt(`Are you sure you want to ${regenerateVerb.toLowerCase()} the ${title.toLowerCase()}? This will replace the existing ${existingNoun}.`, { title: `${regenerateVerb} ${title}?`, confirmLabel: regenerateVerb, icon: 'refresh', inputLabel: 'What should change? (optional)', placeholder: 'For example: make it shorter, or add more examples', maxLength: 500 });
+        if (userPrompt !== null) generateContent(btn, true, userPrompt);
+    });
 </script>

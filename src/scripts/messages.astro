@@ -213,7 +213,10 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                                         call.icon.dataset.state = data.status;
                                         call.icon.textContent = data.status === 'success' ? 'check_circle' : 'error';
                                     }
-
+                                    if (typeof data.materialType === 'string') await executeClientToolCalls([{
+                                        toolName: 'open-content',
+                                        args: { type: data.materialType, threadId, category, mode },
+                                    }], false);
                                 }
                                 else if (data.type === 'done') {
                                     doneData = data;
@@ -383,7 +386,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
         }
     }
 
-    async function executeClientToolCalls(toolCalls) {
+    async function executeClientToolCalls(toolCalls, openTab = true) {
         if (!toolCalls || !Array.isArray(toolCalls)) return;
 
         for (const toolCall of toolCalls) {
@@ -432,14 +435,13 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
 
                         const sectionHeader = section.querySelector('.sidebar-section__header');
                         if (sectionHeader && !section.querySelector('.sidebar-section__regenerate')) {
-                            const threadIdAttr = document.querySelector(`[data-thread-id]`)?.dataset.threadId || '';
                             const regenerateBtn = document.createElement('button');
                             regenerateBtn.type = 'button';
                             regenerateBtn.className = 'sidebar-section__regenerate';
                             regenerateBtn.id = `regenerate-${type}-btn`;
                             regenerateBtn.title = `Regenerate`;
                             regenerateBtn.setAttribute('aria-label', `Regenerate`);
-                            regenerateBtn.dataset.threadId = threadIdAttr;
+                            regenerateBtn.dataset.threadId = tid;
                             const refreshIcon = document.createElement('span');
                             refreshIcon.className = 'material-symbols-outlined';
                             refreshIcon.setAttribute('aria-hidden', 'true');
@@ -449,7 +451,7 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                         }
                     }
 
-                    window.open(url, '_blank', 'noopener');
+                    if (openTab) window.open(url, '_blank', 'noopener');
                 }
             }
         }
