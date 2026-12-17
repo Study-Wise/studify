@@ -19,8 +19,9 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
     (categoryThreads[thread.mode] ??= []).push(thread);
     return acc;
 }, {});
+const filterKey = `profile-chat-filters:${user.id}`;
 ---
-<div class="my-chats" data-filter-key={`profile-chat-filters:${user.id}`}>
+<div class="my-chats">
     {threads.length > 0 && (
         <>
             <div class="my-chats__search">
@@ -111,10 +112,9 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
     )}
 </div>
 
-<script is:inline>
+<script is:inline define:vars={{ filterKey }}>
     const searchInput = document.getElementById('chat-search-input');
     const filterSelect = document.getElementById('chat-filter');
-    const filterKey = document.querySelector('.my-chats')?.dataset.filterKey;
 
     function applyFilters() {
         const query = searchInput.value.trim().toLowerCase();
@@ -143,7 +143,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
         applyFilters();
     }
 
-    if (searchInput && filterSelect && filterKey) {
+    if (searchInput && filterSelect) {
         try {
             const saved = JSON.parse(sessionStorage.getItem(filterKey));
             if (typeof saved?.query === 'string') searchInput.value = saved.query;
