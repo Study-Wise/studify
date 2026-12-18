@@ -24,6 +24,7 @@ const { category, mode } = Astro.params;
                             <span class="chat-title__text">{title}</span>
                         )}
                     </h2>
+                    {canRename && <span id="chat-title-hint" role="status"></span>}
                 </li>
             </ol>
         </nav>
@@ -34,8 +35,9 @@ const { category, mode } = Astro.params;
     <script is:inline define:vars={{ threadId }}>
         const titleButton = document.getElementById('chat-title-button');
         const titleInput = document.getElementById('chat-title-input');
+        const titleHint = document.getElementById('chat-title-hint');
 
-        if (titleButton && titleInput) {
+        if (titleButton && titleInput && titleHint) {
             let currentTitle = titleButton.textContent.trim();
             let isSaving = false;
 
@@ -59,6 +61,7 @@ const { category, mode } = Astro.params;
                 // Nothing to save for an empty or unchanged title
                 if (!newTitle || newTitle === currentTitle) {
                     cancel(restoreFocus);
+                    if (!newTitle) titleHint.textContent = "Title can't be empty";
                     return;
                 }
 
@@ -98,6 +101,7 @@ const { category, mode } = Astro.params;
             }
 
             titleButton.addEventListener('click', () => {
+                titleHint.textContent = '';
                 titleInput.value = currentTitle;
                 titleButton.hidden = true;
                 titleInput.hidden = false;
