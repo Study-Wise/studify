@@ -36,6 +36,7 @@
                     // Local storage can be unavailable; sign-out still succeeds.
                 }
 
+                window.showSuccessAfterNavigation?.('Signed out');
                 window.location.href = '/';
             } catch (error) {
                 console.error('Sign out error:', error);
