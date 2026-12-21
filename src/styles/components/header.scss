@@ -89,6 +89,10 @@ header {
         &__nav-toggle, &__nav-label {
             display: none;
         }
+
+        &__nav-panel {
+            display: contents;
+        }
     }
 }
 
@@ -132,24 +136,31 @@ header {
             outline-offset: 2px;
         }
 
-        &__content > .nav {
+        &__nav-panel {
             position: absolute;
             top: 100%;
             inset-inline: 0;
-            padding: $spacing-small;
             height: calc(100dvh - 100%);
+            z-index: $z-index-popover;
+            pointer-events: none;
+            overflow: clip;
+        }
+
+        &__nav-panel > .nav {
+            padding: $spacing-small;
+            height: 100%;
             background: var(--card-bg);
             box-shadow: $box-shadow-small;
             flex-direction: column;
             flex-wrap: nowrap;
-            z-index: $z-index-popover;
+            pointer-events: auto;
             overflow-y: auto;
 
             @media (prefers-reduced-motion: no-preference) {
-                transition: opacity $transition-fast $ease, display $transition-fast allow-discrete;
+                transition: translate $transition-fast $ease, display $transition-fast allow-discrete;
 
                 @starting-style {
-                    opacity: 0;
+                    translate: 100% 0;
                 }
             }
 
@@ -158,10 +169,14 @@ header {
             }
         }
 
-        &__content:not(:has(> &__nav-toggle:checked)) > .nav {
-            opacity: 0;
-            pointer-events: none;
+        &__content:not(:has(> &__nav-toggle:checked)) &__nav-panel > .nav {
             display: none;
+
+            @media (prefers-reduced-motion: no-preference) {
+                translate: 100% 0;
+                pointer-events: none;
+                interactivity: inert;
+            }
         }
     }
 }

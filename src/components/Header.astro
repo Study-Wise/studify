@@ -23,6 +23,8 @@ const imgAlt= `${appConfig.name} Logo`;
         <label for="main-navigation-toggle" class="header__nav-label">
             <span class="material-symbols-outlined" aria-hidden="true">menu</span>
         </label>
-        <Nav pages={pages} />
+        <div class="header__nav-panel">
+            <Nav pages={pages} />
+        </div>
     </div>
 </header>
