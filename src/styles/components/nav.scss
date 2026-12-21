@@ -49,10 +49,5 @@
 
     @media (width <= $breakpoint-medium) {
         gap: 10px;
-
-        &__button {
-            padding: 6px 10px;
-            font-size: 0.95rem;
-        }
     }
 }
