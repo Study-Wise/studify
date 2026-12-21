@@ -82,7 +82,7 @@ header {
         }
     }
 
-    &__nav-toggle {
+    &__nav-toggle, &__nav-label {
         display: none;
     }
 }
@@ -95,7 +95,15 @@ header {
             min-width: 0;
         }
 
-        &__nav-toggle:not([hidden]) {
+        &__nav-toggle {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+            display: block;
+        }
+
+        &__nav-label {
             padding: $spacing-1xs;
             min-width: 44px;
             min-height: 44px;
@@ -109,13 +117,14 @@ header {
             cursor: pointer;
             display: flex;
 
-            &:focus-visible {
-                outline: 2px solid white;
-                outline-offset: 2px;
-            }
         }
 
-        &__nav-toggle:not([hidden]) + .nav {
+        &__nav-toggle:focus-visible + &__nav-label {
+            outline: 2px solid white;
+            outline-offset: 2px;
+        }
+
+        &__content > .nav {
             position: absolute;
             top: 100%;
             inset-inline: $spacing-medium;
@@ -145,7 +154,7 @@ header {
             }
         }
 
-        &__nav-toggle:not([hidden])[aria-expanded="false"] + .nav {
+        &__content:not(:has(> &__nav-toggle:checked)) > .nav {
             display: none;
         }
     }
@@ -156,12 +165,7 @@ header {
         gap: $spacing-1xs;
 
         &__content {
-            flex-wrap: wrap;
             gap: $spacing-tiny;
-        }
-
-        &__content:has(&__nav-toggle:not([hidden])) {
-            flex-wrap: nowrap;
         }
 
         &__logo-link &__logo {

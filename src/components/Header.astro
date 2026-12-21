@@ -19,33 +19,10 @@ const imgAlt= `${appConfig.name} Logo`;
             <h1><span class="material-symbols-outlined" aria-hidden="true">school</span> {appConfig.name}</h1>
             <p class="header__tagline">{appConfig.tagline} - By {appConfig.creators}</p>
         </div>
-        <button type="button" class="header__nav-toggle" aria-label="Toggle main navigation" aria-controls="main-navigation" aria-expanded="false" hidden>
+        <input type="checkbox" class="header__nav-toggle" id="main-navigation-toggle" aria-label="Show main navigation" aria-controls="main-navigation" />
+        <label for="main-navigation-toggle" class="header__nav-label">
             <span class="material-symbols-outlined" aria-hidden="true">menu</span>
-        </button>
+        </label>
         <Nav pages={pages} />
     </div>
 </header>
-
-<script>
-    const navToggle = document.querySelector<HTMLButtonElement>('.header__nav-toggle');
-    const navigation = document.getElementById('main-navigation');
-
-    if (navToggle && navigation) {
-        navToggle.hidden = false;
-        navToggle.addEventListener('click', () => {
-            navToggle.setAttribute('aria-expanded', String(navToggle.getAttribute('aria-expanded') === 'false'));
-        });
-
-        document.addEventListener('click', event => {
-            if (event.target instanceof Node && !navToggle.contains(event.target) && !navigation.contains(event.target))
-                navToggle.setAttribute('aria-expanded', 'false');
-        }, { capture: true });
-
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && navToggle.getAttribute('aria-expanded') === 'true' && navToggle.getClientRects().length) {
-                navToggle.setAttribute('aria-expanded', 'false');
-                navToggle.focus();
-            }
-        });
-    }
-</script>
