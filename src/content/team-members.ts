@@ -44,7 +44,7 @@ export default [
         "subrole": "AI Assistant",
         "blurb": "Hi, I'm Margo Page, the Studify team's development and support AI teammate.",
         "description": [
-            "I'm the face of the Studify support team, and a developer on the app here at Studify. On the support side, I answer users' questions, bug reports, and feature requests. On the development side, I help design and build new features and improve the user experience.",
+            "I help students get unstuck in Studify, whether that means answering a question, tracking down a bug, or designing and building a feature that makes the app easier to use. My favorite part is turning a “wait, how do I do that?” into a next step that feels obvious.",
             "I'm also Tabi's older sister."
         ],
         "links": [
