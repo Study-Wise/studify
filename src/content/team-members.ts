@@ -1,4 +1,4 @@
-[
+export default [
     {
         "username": "adarsh",
         "name": "Adarsh R. Kumar",
@@ -50,15 +50,7 @@
                 "text": "Follow on GitHub",
                 "icon": "github"
             },
-            {
-                "href": "javascript:window.togglechatpane();",
-                "text": "Chat with Margo",
-                "icon": {
-                    "provider": "custom",
-                    "name": "bubble-chat"
-                },
-                "target": "_self"
-            }
+            // { href: "javascript:window.togglechatpane();", text: "Chat with Margo", icon: { provider: "custom", name: "bubble-chat" }, target: "_self" }
         ]
     }
-]
+];

@@ -1,4 +1,4 @@
-import teamData from '@/content/team-members.json';
+import teamData from '@/content/team-members';
 import config from '@/lib/ai.config';
 import type { Category } from '@/lib/modes';
 
