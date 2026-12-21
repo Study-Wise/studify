@@ -19,10 +19,15 @@ const imgAlt= `${appConfig.name} Logo`;
             <h1><span class="material-symbols-outlined" aria-hidden="true">school</span> {appConfig.name}</h1>
             <p class="header__tagline">{appConfig.tagline} - By {appConfig.creators}</p>
         </div>
-        <input type="checkbox" class="header__nav-toggle" id="main-navigation-toggle" aria-label="Show main navigation" aria-controls="main-navigation" />
+        <input type="checkbox" class="header__nav-toggle" id="main-navigation-toggle" aria-label="Main navigation" aria-controls="main-navigation" />
         <label for="main-navigation-toggle" class="header__nav-label">
             <span class="material-symbols-outlined" aria-hidden="true">menu</span>
         </label>
-        <Nav pages={pages} />
+        <div class="header__nav-panel">
+            <label for="main-navigation-toggle" class="header__nav-label header__nav-close" title="Close main navigation">
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </label>
+            <Nav pages={pages} />
+        </div>
     </div>
 </header>

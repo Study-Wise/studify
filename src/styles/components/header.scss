@@ -89,6 +89,10 @@ header {
         &__nav-toggle, &__nav-label {
             display: none;
         }
+
+        &__nav-panel {
+            display: contents;
+        }
     }
 }
 
@@ -127,32 +131,64 @@ header {
             display: grid;
         }
 
-        &__nav-toggle:focus-visible + &__nav-label {
+        &__nav-toggle:focus-visible:not(:checked) + &__nav-label,
+        &__content:has(> &__nav-toggle:checked:focus-visible) &__nav-close {
             outline: 2px solid white;
             outline-offset: 2px;
         }
 
-        &__content > .nav {
+        &__nav-panel {
+            position: fixed;
+            inset: 0;
+            z-index: $z-index-popover;
+            pointer-events: none;
+            overflow: clip;
+        }
+
+        &__nav-close {
             position: absolute;
-            top: 100%;
-            inset-inline: $spacing-medium;
-            padding: $spacing-small;
-            max-height: 65dvh;
+            top: $spacing-small;
+            right: $spacing-small;
+            z-index: 1;
+            pointer-events: auto;
+        }
+
+        &__nav-panel > .nav {
+            padding: calc(44px + 2 * $spacing-small) $spacing-small $spacing-small;
+            height: 100%;
             background: var(--card-bg);
             box-shadow: $box-shadow-small;
-            border-radius: $border-radius-medium;
             flex-direction: column;
             flex-wrap: nowrap;
-            z-index: $z-index-popover;
+            pointer-events: auto;
             overflow-y: auto;
+            overscroll-behavior: contain;
+
+            @media (prefers-reduced-motion: no-preference) {
+                transition: translate $transition-fast $ease, display $transition-fast allow-discrete;
+
+                @starting-style {
+                    translate: 100% 0;
+                }
+            }
 
             .user-button__menu {
                 position: static;
             }
         }
 
-        &__content:not(:has(> &__nav-toggle:checked)) > .nav {
+        &__content:not(:has(> &__nav-toggle:checked)) &__nav-close {
             display: none;
+        }
+
+        &__content:not(:has(> &__nav-toggle:checked)) &__nav-panel > .nav {
+            display: none;
+
+            @media (prefers-reduced-motion: no-preference) {
+                translate: 100% 0;
+                pointer-events: none;
+                interactivity: inert;
+            }
         }
     }
 }
