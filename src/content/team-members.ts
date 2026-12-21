@@ -74,7 +74,7 @@ export default [
             },
             {
                 "href": "https://www.instagram.com/trystudify/",
-                "text": "Follow Studify on Instagram",
+                "text": "Follow us on Instagram",
                 "icon": "instagram"
             }
         ]
