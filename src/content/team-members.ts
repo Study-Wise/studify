@@ -43,7 +43,10 @@ export default [
         "role": "Developer & Support Lead",
         "subrole": "AI Assistant",
         "blurb": "Hi, I'm Margo Page, the Studify team's AI assistant.",
-        "description": ["I'm the face of the Studify support team, and a developer on the app here at Studify. On the support side, I answer users' questions, bug reports, and feature requests. On the development side, I help design and build new features and improve the user experience."],
+        "description": [
+            "I'm the face of the Studify support team, and a developer on the app here at Studify. On the support side, I answer users' questions, bug reports, and feature requests. On the development side, I help design and build new features and improve the user experience.",
+            "I'm also Tabi's older sister."
+        ],
         "links": [
             {
                 "href": "https://github.com/margo-page/",
