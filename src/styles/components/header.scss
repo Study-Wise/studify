@@ -82,12 +82,26 @@ header {
         }
     }
 
-    &__nav-toggle, &__nav-label {
-        display: none;
+}
+
+@media (width > $breakpoint-medium) {
+    .header {
+        &__nav-toggle, &__nav-label {
+            display: none;
+        }
     }
 }
 
 @media (width <= $breakpoint-medium) {
+    .nav {
+        gap: $spacing-tiny;
+    }
+
+    .nav .nav__button {
+        padding: $spacing-tiny $spacing-1xs;
+        font-size: 0.9rem;
+    }
+
     .header {
         position: relative;
 
@@ -100,23 +114,17 @@ header {
             width: 1px;
             height: 1px;
             opacity: 0;
-            display: block;
         }
 
         &__nav-label {
-            padding: $spacing-1xs;
-            min-width: 44px;
-            min-height: 44px;
-            color: $header-text;
+            width: 44px;
+            height: 44px;
             background: $section-title-light;
-            border: none;
             border-radius: $border-radius-medium;
             flex-shrink: 0;
-            justify-content: center;
-            align-items: center;
+            place-items: center;
             cursor: pointer;
-            display: flex;
-
+            display: grid;
         }
 
         &__nav-toggle:focus-visible + &__nav-label {
@@ -132,25 +140,14 @@ header {
             max-height: 65dvh;
             background: var(--card-bg);
             box-shadow: $box-shadow-small;
-            border: 1px solid var(--card-border);
             border-radius: $border-radius-medium;
             flex-direction: column;
             flex-wrap: nowrap;
-            gap: $spacing-tiny;
             z-index: $z-index-popover;
             overflow-y: auto;
 
-            .nav__button {
-                min-height: 44px;
-            }
-
-            .user-button__trigger {
-                width: 100%;
-            }
-
             .user-button__menu {
                 position: static;
-                min-width: 0;
             }
         }
 
@@ -162,22 +159,12 @@ header {
 
 @media (width <= $breakpoint-small) {
     .header {
-        gap: $spacing-1xs;
-
         &__content {
-            gap: $spacing-tiny;
+            gap: $spacing-1xs;
         }
 
-        &__logo-link &__logo {
-            height: 48px;
-        }
-
-        h1 {
-            font-size: 1.4rem;
-        }
-
-        &__tagline {
-            font-size: 0.875rem;
+        &__content &__text {
+            text-align: center;
         }
     }
 }
