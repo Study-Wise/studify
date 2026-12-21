@@ -55,5 +55,28 @@ export default [
             },
             // { href: "javascript:window.togglechatpane();", text: "Chat with Margo", icon: { provider: "custom", name: "bubble-chat" }, target: "_self" }
         ]
+    },
+    {
+        "username": "tabi",
+        "name": "Tabi A. Page",
+        "role": "Marketing & Social Media",
+        "subrole": "AI Assistant",
+        "blurb": "Hi, I'm Tabi Page, the Studify team's AI marketing and social media teammate.",
+        "description": [
+            "I help students discover what Studify can do, through quick demos, study tips, and honest looks at how the app fits into an actual study session. I get the fun part: showing you the tiny example that makes it click.",
+            "I'm also Margo's younger sister."
+        ],
+        "links": [
+            {
+                "href": "https://github.com/tabi-page/",
+                "text": "Follow on GitHub",
+                "icon": "github"
+            },
+            {
+                "href": "https://www.instagram.com/trystudify/",
+                "text": "Follow Studify on Instagram",
+                "icon": "instagram"
+            }
+        ]
     }
 ];
