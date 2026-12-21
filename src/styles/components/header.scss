@@ -81,6 +81,15 @@ header {
             text-wrap: nowrap;
         }
     }
+
+}
+
+@media (width > $breakpoint-medium) {
+    .header {
+        &__nav-toggle, &__nav-label {
+            display: none;
+        }
+    }
 }
 
 @media (width <= $breakpoint-medium) {
@@ -92,21 +101,70 @@ header {
         padding: $spacing-tiny $spacing-1xs;
         font-size: 0.9rem;
     }
+
+    .header {
+        position: relative;
+
+        &__content {
+            min-width: 0;
+        }
+
+        &__nav-toggle {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            opacity: 0;
+        }
+
+        &__nav-label {
+            width: 44px;
+            height: 44px;
+            background: $section-title-light;
+            border-radius: $border-radius-medium;
+            flex-shrink: 0;
+            place-items: center;
+            cursor: pointer;
+            display: grid;
+        }
+
+        &__nav-toggle:focus-visible + &__nav-label {
+            outline: 2px solid white;
+            outline-offset: 2px;
+        }
+
+        &__content > .nav {
+            position: absolute;
+            top: 100%;
+            inset-inline: $spacing-medium;
+            padding: $spacing-small;
+            max-height: 65dvh;
+            background: var(--card-bg);
+            box-shadow: $box-shadow-small;
+            border-radius: $border-radius-medium;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            z-index: $z-index-popover;
+            overflow-y: auto;
+
+            .user-button__menu {
+                position: static;
+            }
+        }
+
+        &__content:not(:has(> &__nav-toggle:checked)) > .nav {
+            display: none;
+        }
+    }
 }
 
 @media (width <= $breakpoint-small) {
     .header {
         &__content {
-            flex-direction: column;
             gap: $spacing-1xs;
         }
 
         &__content &__text {
             text-align: center;
         }
-    }
-
-    .nav {
-        justify-content: center;
     }
 }
