@@ -81,32 +81,99 @@ header {
             text-wrap: nowrap;
         }
     }
+
+    &__nav-toggle {
+        display: none;
+    }
 }
 
 @media (width <= $breakpoint-medium) {
-    .nav {
-        gap: $spacing-tiny;
-    }
+    .header {
+        position: relative;
 
-    .nav .nav__button {
-        padding: $spacing-tiny $spacing-1xs;
-        font-size: 0.9rem;
+        &__content {
+            min-width: 0;
+        }
+
+        &__nav-toggle:not([hidden]) {
+            padding: $spacing-1xs;
+            min-width: 44px;
+            min-height: 44px;
+            color: $header-text;
+            background: $section-title-light;
+            border: none;
+            border-radius: $border-radius-medium;
+            flex-shrink: 0;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            display: flex;
+
+            &:focus-visible {
+                outline: 2px solid white;
+                outline-offset: 2px;
+            }
+        }
+
+        &__nav-toggle:not([hidden]) + .nav {
+            position: absolute;
+            top: 100%;
+            inset-inline: $spacing-medium;
+            padding: $spacing-small;
+            max-height: 65dvh;
+            background: var(--card-bg);
+            box-shadow: $box-shadow-small;
+            border: 1px solid var(--card-border);
+            border-radius: $border-radius-medium;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            gap: $spacing-tiny;
+            z-index: $z-index-popover;
+            overflow-y: auto;
+
+            .nav__button {
+                min-height: 44px;
+            }
+
+            .user-button__trigger {
+                width: 100%;
+            }
+
+            .user-button__menu {
+                position: static;
+                min-width: 0;
+            }
+        }
+
+        &__nav-toggle:not([hidden])[aria-expanded="false"] + .nav {
+            display: none;
+        }
     }
 }
 
 @media (width <= $breakpoint-small) {
     .header {
+        gap: $spacing-1xs;
+
         &__content {
-            flex-direction: column;
-            gap: $spacing-1xs;
+            flex-wrap: wrap;
+            gap: $spacing-tiny;
         }
 
-        &__content &__text {
-            text-align: center;
+        &__content:has(&__nav-toggle:not([hidden])) {
+            flex-wrap: nowrap;
         }
-    }
 
-    .nav {
-        justify-content: center;
+        &__logo-link &__logo {
+            height: 48px;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+        }
+
+        &__tagline {
+            font-size: 0.875rem;
+        }
     }
 }
