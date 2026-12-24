@@ -28,6 +28,10 @@ const { category, mode } = Astro.params;
                 </li>
             </ol>
         </nav>
+        <a href={`/${category}/${mode}/chat/new`} class="chat-header__new-chat">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            New chat
+        </a>
     </div>
 </header>
 
