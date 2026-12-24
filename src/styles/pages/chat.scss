@@ -14,6 +14,7 @@
     width: 100%;
     max-width: 640px;
     flex-direction: column;
+    flex-shrink: 0;
     align-items: center;
     gap: $spacing-medium;
     text-align: center;
@@ -21,7 +22,9 @@
 
     .character-image-wrapper {
         width: 96px;
+        height: 96px;
         aspect-ratio: 1;
+        flex-shrink: 0;
     }
 
     &__name {
@@ -73,6 +76,21 @@
 
 body:has(.chat-page) {
     height: 100dvh;
+
+    @media (width <= $breakpoint-medium) {
+        > .header {
+            padding: $spacing-tiny $spacing-small;
+            min-height: 0;
+
+            .header__logo {
+                height: 44px;
+            }
+
+            .header__tagline {
+                display: none;
+            }
+        }
+    }
 }
 
 footer, .chat-toolbar {
@@ -90,13 +108,14 @@ footer, .chat-toolbar {
 .chat-container {
     flex: 1;
     position: relative;
+    min-height: 0;
     max-height: 100%;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     overflow: hidden;
     display: grid;
 
     @media (width <= $breakpoint-huge) {
-        grid-template-columns: auto 1fr;
+        grid-template-columns: auto minmax(0, 1fr);
 
         .chat-section {
             grid-row: span 2;
@@ -104,7 +123,8 @@ footer, .chat-toolbar {
     }
 
     @media (width <= $breakpoint-1xl) {
-        grid-template-columns: 1fr;
+        grid-template-rows: minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
 
         .chat-section {
             grid-row: span 1;
@@ -113,12 +133,23 @@ footer, .chat-toolbar {
 }
 
 .chat-section {
+    min-width: 0;
     min-height: 0;
-    grid-template-rows: 1fr auto;
+    grid-template-rows: minmax(0, 1fr) auto auto;
     display: grid;
 
     @media (width <= $breakpoint-medium) {
-        padding: $spacing-large + $spacing-tiny;
+        .chat-toolbar__container {
+            padding: $spacing-1xs;
+        }
+
+        .chat-toolbar__field {
+            padding: $spacing-1xs;
+        }
+
+        .footer {
+            padding: $spacing-tiny $spacing-small;
+        }
     }
 }
 
@@ -135,6 +166,10 @@ footer, .chat-toolbar {
     overflow-y: auto;
     overscroll-behavior-y: contain;
     display: flex;
+
+    @media (width <= $breakpoint-medium) {
+        padding: $spacing-small;
+    }
 
     @supports (scrollbar-gutter: stable) {
         scrollbar-gutter: stable;
@@ -169,6 +204,7 @@ footer, .chat-toolbar {
     max-width: min(calc(600px + 4 * $sizing-medium), 100%);
     border-radius: $border-radius-1xl;
     flex-direction: column;
+    flex-shrink: 0;
     gap: $spacing-1xs;
     animation: --slide-in-from-left 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
     display: flex;
@@ -345,6 +381,7 @@ footer, .chat-toolbar {
 .tool-call-log {
     max-width: min(calc(600px + 4 * $sizing-medium), 100%);
     flex-direction: column;
+    flex-shrink: 0;
     gap: $spacing-tiny;
     display: flex;
 
