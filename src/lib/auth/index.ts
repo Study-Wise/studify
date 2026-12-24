@@ -13,6 +13,7 @@ const ADMIN_EMAILS = [
     'adarshravikumar2@gmail.com',
     'riengupta@gmail.com',
     'margoavapage@gmail.com',
+    'tabi-page@muse.ai',
     'admin@studywise.onl'
 ];
 
