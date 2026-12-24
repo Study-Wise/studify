@@ -36,6 +36,10 @@ if (latestMindMap?.content) {
             <ContentActions threadId={id || ''} hasContent={!!latestMindMap.content} />
             {mindMapDataUrl ? (
                 <div class="content-container mind-map-page__container">
+                    <button type="button" class="content-actions__button mind-map-page__fullscreen" data-variant="secondary" hidden>
+                        <span class="material-symbols-outlined" aria-hidden="true">fullscreen</span>
+                        <span>Full Screen</span>
+                    </button>
                     <iframe src={mindMapDataUrl} title="Mind Map" class="mind-map-page__iframe" sandbox="allow-scripts" />
                 </div>
             ) : (
@@ -48,3 +52,27 @@ if (latestMindMap?.content) {
         </>
     )}
 </Layout>
+
+<script>
+    const canvas = document.querySelector<HTMLElement>('.mind-map-page__container');
+    const fullscreenButton = canvas?.querySelector<HTMLButtonElement>('.mind-map-page__fullscreen');
+
+    if (canvas && fullscreenButton && document.fullscreenEnabled && typeof canvas.requestFullscreen === 'function' && typeof document.exitFullscreen === 'function') {
+        fullscreenButton.hidden = false;
+
+        fullscreenButton.addEventListener('click', async () => {
+            try {
+                if (document.fullscreenElement === canvas) await document.exitFullscreen();
+                else await canvas.requestFullscreen();
+            } catch (error) {
+                console.error('Unable to change mind map full-screen mode:', error);
+                window.showError?.('Could not change full-screen mode. Please try again.');
+            }
+        });
+
+        document.addEventListener('fullscreenchange', () => {
+            if (fullscreenButton.firstElementChild) fullscreenButton.firstElementChild.textContent = document.fullscreenElement === canvas ? 'fullscreen_exit' : 'fullscreen';
+            if (fullscreenButton.lastElementChild) fullscreenButton.lastElementChild.textContent = document.fullscreenElement === canvas ? 'Exit Full Screen' : 'Full Screen';
+        });
+    }
+</script>
