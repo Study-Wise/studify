@@ -75,6 +75,10 @@ const hasContent = !!(flashcardData !== null ? (typeof flashcardData !== 'string
                             <button type="button" class="flashcards__control" data-action="next" aria-label="Next card">
                                 <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                             </button>
+                            <button type="button" class="flashcards__control" data-action="shuffle" disabled={flashcardData.questions.length < 2}>
+                                <span class="material-symbols-outlined" aria-hidden="true">shuffle</span>
+                                Shuffle
+                            </button>
                         </div>
                         <p class="flashcards__hint">Click or press Space to flip · ←/→ to navigate</p>
                     </div>

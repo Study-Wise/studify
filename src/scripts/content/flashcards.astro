@@ -42,6 +42,20 @@
 
         buttons.flip?.addEventListener('click', flipCurrent);
 
+        deck.querySelector<HTMLButtonElement>('[data-action="shuffle"]')?.addEventListener('click', () => {
+            for (let i = flashcards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [flashcards[i], flashcards[j]] = [flashcards[j], flashcards[i]];
+            }
+            flashcards.forEach((card, index) => {
+                card.dataset.index = index.toString();
+                card.dataset.flipped = 'false';
+            });
+            deck.querySelector('.flashcards__container')?.append(...flashcards);
+            currentIndex = 0;
+            updateDisplay();
+        });
+
         flashcards.forEach(card => card.addEventListener('click', () => card.dataset.flipped = card.dataset.flipped === 'true' ? 'false' : 'true'));
 
         document.addEventListener('keydown', e => {
