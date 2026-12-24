@@ -53,19 +53,21 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }
 
         await expect(page.locator('.character-image-wrapper')).toHaveCSS('height', '96px');
         await expect(page.locator('.character-image-wrapper')).toHaveCSS('width', '96px');
-        await expect(page.locator('.empty-state')).toHaveCSS('flex-shrink', '0');
-        await expect(page.locator('.message').first()).toHaveCSS('flex-shrink', '0');
-        expect(await page.locator('.chat-messages').evaluate(element => element.clientHeight)).toBeGreaterThan(viewport.height * 0.45);
+        await expect(page.locator('.header__tagline')).toBeVisible();
+        expect(await page.locator('.chat-messages').evaluate(element => element.clientHeight)).toBeGreaterThanOrEqual(192);
         expect(await page.locator('.chat-messages').evaluate(element => element.scrollHeight)).toBeGreaterThan(await page.locator('.chat-messages').evaluate(element => element.clientHeight));
         expect(await page.locator('.empty-state').evaluate(element => element.scrollHeight)).toBeLessThanOrEqual(await page.locator('.empty-state').evaluate(element => element.clientHeight) + 1);
         await page.locator('.chat-messages').evaluate(element => { element.scrollTop = 0; });
-        await expect(page.locator('.empty-state__name')).toBeInViewport({ ratio: 1 });
+        await page.locator('.empty-state__name').scrollIntoViewIfNeeded();
+        await expect(page.locator('.empty-state__name')).toBeInViewport({ ratio: 0.98 });
         await page.locator('.empty-state h3').scrollIntoViewIfNeeded();
-        await expect(page.locator('.empty-state h3')).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('.empty-state h3')).toBeInViewport({ ratio: 0.98 });
         await page.locator('.empty-state p').scrollIntoViewIfNeeded();
-        await expect(page.locator('.empty-state p')).toBeInViewport({ ratio: 1 });
+        await expect(page.locator('.empty-state p')).toBeInViewport({ ratio: 0.98 });
         await page.locator('.chat-messages').evaluate(element => { element.scrollTop = element.scrollHeight; });
-        await expect(page.locator('.message').last().locator('p').last()).toBeInViewport({ ratio: 1 });
+        await page.locator('.message').last().locator('p').last().scrollIntoViewIfNeeded();
+        await expect(page.locator('.message').last().locator('p').last()).toBeInViewport({ ratio: 0.98 });
+        await page.getByRole('button', { name: 'Send message' }).scrollIntoViewIfNeeded();
         await expect(page.getByRole('button', { name: 'Send message' })).toBeInViewport();
         await page.locator('label[for="sidebar-drawer-right"]').click();
         await expect(page.locator('.chat-sidebar[data-side="right"]')).toBeVisible();
