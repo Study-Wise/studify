@@ -36,8 +36,8 @@ const regenerateButtonId = `regenerate-${id}-btn`;
         {Astro.slots.has('content') ? (
             <slot name="content" />
         ) : hasContent ? (
-            <a href={viewUrl} class="sidebar-section__view" target="_blank">
-                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+            <a href={viewUrl} class="sidebar-section__view">
+                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                 <span>{viewButtonText}</span>
             </a>
         ) : (
@@ -106,8 +106,8 @@ const regenerateButtonId = `regenerate-${id}-btn`;
 
                     if (sectionBody) {
                         sectionBody.innerHTML = `
-                            <a href="${viewUrl}" class="sidebar-section__view" target="_blank">
-                                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>
+                            <a href="${viewUrl}" class="sidebar-section__view">
+                                <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
                                 <span>${viewButtonText}</span>
                             </a>
                         `;
