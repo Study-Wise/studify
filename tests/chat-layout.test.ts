@@ -19,7 +19,7 @@ const styles = compileString([
     }]
 }).css;
 
-for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 390, height: 844 }]) {
+for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 390, height: 844 }, { width: 768, height: 600 }, { width: 1024, height: 600 }, { width: 1100, height: 480 }, { width: 1440, height: 900 }]) {
     test(`chat layout at ${viewport.width}×${viewport.height}`, async ({ page }) => {
         await page.setViewportSize(viewport);
         await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -69,10 +69,13 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 375, height: 667 }
         await expect(page.locator('.message').last().locator('p').last()).toBeInViewport({ ratio: 0.98 });
         await page.getByRole('button', { name: 'Send message' }).scrollIntoViewIfNeeded();
         await expect(page.getByRole('button', { name: 'Send message' })).toBeInViewport();
-        await page.locator('label[for="sidebar-drawer-right"]').click();
-        await expect(page.locator('.chat-sidebar[data-side="right"]')).toBeVisible();
-        await page.locator('.sidebar-drawer__backdrop').click({ position: { x: 5, y: 5 } });
-        await expect(page.locator('.chat-sidebar[data-side="right"]')).toBeHidden();
+        if (viewport.width <= 1024) {
+            await page.locator('label[for="sidebar-drawer-right"]').click();
+            await expect(page.locator('.chat-sidebar[data-side="right"]')).toBeVisible();
+            await page.locator('.sidebar-drawer__backdrop').click({ position: { x: 5, y: 5 } });
+            await expect(page.locator('.chat-sidebar[data-side="right"]')).toBeHidden();
+        }
+        else await expect(page.locator('.chat-sidebar[data-side="right"]')).toBeVisible();
         await expect(page.getByRole('button', { name: 'Send message' })).toBeInViewport();
     });
 }
