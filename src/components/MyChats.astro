@@ -89,7 +89,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
                                                             </div>
                                                             <div class="my-chats__thread-meta">
                                                                 <span class="my-chats__thread-date">
-                                                                    <LocalTime date={thread.updatedAt} locale="en-US" options={{ dateStyle: 'medium', timeStyle: 'short' }} />
+                                                                    <LocalTime date={thread.updatedAt} relative locale="en-US" options={{ dateStyle: 'medium', timeStyle: 'short' }} />
                                                                 </span>
                                                             </div>
                                                         </div>
