@@ -47,6 +47,7 @@ const hasContent = !!(flashcardData !== null ? (typeof flashcardData !== 'string
                     <div class="flashcards__deck" data-current="0">
                         <div class="flashcards__progress">
                             <span class="flashcards__current">1</span> / <span class="flashcards__total">{flashcardData.questions.length}</span>
+                            <progress class="flashcards__progress-bar" aria-label="Flashcard position" value={1} max={flashcardData.questions.length} />
                         </div>
                         <div class="flashcards__container">
                             {flashcardData.questions.map((card, index) => (
