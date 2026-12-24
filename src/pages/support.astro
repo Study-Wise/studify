@@ -4,6 +4,10 @@ import Layout from '@/layouts/Layout.astro';
 ---
 <Layout title="Support" description="Get help, suggest features, report issues and vote on what we build next." container={false} className="support-page">
     <section class="support-section">
-        <iframe class="support-section__embed" referrerpolicy="origin" width="100%" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation allow-top-navigation-by-user-activation allow-modals" allow="fullscreen; clipboard-write" src="https://studify.tawk.help/?embed=true"></iframe>
+        <p class="support-section__loading" aria-hidden="true">
+            <span class="material-symbols-outlined" aria-hidden="true">progress_activity</span>
+            Loading the help center…
+        </p>
+        <iframe class="support-section__embed" title="Studify Help Center" referrerpolicy="origin" width="100%" sandbox="allow-scripts allow-forms allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation allow-top-navigation-by-user-activation allow-modals" allow="fullscreen; clipboard-write" src="https://studify.tawk.help/?embed=true"></iframe>
     </section>
 </Layout>
