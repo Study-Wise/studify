@@ -61,6 +61,32 @@
         border: none;
     }
 
+    &__fullscreen {
+        .mind-map-page__container & {
+            flex: none;
+            margin: $spacing-small;
+            width: auto;
+            align-self: flex-end;
+        }
+
+        &[hidden] {
+            display: none;
+        }
+
+        @media print {
+            display: none;
+        }
+    }
+
+    &__container:fullscreen {
+        height: 100%;
+        min-height: 0;
+    }
+
+    &__container:fullscreen &__iframe {
+        min-height: 0;
+    }
+
     @media print {
         min-height: 0;
 
