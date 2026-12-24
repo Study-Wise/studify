@@ -73,6 +73,7 @@
             list-style: none;
             margin: 0;
             padding: 0;
+            min-width: 0;
             align-items: center;
             gap: $spacing-1xs;
             white-space: nowrap;
@@ -163,8 +164,13 @@
 .chat-title {
     &__text {
         min-width: 0;
+        max-width: 100%;
 
         @include text-ellipsis;
+
+        &:not(button) {
+            display: block;
+        }
     }
 
     &__button {
