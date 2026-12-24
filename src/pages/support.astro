@@ -12,10 +12,10 @@ import Layout from '@/layouts/Layout.astro';
             const supportLoading = document.getElementById('support-loading');
             if (supportLoading) {
                 const showLoading = setTimeout(() => { supportLoading.hidden = false; }, 150);
-                const finishLoading = () => {
+                function finishLoading() {
                     clearTimeout(showLoading);
                     supportLoading.hidden = true;
-                };
+                }
                 supportLoading.parentElement?.addEventListener('load', finishLoading, { capture: true, once: true });
                 setTimeout(finishLoading, 15000);
             }
