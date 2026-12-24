@@ -92,7 +92,7 @@ footer, .chat-toolbar {
     position: relative;
     max-height: 100%;
     grid-template-columns: auto 1fr auto;
-    overflow: hidden;
+    overflow: hidden auto;
     display: grid;
 
     @media (width <= $breakpoint-huge) {
@@ -110,21 +110,15 @@ footer, .chat-toolbar {
             grid-row: span 1;
         }
     }
-
-    @media (width <= $breakpoint-medium) {
-        overflow-y: auto;
-    }
 }
 
 .chat-section {
-    min-height: 0;
-    grid-template-rows: 1fr auto;
+    min-height: min-content;
+    grid-template-rows: minmax(12rem, 1fr) auto auto;
     display: grid;
 
     @media (width <= $breakpoint-medium) {
         padding: $spacing-large + $spacing-tiny;
-        min-height: min-content;
-        grid-template-rows: minmax(12rem, 1fr) auto auto;
     }
 }
 
@@ -139,12 +133,7 @@ footer, .chat-toolbar {
     flex-direction: column;
     gap: $spacing-medium;
     overflow-y: auto;
-    overscroll-behavior-y: contain;
     display: flex;
-
-    @media (width <= $breakpoint-medium) {
-        overscroll-behavior-y: auto;
-    }
 
     @supports (scrollbar-gutter: stable) {
         scrollbar-gutter: stable;
