@@ -109,6 +109,7 @@ export default [
                 HTMLButtonElement: 'readonly',
                 HTMLDialogElement: 'readonly',
                 HTMLInputElement: 'readonly',
+                HTMLProgressElement: 'readonly',
                 KeyboardEvent: 'readonly',
                 TouchEvent: 'readonly',
                 atob: 'readonly',
