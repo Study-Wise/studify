@@ -122,6 +122,13 @@
             display: flex;
         }
 
+        &__hint {
+            margin: 0;
+            color: var(--body-text);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
         &__control {
             padding: $spacing-small 1.25rem;
             color: var(--body-text);
@@ -161,7 +168,7 @@
         }
 
         @media print {
-            &__progress, &__controls {
+            &__progress, &__controls, &__hint {
                 display: none;
             }
 
