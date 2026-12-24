@@ -2,4 +2,18 @@
 
 .chat-sidebar[data-side="right"] {
     border-left: 1px solid rgb(from var(--card-border) r g b / 30%);
+
+    .study-materials-group {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-small;
+
+        &__title {
+            margin: 0;
+            padding: 0;
+            border: none;
+            font-size: $font-size-base;
+            font-weight: $font-weight-semibold;
+        }
+    }
 }
