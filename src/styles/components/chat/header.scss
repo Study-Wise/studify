@@ -109,7 +109,7 @@
         }
     }
 
-    &__share-button {
+    &__share-button, &__new-chat {
         padding: $spacing-1xs + $spacing-tiny $spacing-medium;
         color: $section-title-light;
         background-color: rgba(from $card-bg-light r g b / 95%);
@@ -157,6 +157,18 @@
 
     &__share-text {
         font-weight: $font-weight-medium;
+    }
+
+    &__new-chat {
+        margin-inline-start: auto;
+        flex-shrink: 0;
+        text-decoration: none;
+        white-space: nowrap;
+
+        &:focus-visible {
+            outline: 2px solid currentcolor;
+            outline-offset: 2px;
+        }
     }
 }
 
