@@ -6,6 +6,7 @@ import { getLatestMindMap } from '@/lib/content/latest/mind-map';
 import ContentActions from '@/components/ContentActions.astro';
 import AccessDenied from '@/components/content/AccessDenied.astro';
 import Layout from '@/layouts/Layout.astro';
+import MindMapScript from '@/scripts/content/mind-map.astro';
 import '@/styles/pages/content/globals.scss';
 import '@/styles/pages/content/mind-map.scss';
 
@@ -51,28 +52,5 @@ if (latestMindMap?.content) {
             )}
         </>
     )}
+    <MindMapScript />
 </Layout>
-
-<script>
-    const canvas = document.querySelector<HTMLElement>('.mind-map-page__container');
-    const fullscreenButton = canvas?.querySelector<HTMLButtonElement>('.mind-map-page__fullscreen');
-
-    if (canvas && fullscreenButton && document.fullscreenEnabled && typeof canvas.requestFullscreen === 'function' && typeof document.exitFullscreen === 'function') {
-        fullscreenButton.hidden = false;
-
-        fullscreenButton.addEventListener('click', async () => {
-            try {
-                if (document.fullscreenElement === canvas) await document.exitFullscreen();
-                else await canvas.requestFullscreen();
-            } catch (error) {
-                console.error('Unable to change mind map full-screen mode:', error);
-                window.showError?.('Could not change full-screen mode. Please try again.');
-            }
-        });
-
-        document.addEventListener('fullscreenchange', () => {
-            if (fullscreenButton.firstElementChild) fullscreenButton.firstElementChild.textContent = document.fullscreenElement === canvas ? 'fullscreen_exit' : 'fullscreen';
-            if (fullscreenButton.lastElementChild) fullscreenButton.lastElementChild.textContent = document.fullscreenElement === canvas ? 'Exit Full Screen' : 'Full Screen';
-        });
-    }
-</script>
