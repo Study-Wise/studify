@@ -422,12 +422,10 @@ const characterName = categories[category]?.modes?.[mode]?.character?.name.split
                         const link = document.createElement('a');
                         link.className = 'sidebar-section__view';
                         link.href = url;
-                        link.target = '_blank';
-                        link.rel = 'noopener';
                         const icon = document.createElement('span');
                         icon.className = 'material-symbols-outlined';
                         icon.setAttribute('aria-hidden', 'true');
-                        icon.textContent = 'open_in_new';
+                        icon.textContent = 'arrow_forward';
                         const label = document.createElement('span');
                         label.textContent = viewButtonTexts[type];
                         link.append(icon, label);
