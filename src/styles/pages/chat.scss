@@ -92,7 +92,7 @@ footer, .chat-toolbar {
     position: relative;
     max-height: 100%;
     grid-template-columns: auto 1fr auto;
-    overflow: hidden;
+    overflow: hidden auto;
     display: grid;
 
     @media (width <= $breakpoint-huge) {
@@ -113,7 +113,7 @@ footer, .chat-toolbar {
 }
 
 .chat-section {
-    min-height: 0;
+    min-height: min-content;
     grid-template-rows: 1fr auto;
     display: grid;
 
@@ -126,14 +126,13 @@ footer, .chat-toolbar {
     position: relative;
     box-sizing: border-box;
     padding: $spacing-1xl;
-    min-height: 0;
+    min-height: 12rem;
     background-image:
         radial-gradient(circle at 20% 50%, rgb(from var(--section-title) r g b / 1.5%) 0%, transparent 50%),
         radial-gradient(circle at 80% 80%, rgb(from var(--section-title) r g b / 1.5%) 0%, transparent 50%);
     flex-direction: column;
     gap: $spacing-medium;
     overflow-y: auto;
-    overscroll-behavior-y: contain;
     display: flex;
 
     @supports (scrollbar-gutter: stable) {
