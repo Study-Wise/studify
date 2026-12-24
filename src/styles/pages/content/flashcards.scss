@@ -116,9 +116,9 @@
 
         &__controls {
             margin-block-start: $spacing-large;
+            flex-wrap: wrap;
             justify-content: center;
             align-items: center;
-            flex-wrap: wrap;
             gap: $spacing-medium;
             display: flex;
         }
