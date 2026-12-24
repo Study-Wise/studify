@@ -46,10 +46,10 @@ const shareUrl = hasSavedThread ? new URL(`/${category}/${mode}/chat/${threadId}
                         <p class="share-settings__description" id="public-toggle-description">
                             {hasSavedThread
                                 ? isPublic
-                                    ? 'This thread is visible to anyone signed in with the link.'
+                                    ? 'Anyone signed in with this chat link can view its messages, generated study materials and uploaded files. Signed-out visitors will be asked to sign in.'
                                     : 'This thread is private and only visible to you.'
                                 : isPublic
-                                    ? 'This thread will be public once you send the first message. Anyone signed in with the link will be able to view it.'
+                                    ? 'Once this chat is saved, anyone signed in with the link will be able to view its messages, generated study materials and uploaded files. Signed-out visitors will be asked to sign in.'
                                     : 'This thread will be private once you send the first message. Only you will be able to view it.'}
                         </p>
                         <div class="share-settings__link" id="share-link" hidden={!(isPublic && hasSavedThread)}>
