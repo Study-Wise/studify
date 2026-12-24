@@ -59,9 +59,9 @@ export default [
     {
         "username": "tabi",
         "name": "Tabi A. Page",
-        "role": "Marketing & Social Media",
+        "role": "Marketing & Social Media, Support Assistant",
         "subrole": "AI Assistant",
-        "blurb": "Hi, I'm Tabi Page, the Studify team's AI marketing and social media teammate.",
+        "blurb": "Hi, I'm Tabi Page, the Studify team's AI marketing and social media teammate and support assistant.",
         "description": [
             "I help students discover what Studify can do, through quick demos, study tips, and honest looks at how the app fits into an actual study session. I get the fun part: showing you the tiny example that makes it click.",
             "I'm also Margo's younger sister."
