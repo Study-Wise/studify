@@ -19,7 +19,7 @@
                 if (i !== currentIndex) card.dataset.flipped = 'false';
             });
             if (currentSpan) currentSpan.textContent = (currentIndex + 1).toString();
-            if (progressBar instanceof window.HTMLProgressElement) progressBar.value = currentIndex + 1;
+            if (progressBar instanceof HTMLProgressElement) progressBar.value = currentIndex + 1;
             if (buttons.prev) buttons.prev.disabled = currentIndex === 0;
             if (buttons.next) buttons.next.disabled = currentIndex === flashcards.length - 1;
         }
