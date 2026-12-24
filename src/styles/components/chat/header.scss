@@ -65,7 +65,6 @@
         li[aria-current="page"] h2 {
             margin: 0;
             min-width: 0;
-            max-width: 100%;
             color: inherit;
             font: inherit;
         }
@@ -169,7 +168,7 @@
 
         @include text-ellipsis;
 
-        &:not([hidden]) {
+        &:not(button) {
             display: block;
         }
     }
@@ -200,7 +199,6 @@
         padding: 0;
         width: min(40ch, 60vw);
         min-width: 0;
-        max-width: 100%;
         color: inherit;
         background: none;
         border: none;
