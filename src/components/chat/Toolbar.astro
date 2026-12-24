@@ -7,13 +7,14 @@ const { className = '' } = Astro.props;
     <div class="chat-toolbar__container">
         <div id="chat-form" class="chat-toolbar__form">
             <div class="chat-toolbar__field">
-                <textarea id="message-input" name="message" placeholder="Type your message here..." rows="1" class="chat-toolbar__input" />
+                <textarea id="message-input" name="message" placeholder="Type your message here..." rows="1" class="chat-toolbar__input" aria-describedby="chat-keyboard-hint" />
                 <button type="button" class="chat-toolbar__send" aria-label="Send message" disabled>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>
                     </svg>
                 </button>
             </div>
+            <p id="chat-keyboard-hint" class="chat-toolbar__hint">Enter to send · Shift+Enter for new line</p>
         </div>
     </div>
 </div>

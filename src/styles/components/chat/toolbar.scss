@@ -80,6 +80,13 @@ $padding: $spacing-medium;
         }
     }
 
+    &__hint {
+        margin: $spacing-tiny 0 0;
+        color: var(--body-text);
+        font-size: $font-size-1x-small;
+        text-align: center;
+    }
+
     &__input {
         flex: 1;
         resize: none;
