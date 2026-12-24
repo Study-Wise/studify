@@ -19,12 +19,12 @@ const { threadId, category, mode } = Astro.props;
 
         if ((currentThreadId || 'new') !== 'new') {
             shareDescription.textContent = publicToggle.checked
-                ? 'This thread is visible to anyone signed in with the link.'
+                ? 'Anyone signed in with this chat link can view its messages, generated study materials and uploaded files. Signed-out visitors will be asked to sign in.'
                 : 'This thread is private and only visible to you.';
         }
         else {
             shareDescription.textContent = publicToggle.checked
-                ? 'This thread will be public once you send the first message. Anyone signed in with the link will be able to view it.'
+                ? 'Once this chat is saved, anyone signed in with the link will be able to view its messages, generated study materials and uploaded files. Signed-out visitors will be asked to sign in.'
                 : 'This thread will be private once you send the first message. Only you will be able to view it.';
         }
     }
@@ -92,7 +92,7 @@ const { threadId, category, mode } = Astro.props;
 
                     window.showSuccess?.(
                         publicToggle.checked
-                            ? 'Thread is now public. Anyone signed in with the link can view it.'
+                            ? 'Thread is now public. Anyone signed in with the link can view its messages, generated study materials and uploaded files.'
                             : 'Thread is now private. Only you can view it.'
                     );
                 }
