@@ -1,3 +1,5 @@
+@use '../variables/tokens' as *;
+
 main.support-page {
     display: flex;
     flex-direction: column;
@@ -9,6 +11,35 @@ main.support-page {
     width: 100%;
     flex-direction: column;
     display: flex;
+
+    &__loading {
+        position: absolute;
+        inset: 0;
+        margin: auto;
+        padding: $spacing-small $spacing-medium;
+        width: max-content;
+        height: max-content;
+        color: var(--body-text);
+        background-color: var(--card-bg);
+        border-radius: $border-radius-medium;
+        justify-content: center;
+        align-items: center;
+        gap: $spacing-small;
+        z-index: 1;
+        pointer-events: none;
+
+        &:not([hidden]) {
+            display: flex;
+        }
+
+        .material-symbols-outlined {
+            animation: --spin 1s linear infinite;
+
+            @media (prefers-reduced-motion: reduce) {
+                animation: none;
+            }
+        }
+    }
 
     &__embed {
         position: absolute;
