@@ -118,6 +118,7 @@
             margin-block-start: $spacing-large;
             justify-content: center;
             align-items: center;
+            flex-wrap: wrap;
             gap: $spacing-medium;
             display: flex;
         }
