@@ -7,7 +7,7 @@
 
         const buttons = Object.fromEntries(['prev', 'next', 'flip'].map(action => [action, deck.querySelector<HTMLButtonElement>(`[data-action="${action}"]`)]));
         const currentSpan = deck.querySelector<HTMLElement>('.flashcards__current');
-        const progressBar = deck.querySelector<HTMLProgressElement>('.flashcards__progress-bar');
+        const progressBar = deck.querySelector('.flashcards__progress-bar');
 
         if (!(currentSpan instanceof window.HTMLElement)) return;
 
@@ -19,7 +19,7 @@
                 if (i !== currentIndex) card.dataset.flipped = 'false';
             });
             if (currentSpan) currentSpan.textContent = (currentIndex + 1).toString();
-            if (progressBar) progressBar.value = currentIndex + 1;
+            if (progressBar instanceof window.HTMLProgressElement) progressBar.value = currentIndex + 1;
             if (buttons.prev) buttons.prev.disabled = currentIndex === 0;
             if (buttons.next) buttons.next.disabled = currentIndex === flashcards.length - 1;
         }
