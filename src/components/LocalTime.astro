@@ -1,21 +1,42 @@
 ---
-const { date, locale, options = {} } = Astro.props;
+const { date, locale, options = {}, relative = false } = Astro.props;
 
 const iso = new Date(date).toISOString();
 
 // Server fallback for visitors without JavaScript; the script below reformats it in the viewer's time zone
 const fallback = new Date(iso).toLocaleString(locale, { ...options, timeZone: 'UTC' });
 ---
-<time datetime={iso} data-local-time data-locale={locale} data-options={JSON.stringify(options)}>{fallback}</time>
+<time datetime={iso} data-local-time data-relative={relative || undefined} data-locale={locale} data-options={JSON.stringify(options)}>{fallback}</time>
 
 <script>
-    document.querySelectorAll('time[data-local-time]').forEach(element => {
-        if (!(element instanceof window.HTMLTimeElement)) return;
+    function updateTimes(relativeOnly = false) {
+        document.querySelectorAll(relativeOnly ? 'time[data-local-time][data-relative]' : 'time[data-local-time]').forEach(element => {
+            if (!(element instanceof window.HTMLTimeElement)) return;
 
-        const date = new Date(element.dateTime);
-        if (Number.isNaN(date.getTime())) return;
+            const date = new Date(element.dateTime);
+            if (Number.isNaN(date.getTime())) return;
 
-        const options: Intl.DateTimeFormatOptions = JSON.parse(element.dataset.options || '{}');
-        element.textContent = date.toLocaleString(element.dataset.locale || undefined, options);
-    });
+            const options: Intl.DateTimeFormatOptions = JSON.parse(element.dataset.options || '{}');
+            element.textContent = date.toLocaleString(element.dataset.locale || undefined, options);
+
+            if (element.hasAttribute('data-relative')) {
+                const minutes = Math.trunc((date.getTime() - Date.now()) / 60000);
+                element.textContent = `${new Intl.RelativeTimeFormat(element.dataset.locale || undefined, { numeric: 'auto', style: 'short' }).format(
+                    Math.abs(minutes) < 60 ? minutes : Math.abs(minutes) < 1440 ? Math.trunc(minutes / 60) : Math.trunc(minutes / 1440),
+                    minutes === 0 ? 'second' : Math.abs(minutes) < 60 ? 'minute' : Math.abs(minutes) < 1440 ? 'hour' : 'day'
+                )} · ${element.textContent}`;
+            }
+        });
+    }
+
+    updateTimes();
+
+    if (document.querySelector('time[data-local-time][data-relative]')) {
+        window.setInterval(() => {
+            if (!document.hidden) updateTimes(true);
+        }, 15000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) updateTimes(true);
+        });
+    }
 </script>
