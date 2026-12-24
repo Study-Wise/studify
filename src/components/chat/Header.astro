@@ -17,11 +17,11 @@ const { category, mode } = Astro.params;
                     <h2>
                         {canRename ? (
                             <>
-                                <button type="button" id="chat-title-button" class="chat-title__text chat-title__button" title="Click to rename" aria-label={`Rename chat: ${title}`}>{title}</button>
+                                <button type="button" id="chat-title-button" class="chat-title__text chat-title__button" title={title} aria-label={`Rename chat: ${title}`}>{title}</button>
                                 <input type="text" id="chat-title-input" class="chat-title__input" maxlength="255" value={title} aria-label="Chat title" hidden />
                             </>
                         ) : (
-                            <span class="chat-title__text">{title}</span>
+                            <span class="chat-title__text" title={title}>{title}</span>
                         )}
                     </h2>
                     {canRename && <span id="chat-title-hint" role="status"></span>}
@@ -82,6 +82,7 @@ const { category, mode } = Astro.params;
                         if (document.title.startsWith(currentTitle.replace(/\\[()[\]]|(?<!\\)\$/g, '').replace(/\\([a-zA-Z]+|[{}$])/g, '$1').replace(/\s+/g, ' ').trim())) document.title = data.title.replace(/\\[()[\]]|(?<!\\)\$/g, '').replace(/\\([a-zA-Z]+|[{}$])/g, '$1') + document.title.slice(currentTitle.replace(/\\[()[\]]|(?<!\\)\$/g, '').replace(/\\([a-zA-Z]+|[{}$])/g, '$1').replace(/\s+/g, ' ').trim().length);
                         currentTitle = data.title;
                         titleButton.textContent = data.title;
+                        titleButton.title = data.title;
                         titleButton.setAttribute('aria-label', `Rename chat: ${data.title}`);
                         window.showSuccess?.('Chat renamed');
                     }
