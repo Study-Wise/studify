@@ -10,6 +10,7 @@ main.support-page {
     position: relative;
     width: 100%;
     flex-direction: column;
+    isolation: isolate;
     display: flex;
 
     &__loading {
@@ -25,15 +26,11 @@ main.support-page {
         justify-content: center;
         align-items: center;
         gap: $spacing-small;
-        z-index: 1;
         pointer-events: none;
-
-        &:not([hidden]) {
-            display: flex;
-        }
+        display: flex;
 
         .material-symbols-outlined {
-            animation: --spin 1s linear infinite;
+            animation: --spin 1s linear 30;
 
             @media (prefers-reduced-motion: reduce) {
                 animation: none;
@@ -47,5 +44,6 @@ main.support-page {
         width: 100%;
         height: 100%;
         border: 0;
+        z-index: 1;
     }
 }
