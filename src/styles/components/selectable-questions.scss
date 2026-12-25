@@ -25,15 +25,8 @@
 
     @include steps-border;
 
-    > label:has(> .quiz-progress) {
-        display: flex;
-        align-items: center;
-        gap: $spacing-small;
-
-        .quiz-progress {
-            flex: 1;
-            min-width: 0;
-        }
+    .quiz-progress {
+        margin-inline-start: $spacing-small;
     }
 
     .divider {
