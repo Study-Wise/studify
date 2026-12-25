@@ -27,11 +27,12 @@
 
     > label:has(> .quiz-progress) {
         display: flex;
-        flex-direction: column;
-        gap: $spacing-1xs;
+        align-items: center;
+        gap: $spacing-small;
 
         .quiz-progress {
-            width: 100%;
+            flex: 1;
+            min-width: 0;
         }
     }
 
