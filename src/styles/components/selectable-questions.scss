@@ -25,6 +25,16 @@
 
     @include steps-border;
 
+    > label:has(> .quiz-progress) {
+        display: flex;
+        flex-direction: column;
+        gap: $spacing-1xs;
+
+        .quiz-progress {
+            width: 100%;
+        }
+    }
+
     .divider {
         height: 1px;
         background-color: var(--bor);
