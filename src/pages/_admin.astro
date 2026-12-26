@@ -20,7 +20,7 @@ if ((await getUserRole(user.email)) !== appConfig.adminRole) return Astro.redire
             <p><strong>User ID:</strong> {user.id}</p>
             <p><strong>Email:</strong> {user.email}</p>
             <p><strong>Role:</strong> Admin</p>
-            <p><strong>Member Since:</strong> <LocalTime date={user.createdAt} options={{ year: 'numeric', month: 'numeric', day: 'numeric' }} /></p>
+            <p><strong>Member Since:</strong> <LocalTime date={user.createdAt} /></p>
         </div>
         <div class="admin__features">
             <h2>Admin Features</h2>

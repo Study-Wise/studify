@@ -31,7 +31,7 @@ if (!user) return Astro.redirect('/user/sign-in');
                     </div>
                     <div class="info-item">
                         <span class="info-label">Member Since:</span>
-                        <span class="info-value"><LocalTime date={user.createdAt} options={{ year: 'numeric', month: 'numeric', day: 'numeric' }} /></span>
+                        <span class="info-value"><LocalTime date={user.createdAt} /></span>
                     </div>
                 </div>
             </section>

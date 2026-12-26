@@ -1,12 +1,16 @@
 ---
-const { date, locale, options = {} } = Astro.props;
+const { date } = Astro.props;
 
 const iso = new Date(date).toISOString();
+const minutes = Math.trunc((new Date(iso).getTime() - Date.now()) / 60000);
 
 // Server fallback for visitors without JavaScript; the script below reformats it in the viewer's time zone
-const fallback = new Date(iso).toLocaleString(locale, { ...options, timeZone: 'UTC' });
+const fallback = new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 ---
-<time datetime={iso} data-local-time data-locale={locale} data-options={JSON.stringify(options)}>{fallback}</time>
+{new Intl.RelativeTimeFormat('en-US', { numeric: 'auto', style: 'short' }).format(
+    Math.abs(minutes) < 60 ? minutes : Math.abs(minutes) < 1440 ? Math.trunc(minutes / 60) : Math.trunc(minutes / 1440),
+    minutes === 0 ? 'second' : Math.abs(minutes) < 60 ? 'minute' : Math.abs(minutes) < 1440 ? 'hour' : 'day'
+)} · <time datetime={iso} data-local-time>{fallback}</time>
 
 <script>
     document.querySelectorAll('time[data-local-time]').forEach(element => {
@@ -15,7 +19,6 @@ const fallback = new Date(iso).toLocaleString(locale, { ...options, timeZone: 'U
         const date = new Date(element.dateTime);
         if (Number.isNaN(date.getTime())) return;
 
-        const options: Intl.DateTimeFormatOptions = JSON.parse(element.dataset.options || '{}');
-        element.textContent = date.toLocaleString(element.dataset.locale || undefined, options);
+        element.textContent = date.toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' });
     });
 </script>
