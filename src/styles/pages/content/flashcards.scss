@@ -38,6 +38,14 @@
             opacity: 0.7;
         }
 
+        &__progress-bar {
+            margin-block-start: $spacing-small;
+            width: 100%;
+            height: $spacing-small;
+            accent-color: list.nth(map.get($accent-colors, primary), 1);
+            display: block;
+        }
+
         &__current {
             font-weight: 600;
         }
