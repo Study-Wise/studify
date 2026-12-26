@@ -89,7 +89,7 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
                                                             </div>
                                                             <div class="my-chats__thread-meta">
                                                                 <span class="my-chats__thread-date">
-                                                                    <LocalTime date={thread.updatedAt} relative locale="en-US" options={{ dateStyle: 'medium', timeStyle: 'short' }} />
+                                                                    <span class="my-chats__thread-age"></span><LocalTime date={thread.updatedAt} locale="en-US" options={{ dateStyle: 'medium', timeStyle: 'short' }} />
                                                                 </span>
                                                             </div>
                                                         </div>
@@ -112,6 +112,29 @@ const threadsByCategory = threads.reduce<Record<string, Record<string, typeof th
 </div>
 
 <script is:inline>
+    function updateChatAges() {
+        document.querySelectorAll('.my-chats__thread-age').forEach(element => {
+            const time = element.nextElementSibling;
+            if (!(time instanceof window.HTMLTimeElement)) return;
+            const minutes = Math.trunc((Date.parse(time.dateTime) - Date.now()) / 60000);
+            if (Number.isNaN(minutes)) return;
+            element.textContent = `${new Intl.RelativeTimeFormat('en-US', { numeric: 'auto', style: 'short' }).format(
+                Math.abs(minutes) < 60 ? minutes : Math.abs(minutes) < 1440 ? Math.trunc(minutes / 60) : Math.trunc(minutes / 1440),
+                minutes === 0 ? 'second' : Math.abs(minutes) < 60 ? 'minute' : Math.abs(minutes) < 1440 ? 'hour' : 'day'
+            )} · `;
+        });
+    }
+
+    if (document.querySelector('.my-chats__thread-age')) {
+        updateChatAges();
+        window.setInterval(() => {
+            if (!document.hidden) updateChatAges();
+        }, 15000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) updateChatAges();
+        });
+    }
+
     const searchInput = document.getElementById('chat-search-input');
     const filterSelect = document.getElementById('chat-filter');
 
