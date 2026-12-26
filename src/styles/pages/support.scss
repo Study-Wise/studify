@@ -16,10 +16,6 @@ main.support-page {
     }
 
     &__loading {
-        padding: $spacing-small $spacing-medium;
-        color: var(--body-text);
-        background-color: var(--card-bg);
-        border-radius: $border-radius-medium;
         align-items: center;
         place-self: center;
         gap: $spacing-small;
@@ -27,11 +23,7 @@ main.support-page {
         display: flex;
 
         .material-symbols-outlined {
-            animation: --spin 1s linear 30;
-
-            @media (prefers-reduced-motion: reduce) {
-                animation: none;
-            }
+            animation: --spin 1s linear infinite;
         }
     }
 
