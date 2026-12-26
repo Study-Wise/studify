@@ -1,5 +1,5 @@
 ---
-const { date, locale, options = {}, relative = false } = Astro.props;
+const { date, locale, options, relative } = Astro.props;
 
 const iso = new Date(date).toISOString();
 
