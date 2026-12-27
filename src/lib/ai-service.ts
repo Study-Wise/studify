@@ -121,6 +121,8 @@ export async function generateText(
     toolContext?: ToolContext,
     files: UploadedFile[] = [],
     temperature?: number,
+    remainingAttempts: number = 1,
+    validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
 
     const resolvedTools = excludeTools
@@ -140,6 +142,7 @@ export async function generateText(
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
+    let generated: AIGenerationResult;
     try {
         const result = await ai.generateText({
             model: aiModel,
@@ -261,7 +264,7 @@ export async function generateText(
             }
         }
 
-        return {
+        generated = {
             text: result.text,
             clientToolCalls,
             toolCallLog,
@@ -276,6 +279,14 @@ export async function generateText(
         });
         throw new VendorError(model.split('/')[0], 'AI generation failed', { cause: error });
     }
+
+    const validationError = validate?.(generated.text);
+    if (validationError) {
+        if (Number.isSafeInteger(remainingAttempts) && remainingAttempts > 1)
+            return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, tools, excludeTools, maxSteps, requestId, toolContext, files, temperature, remainingAttempts - 1, validate);
+        throw new Error(validationError);
+    }
+    return generated;
 }
 
 export async function streamText(
