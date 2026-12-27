@@ -120,7 +120,6 @@ export async function generateText(
     requestId: string = nanoid(),
     toolContext?: ToolContext,
     files: UploadedFile[] = [],
-    temperature?: number,
 ): Promise<AIGenerationResult> {
 
     const resolvedTools = excludeTools
@@ -148,7 +147,7 @@ export async function generateText(
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolContext,
-            temperature,
+            temperature: 0.7,
         });
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);

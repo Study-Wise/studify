@@ -52,8 +52,6 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
         5,
         undefined,
         thread.email ? { threadId: thread.id, email: thread.email } : undefined,
-        [],
-        0.7,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated webpage is empty');
