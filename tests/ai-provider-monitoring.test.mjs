@@ -47,7 +47,7 @@ const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/thre
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { queries, setThreadRows } = await import('@/db');
-const { defaultModules, getTutorToolHistory, modules } = await import('@/lib/tools');
+const { getTutorToolHistory, modules } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -319,7 +319,6 @@ test('text and streaming generation share tool selection and execution context',
         },
     });
     Object.assign(modules, include);
-    Object.assign(defaultModules, { allowed: include.allowed, excluded: include.excluded });
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         for (const [selection, expected] of [
@@ -337,7 +336,7 @@ test('text and streaming generation share tool selection and execution context',
         for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.deepEqual(calls.map(call => call.tools.map(tool => tool.name)), [['allowed'], ['allowed'], ['optIn']]);
         assert.deepEqual(observed, [context, context, context, context, context, context]);
         assert.deepEqual(Object.keys(include), ['allowed', 'excluded', 'optIn']);
-        const unavailable = { type: 'include', tools: ['unknown', 'unready', '__proto__'] };
+        const unavailable = { type: 'include', tools: ['unknown', 'unready', '__proto__', 'constructor', 'allowed.execute'] };
         assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
         assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
         assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', 'none')).text, 'Tool-free answer');
@@ -356,8 +355,6 @@ test('text and streaming generation share tool selection and execution context',
         delete modules.allowed;
         delete modules.excluded;
         delete modules.optIn;
-        delete defaultModules.allowed;
-        delete defaultModules.excluded;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });

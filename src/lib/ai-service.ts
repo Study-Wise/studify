@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/astro';
 import * as ai from 'ai';
 import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
 import 'dotenv/config';
+import lodash from 'lodash';
 import { nanoid } from 'nanoid';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
@@ -14,7 +15,7 @@ import { threadsTable } from '@/db/schema';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
-import { defaultModules, modules, type ToolSelection } from '@/lib/tools';
+import { modules, type ToolSelection } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
 import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
 
@@ -122,14 +123,6 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
 
-    const resolvedTools: ToolSet = {};
-    if (toolSelection !== 'none' && toolSelection.type === 'include') for (const name of toolSelection.tools ?? [])
-        if (Object.hasOwn(modules, name)) resolvedTools[name] = modules[name];
-    if (toolSelection !== 'none' && (toolSelection.type ?? 'exclude') === 'exclude') {
-        Object.assign(resolvedTools, defaultModules);
-        for (const name of toolSelection.tools ?? []) delete resolvedTools[name];
-    }
-
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) convoHistory.push({
@@ -139,14 +132,16 @@ export async function generateText(
 
     const aiModel = await resolveModel(model);
     const aiStartTime = Date.now();
-    console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
+    console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
         const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
-            tools: resolvedTools,
+            tools: toolSelection === 'none' ? {} : lodash.pickBy(modules, (tool, name) => toolSelection.type === 'include'
+                ? toolSelection.tools?.includes(name)
+                : tool.default !== false && !toolSelection.tools?.includes(name)),
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolSelection === 'none' ? undefined : toolSelection.context,
             temperature: 0.7,
@@ -298,26 +293,20 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
 
-    const resolvedTools: ToolSet = {};
-    if (toolSelection !== 'none' && toolSelection.type === 'include') for (const name of toolSelection.tools ?? [])
-        if (Object.hasOwn(modules, name)) resolvedTools[name] = modules[name];
-    if (toolSelection !== 'none' && (toolSelection.type ?? 'exclude') === 'exclude') {
-        Object.assign(resolvedTools, defaultModules);
-        for (const name of toolSelection.tools ?? []) delete resolvedTools[name];
-    }
-
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
     if (convoHistory[convoHistory.length - 1]?.role !== 'user' || convoHistory[convoHistory.length - 1]?.content !== userPrompt) convoHistory.push({ role: 'user', content: userPrompt });
 
     const aiModel = await resolveModel(model);
-    console.log(`[${requestId}] AI stream request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
+    console.log(`[${requestId}] AI stream request: model=${aiModel}, messages=${convoHistory.length}`);
 
     return ai.streamText({
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
-        tools: resolvedTools,
+        tools: toolSelection === 'none' ? {} : lodash.pickBy(modules, (tool, name) => toolSelection.type === 'include'
+            ? toolSelection.tools?.includes(name)
+            : tool.default !== false && !toolSelection.tools?.includes(name)),
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolSelection === 'none' ? undefined : toolSelection.context,
         onError: ({ error }) => {
