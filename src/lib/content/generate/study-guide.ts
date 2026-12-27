@@ -1,4 +1,4 @@
-import { fromHtml } from 'hast-util-from-html';
+import cheerio from 'cheerio';
 
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
@@ -73,13 +73,10 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
         undefined,
         2,
         text => {
-            const nodes = fromHtml(renderMarkdown(text), { fragment: true }).children;
-            for (const node of nodes) {
-                if (node.type !== 'element') continue;
-                nodes.push(...node.children);
-                if (!Array.isArray(node.properties.className) || !node.properties.className.includes('desmos-graph')) continue;
+            const $ = cheerio.load(renderMarkdown(text));
+            for (const graph of $('.desmos-graph').toArray()) {
                 try {
-                    const expressions: JSONValue[] = JSON.parse(typeof node.properties.latex === 'string' ? node.properties.latex : '[]');
+                    const expressions: JSONValue[] = JSON.parse($(graph).attr('latex') ?? '[]');
                     if (expressions.some(expression => typeof expression === 'string' && expression.trim() && !expression.includes('\b') && !expression.includes('\f'))) continue;
                 } catch {
                     // Invalid JSON or non-array data fails validation below.
