@@ -452,6 +452,7 @@ export async function generateObject<T>(
     schema: ZodSchema<T>,
     requestId: string = nanoid(),
     remainingAttempts: number = 1,
+    validate?: (output: T) => string | undefined,
 ): Promise<T> {
     const convoHistory = history.filter(msg => msg.role !== 'system' && msg.content !== '');
 
@@ -464,26 +465,32 @@ export async function generateObject<T>(
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
-    let output: T;
     try {
-        output = (await ai.generateText({
+        const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
             output: ai.Output.object({ schema }),
-        })).output;
-    } catch (error) {
+        });
+
+        if (validate && result.finishReason !== 'stop') throw new Error('AI generation did not finish normally');
         remainingAttempts = Number.isSafeInteger(remainingAttempts) ? remainingAttempts - 1 : 0;
+        console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
+
+        if (validate) {
+            const validationError = validate(result.output);
+            if (validationError) {
+                if (remainingAttempts > 0) return generateObject(systemPrompt, `${userPrompt}\n\nPrevious output failed validation: ${validationError}`, history, model, schema, requestId, remainingAttempts, validate);
+                throw new Error(validationError);
+            }
+        }
+
+        return result.output;
+    } catch (error) {
         reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
-        if (remainingAttempts > 0 && ai.NoObjectGeneratedError.isInstance(error))
-            return generateObject(systemPrompt, userPrompt, history, model, schema, requestId, remainingAttempts);
         throw error;
     }
-
-    remainingAttempts = Number.isSafeInteger(remainingAttempts) ? remainingAttempts - 1 : 0;
-    console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms (${remainingAttempts} attempts remaining)`);
-    return output;
 }
 
 export async function generateImage(prompt: string, threadId: string) {
