@@ -1,11 +1,35 @@
+import type { Element, Root } from 'hast';
+import { fromHtml } from 'hast-util-from-html';
+
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import categories from '@/lib/modes';
-import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
+import renderMarkdown from '@/lib/render-markdown';
+import { getContentHistory, getContentThread, type JSONValue, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import desmosSection from '@/lib/prompt-templates/desmos';
+
+function hasInvalidDesmosGraph(parent: Root | Element): boolean {
+    return parent.children.some(node => {
+        if (node.type !== 'element') return false;
+        if (node.tagName === 'div' && Array.isArray(node.properties.className) && node.properties.className.includes('desmos-graph')) {
+            if (typeof node.properties.latex !== 'string') return true;
+            try {
+                const expressions: JSONValue = JSON.parse(node.properties.latex);
+                if (
+                    !Array.isArray(expressions) || !expressions.length || expressions.some(expression => (
+                        typeof expression !== 'string' || !expression.trim() || Array.from(expression).some(character => character.charCodeAt(0) < 32)
+                    ))
+                ) return true;
+            } catch {
+                return true;
+            }
+        }
+        return hasInvalidDesmosGraph(node);
+    });
+}
 
 export async function generateStudyGuide(threadId: string, userPrompt?: string, currentTurn?: readonly Message[]) {
     const thread = await getContentThread(threadId);
@@ -57,18 +81,22 @@ Math formatting: use \`$…$\` for inline math and \`$$…$$\` for block math.
 
 REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no flashcards, no other content types. Be DETAILED and THOROUGH — a student should be able to study for an exam using only this guide.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
-    const result = await generateText(
-        studyGuidePrompt,
-        'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
-        getContentHistory(thread, currentTurn),
-        config.tiers[config.tier],
-        {},
-        config.contentGenerationExcludeTools,
-    );
+    for (let attempt = 0; attempt < 2; attempt++) {
+        const result = await generateText(
+            studyGuidePrompt + (attempt ? '\n\nThe previous generation contained invalid Desmos graph data. Regenerate with a non-empty JSON array of non-empty LaTeX strings in every graph latex attribute. Escape each LaTeX backslash for JSON.' : ''),
+            'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
+            getContentHistory(thread, currentTurn),
+            config.tiers[config.tier],
+            {},
+            config.contentGenerationExcludeTools,
+        );
 
-    if (!result.text || result.text.length === 0) throw new Error('Generated study guide is empty');
+        if (!result.text || result.text.length === 0) throw new Error('Generated study guide is empty');
+        if (hasInvalidDesmosGraph(fromHtml(renderMarkdown(result.text), { fragment: true }))) continue;
 
-    await saveContent(thread.id, 'study-guide', result.text);
+        await saveContent(thread.id, 'study-guide', result.text);
+        return result.text;
+    }
 
-    return result.text;
+    throw new Error('Generated study guide contains invalid Desmos graph data');
 }
