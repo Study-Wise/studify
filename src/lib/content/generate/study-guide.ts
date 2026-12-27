@@ -60,38 +60,41 @@ Math formatting: use \`$…$\` for inline math and \`$$…$$\` for block math.
 
 REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no flashcards, no other content types. Be DETAILED and THOROUGH — a student should be able to study for an exam using only this guide.${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
-    generation: for (let attempt = 0; attempt < 2; attempt++) {
-        const result = await generateText(
-            studyGuidePrompt + (attempt ? '\n\nThe previous generation contained invalid Desmos graph data. Regenerate with a non-empty JSON array of non-empty LaTeX strings in every graph latex attribute. Escape each LaTeX backslash for JSON.' : ''),
-            'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
-            getContentHistory(thread, currentTurn),
-            config.tiers[config.tier],
-            {},
-            config.contentGenerationExcludeTools,
-        );
-
-        if (!result.text || result.text.length === 0) throw new Error('Generated study guide is empty');
-        const nodes = fromHtml(renderMarkdown(result.text), { fragment: true }).children;
-        for (const node of nodes) {
-            if (node.type !== 'element') continue;
-            nodes.push(...node.children);
-            if (node.tagName !== 'div' || !Array.isArray(node.properties.className) || !node.properties.className.includes('desmos-graph')) continue;
-            if (typeof node.properties.latex !== 'string') continue generation;
-            try {
-                const expressions: JSONValue = JSON.parse(node.properties.latex);
-                if (
-                    !Array.isArray(expressions) || !expressions.length || expressions.some(expression => (
-                        typeof expression !== 'string' || !expression.trim() || Array.from(expression).some(character => character.charCodeAt(0) < 32)
-                    ))
-                ) continue generation;
-            } catch {
-                continue generation;
+    const result = await generateText(
+        studyGuidePrompt,
+        'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
+        getContentHistory(thread, currentTurn),
+        config.tiers[config.tier],
+        {},
+        config.contentGenerationExcludeTools,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        2,
+        text => {
+            const nodes = fromHtml(renderMarkdown(text), { fragment: true }).children;
+            for (const node of nodes) {
+                if (node.type !== 'element') continue;
+                nodes.push(...node.children);
+                if (node.tagName !== 'div' || !Array.isArray(node.properties.className) || !node.properties.className.includes('desmos-graph')) continue;
+                try {
+                    const expressions: JSONValue = JSON.parse(typeof node.properties.latex === 'string' ? node.properties.latex : 'null');
+                    if (
+                        Array.isArray(expressions) && expressions.length && expressions.every(expression => (
+                            typeof expression === 'string' && expression.trim() && Array.from(expression).every(character => character.charCodeAt(0) >= 32)
+                        ))
+                    ) continue;
+                } catch {
+                    // Malformed JSON fails validation below.
+                }
+                return 'Generated study guide contains invalid Desmos graph data. Regenerate with a non-empty JSON array of non-empty LaTeX strings in every graph latex attribute. Escape each LaTeX backslash for JSON.';
             }
-        }
+        },
+    );
 
-        await saveContent(thread.id, 'study-guide', result.text);
-        return result.text;
-    }
-
-    throw new Error('Generated study guide contains invalid Desmos graph data');
+    if (!result.text || result.text.length === 0) throw new Error('Generated study guide is empty');
+    await saveContent(thread.id, 'study-guide', result.text);
+    return result.text;
 }
