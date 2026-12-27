@@ -22,7 +22,7 @@ Requirements:
 1. Create a hierarchical mind map structure with the main topic at the center
 2. Branch out to major concepts, then to sub-concepts and details
 3. Use color coding to distinguish between different concept categories
-4. Make nodes interactive (clickable to expand/collapse, hover for details)
+4. Make every node, including leaf nodes, clickable or tappable to expand and collapse a short, self-contained explanation (1–2 sentences) of its concept. Show the explanation in the expanded node, not only in a hover tooltip.
 5. Include clear visual connections showing relationships between concepts
 6. Use modern CSS for styling (gradients, shadows, smooth animations)
 7. Make it responsive and mobile-friendly
@@ -41,14 +41,14 @@ Structure to include:
 Technical implementation:
 - Use SVG or Canvas for the mind map visualization
 - Include smooth transitions and animations
-- Add interactive features: click to expand/collapse, drag to pan, scroll to zoom
+- Add interactive features: click or tap a node to reveal or hide its explanation; use a separate control for expanding or collapsing child branches. Support keyboard activation with Enter or Space, drag to pan, and scroll to zoom.
 - Use a tree or radial layout algorithm for optimal node positioning
 - Include tooltips with additional details on hover
 - Make it printable with a clean layout
 
 Layout rules (these are strict; check every one before you finish):
 - No two nodes may overlap. Size each node from its label first (measure the text, e.g. with getBBox or measureText), then position nodes using those real sizes plus a gap of at least 24px. After the layout, run a collision pass that pushes apart any nodes whose boxes still intersect, and repeat until none do.
-- Every label must fit inside its node. Wrap long labels onto multiple lines (at most about 18 characters per line) and grow the node to fit the wrapped text with padding. Prefer rounded rectangles or pills sized to the text over fixed-size circles. Never let text spill outside its shape.
+- Every label and expanded explanation must fit inside its node. Recalculate node sizes and layout when explanations expand or collapse, using the same collision and fit rules. Wrap long labels onto multiple lines (at most about 18 characters per line) and grow the node to fit the wrapped text with padding. Prefer rounded rectangles or pills sized to the text over fixed-size circles. Never let text spill outside its shape.
 - The whole map must fit inside the visible canvas. On load, compute the bounding box of all nodes (including labels) and set the zoom and pan so that box is centered with at least 40px padding on every side. Nothing, including the top row, may be cut off at the canvas edge.
 - The "Reset View" control (and any "Fit" control) must re-run that same fit-to-view calculation, not just reset the zoom to 1 and the pan to 0. Re-fit when the window is resized and after nodes expand or collapse.
 
