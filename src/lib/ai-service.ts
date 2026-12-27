@@ -465,15 +465,19 @@ export async function generateObject<T>(
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
-        const result = await ai.generateText({
-            model: aiModel,
-            system: systemPrompt,
-            messages: convoHistory,
-            output: ai.Output.object({ schema }),
-        }).finally(() => remainingAttempts = Number.isSafeInteger(remainingAttempts) ? remainingAttempts - 1 : 0);
+        try {
+            const result = await ai.generateText({
+                model: aiModel,
+                system: systemPrompt,
+                messages: convoHistory,
+                output: ai.Output.object({ schema }),
+            });
 
-        console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
-        return result.output;
+            console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
+            return result.output;
+        } finally {
+            remainingAttempts = Number.isSafeInteger(remainingAttempts) ? remainingAttempts - 1 : 0;
+        }
     } catch (error) {
         reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
