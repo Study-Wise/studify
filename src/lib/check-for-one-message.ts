@@ -45,15 +45,17 @@ export async function checkForOneMessage({
                     config.prompts.welcomeMessage,
                     convoHistory,
                     config.tiers[config.tier],
-                    modules,
-                    categories[category || '']?.modes?.[mode || '']?.excludedTools,
+                    {
+                        include: modules,
+                        exclude: categories[category || '']?.modes?.[mode || '']?.excludedTools,
+                        context: threads[0].email ? {
+                            threadId,
+                            email: threads[0].email,
+                            studentTurn: nonSystemMessages[0]?.role === 'user' ? nonSystemMessages[0] : undefined,
+                        } : undefined,
+                    },
                     25,
                     `page-load-${threadId}`,
-                    threads[0].email ? {
-                        threadId,
-                        email: threads[0].email,
-                        studentTurn: nonSystemMessages[0]?.role === 'user' ? nonSystemMessages[0] : undefined,
-                    } : undefined,
                 )).text;
 
                 const updatedMessages: Message[] = [

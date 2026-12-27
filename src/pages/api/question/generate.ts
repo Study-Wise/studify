@@ -61,7 +61,6 @@ Your answer should be:
             paraphrasedQuestion,
             [],
             config.tiers[config.tier],
-            {},
             undefined,
             5,
             requestId,

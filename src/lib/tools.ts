@@ -1,4 +1,4 @@
-import type { ModelMessage, Tool, ToolExecutionOptions } from 'ai';
+import type { ModelMessage, Tool, ToolExecutionOptions, ToolSet } from 'ai';
 
 import { getContentHistory, getContentThread, getCurrentTutorTurn, type Message } from '@/lib/threads';
 
@@ -10,6 +10,12 @@ export interface ToolContext {
     threadId: string;
     email: string;
     studentTurn?: Pick<Message, 'id' | 'content'>;
+}
+
+export interface ToolConfiguration {
+    include?: ToolSet;
+    exclude?: readonly string[];
+    context?: ToolContext;
 }
 
 export function getToolContext(options: Pick<ToolExecutionOptions, 'experimental_context'>): ToolContext | null {

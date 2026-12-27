@@ -269,6 +269,50 @@ test('shared text generation uses the default temperature', async function () {
     }
 });
 
+test('text and streaming generation share tool selection and execution context', async function () {
+    const context = { threadId: thread.id, email: thread.email, studentTurn: { id: 'turn', content: 'Example' } };
+    const observed = [];
+    const include = {
+        allowed: {
+            inputSchema: z.object({}),
+            async execute(_input, options) {
+                observed.push(options.experimental_context);
+                return 'Allowed tool result';
+            },
+        },
+        excluded: {
+            inputSchema: z.object({}),
+            async execute() { throw new Error('Excluded tool executed'); },
+        },
+    };
+    const toolCall = { type: 'tool-call', toolCallId: 'call', toolName: 'allowed', input: '{}' };
+    const finish = {
+        usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+        finishReason: { unified: 'tool-calls' },
+    };
+    const model = new MockLanguageModelV3({
+        async doGenerate() { return { content: [toolCall], ...finish }; },
+        async doStream() {
+            return { stream: simulateReadableStream({ chunks: [toolCall, { type: 'finish', ...finish }] }) };
+        },
+    });
+    globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
+    try {
+        const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { include, exclude: ['excluded'], context }, 1, 'text-test');
+        assert.equal(result.toolCallLog[0].toolName, 'allowed');
+        const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { include, exclude: ['excluded'], context }, 1, 'stream-test');
+        for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
+        assert.equal(model.doGenerateCalls.length, 1);
+        assert.equal(model.doStreamCalls.length, 1);
+        assert.deepEqual(model.doGenerateCalls[0].tools.map(tool => tool.name), ['allowed']);
+        assert.deepEqual(model.doStreamCalls[0].tools.map(tool => tool.name), ['allowed']);
+        assert.deepEqual(observed, [context, context]);
+        assert.deepEqual(Object.keys(include), ['allowed', 'excluded']);
+    } finally {
+        delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+    }
+});
+
 test('only the current tutor turn is added to stored history', async function () {
     const studentTurn = { id: 'new-turn', content: 'Live student turn' };
     const options = {

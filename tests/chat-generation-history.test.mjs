@@ -25,7 +25,7 @@ test('the chat passes only the in-progress student turn without saving raw gener
             export function generateText() { throw new Error('Unexpected first message'); }
             export function generateTitle() { throw new Error('Unexpected title'); }
             export async function streamText(...args) {
-                state.toolContext = args[8];
+                state.toolContext = args[4].context;
                 return {
                     fullStream: (async function* () { yield { type: 'text-delta', text: 'The working is correct.' }; })(),
                     text: Promise.resolve('The working is correct.'),

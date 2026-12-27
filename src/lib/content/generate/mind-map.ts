@@ -71,11 +71,12 @@ You may remove or modify sections as you see fit based on relevance to the topic
         'Now generate the interactive HTML mind map based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
-        modules,
-        config.contentGenerationExcludeTools,
+        {
+            include: modules,
+            exclude: config.contentGenerationExcludeTools,
+            context: thread.email ? { threadId: thread.id, email: thread.email } : undefined,
+        },
         5,
-        undefined,
-        thread.email ? { threadId: thread.id, email: thread.email } : undefined,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated mind map is empty');

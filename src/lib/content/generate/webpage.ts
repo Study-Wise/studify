@@ -47,11 +47,12 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
         'Now generate the webpage based on the above conversation. Output ONLY the complete HTML document starting with <!DOCTYPE html>. Do not include any explanations, commentary, or conversation - just the HTML content.',
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
-        modules,
-        config.contentGenerationExcludeTools,
+        {
+            include: modules,
+            exclude: config.contentGenerationExcludeTools,
+            context: thread.email ? { threadId: thread.id, email: thread.email } : undefined,
+        },
         5,
-        undefined,
-        thread.email ? { threadId: thread.id, email: thread.email } : undefined,
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated webpage is empty');
