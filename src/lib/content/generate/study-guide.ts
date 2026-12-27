@@ -71,7 +71,6 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
         undefined,
         undefined,
         undefined,
-        undefined,
         2,
         text => {
             const nodes = fromHtml(renderMarkdown(text), { fragment: true }).children;

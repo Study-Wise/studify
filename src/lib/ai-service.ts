@@ -120,7 +120,6 @@ export async function generateText(
     requestId: string = nanoid(),
     toolContext?: ToolContext,
     files: UploadedFile[] = [],
-    temperature?: number,
     remainingAttempts: number = 1,
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
@@ -150,7 +149,7 @@ export async function generateText(
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolContext,
-            temperature,
+            temperature: 0.7,
         });
         remainingAttempts--;
 
@@ -159,7 +158,7 @@ export async function generateText(
         const validationError = validate?.(result.text);
         if (validationError) {
             if (remainingAttempts > 0 && Number.isSafeInteger(remainingAttempts + 1))
-                return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, tools, excludeTools, maxSteps, requestId, toolContext, files, temperature, remainingAttempts, validate);
+                return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, tools, excludeTools, maxSteps, requestId, toolContext, files, remainingAttempts, validate);
             return Promise.reject(new Error(validationError));
         }
 

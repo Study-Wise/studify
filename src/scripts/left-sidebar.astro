@@ -175,10 +175,29 @@ const { threadId, category, mode } = Astro.props;
     const fileList = document.getElementById('file-list');
 
     if (fileUpload && fileList) {
-        fileUpload.addEventListener('change', async e => {
-            if (!e.target.files || e.target.files.length === 0) return;
+        for (const type of ['change', 'paste', 'dragover', 'drop']) (type === 'change' ? fileUpload : document).addEventListener(type, async e => {
+            if (type !== 'change' && (!(e.target instanceof window.Element) || !e.target.closest('.chat-toolbar'))) return;
 
-            for (let i = 0; i < e.target.files.length; i++) uploadQueue.push(e.target.files[i]);
+            if (type === 'dragover' || type === 'drop') {
+                if (!e.dataTransfer?.types.includes('Files')) return;
+
+                e.preventDefault();
+                if (type === 'dragover') {
+                    e.dataTransfer.dropEffect = 'copy';
+                    return;
+                }
+            }
+
+            const files = type === 'change'
+                ? e.target.files
+                : type === 'paste'
+                    ? Array.from(e.clipboardData?.files ?? []).filter(file => file.type.startsWith('image/'))
+                    : e.dataTransfer.files;
+
+            if (!files?.length) return;
+
+            if (type === 'paste') e.preventDefault();
+            uploadQueue.push(...files);
 
             if (uploadQueue.length > 1) window.showInfo?.(`Queued ${uploadQueue.length} files for upload...`);
 

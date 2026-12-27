@@ -249,6 +249,26 @@ test('HTML generators pass the current tutor history without saving the request 
     ]);
 });
 
+test('shared text generation uses the default temperature', async function () {
+    const model = new MockLanguageModelV3({
+        async doGenerate() {
+            return {
+                content: [{ type: 'text', text: 'Example' }],
+                finishReason: { unified: 'stop' },
+                usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+            };
+        },
+    });
+    globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
+    try {
+        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text')).text, 'Example');
+        assert.equal(model.doGenerateCalls.length, 1);
+        assert.equal(model.doGenerateCalls[0].temperature, 0.7);
+    } finally {
+        delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+    }
+});
+
 test('only the current tutor turn is added to stored history', async function () {
     const studentTurn = { id: 'new-turn', content: 'Live student turn' };
     const options = {

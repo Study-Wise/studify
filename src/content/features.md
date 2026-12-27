@@ -68,7 +68,7 @@ Studify is your comprehensive AI-powered learning companion. Whether you're stud
 
 - **Live calculations** for math and science problems
 - **Web search integration** for additional resources
-- **File uploads** to share your homework and materials
+- **File uploads** to share your homework and materials: choose files, drag and drop them into the chat composer, or paste screenshots directly into it
 - **Powered by leading AI models** for accurate, helpful explanations
 
 ## How It Works
