@@ -121,10 +121,12 @@ export async function generateText(
     remainingAttempts: number = 1,
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
-    toolSelection = toolSelection === 'none' ? { type: 'include', tools: [] } : { ...toolSelection };
-    toolSelection.tools = Object.keys(modules).filter(name => toolSelection.type === 'include'
-        ? toolSelection.tools?.includes(name)
-        : modules[name].default !== false && !toolSelection.tools?.includes(name));
+    if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
+    else toolSelection = { ...toolSelection };
+    toolSelection.tools = Object.keys(modules).filter(name => {
+        if (toolSelection.type === 'include') return toolSelection.tools?.includes(name);
+        return modules[name].default !== false && !toolSelection.tools?.includes(name);
+    });
     toolSelection.type = 'include';
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -294,10 +296,12 @@ export async function streamText(
     requestId: string = nanoid(),
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
-    toolSelection = toolSelection === 'none' ? { type: 'include', tools: [] } : { ...toolSelection };
-    toolSelection.tools = Object.keys(modules).filter(name => toolSelection.type === 'include'
-        ? toolSelection.tools?.includes(name)
-        : modules[name].default !== false && !toolSelection.tools?.includes(name));
+    if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
+    else toolSelection = { ...toolSelection };
+    toolSelection.tools = Object.keys(modules).filter(name => {
+        if (toolSelection.type === 'include') return toolSelection.tools?.includes(name);
+        return modules[name].default !== false && !toolSelection.tools?.includes(name);
+    });
     toolSelection.type = 'include';
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
