@@ -139,9 +139,9 @@ export async function generateText(
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
-            tools: toolSelection === 'none' ? {} : lodash.pickBy(modules, (tool, name) => toolSelection.type === 'include'
-                ? toolSelection.tools?.includes(name)
-                : tool.default !== false && !toolSelection.tools?.includes(name)),
+            tools: toolSelection === 'none' ? {} : lodash.pickBy(modules, (tool, name) =>
+                (toolSelection.type === 'include' || tool.default !== false) &&
+                (toolSelection.tools?.includes(name) ?? false) === (toolSelection.type === 'include')),
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolSelection === 'none' ? undefined : toolSelection.context,
             temperature: 0.7,
@@ -304,9 +304,9 @@ export async function streamText(
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
-        tools: toolSelection === 'none' ? {} : lodash.pickBy(modules, (tool, name) => toolSelection.type === 'include'
-            ? toolSelection.tools?.includes(name)
-            : tool.default !== false && !toolSelection.tools?.includes(name)),
+        tools: toolSelection === 'none' ? {} : lodash.pickBy(modules, (tool, name) =>
+            (toolSelection.type === 'include' || tool.default !== false) &&
+            (toolSelection.tools?.includes(name) ?? false) === (toolSelection.type === 'include')),
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolSelection === 'none' ? undefined : toolSelection.context,
         onError: ({ error }) => {
