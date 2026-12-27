@@ -465,6 +465,7 @@ export async function generateObject<T>(
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
+        remainingAttempts = Number.isSafeInteger(remainingAttempts) ? remainingAttempts - 1 : 0;
         const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
@@ -477,8 +478,8 @@ export async function generateObject<T>(
     } catch (error) {
         reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
-        if (Number.isSafeInteger(remainingAttempts) && remainingAttempts > 1 && ai.NoObjectGeneratedError.isInstance(error))
-            return generateObject(systemPrompt, userPrompt, history, model, schema, requestId, remainingAttempts - 1);
+        if (remainingAttempts > 0 && ai.NoObjectGeneratedError.isInstance(error))
+            return generateObject(systemPrompt, userPrompt, history, model, schema, requestId, remainingAttempts);
         throw error;
     }
 }
