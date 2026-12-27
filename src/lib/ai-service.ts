@@ -14,7 +14,7 @@ import { threadsTable } from '@/db/schema';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
-import { modules, type ToolConfiguration } from '@/lib/tools';
+import { resolveTools, type ToolConfiguration } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
 import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
 
@@ -114,17 +114,13 @@ export async function generateText(
     userPrompt: string,
     history: readonly ModelMessage[],
     model: string,
-    toolConfig: ToolConfiguration = { type: 'include', tools: {} },
+    toolConfig: ToolConfiguration = { type: 'include', tools: [] },
     maxSteps: number = 25,
     requestId: string = nanoid(),
     files: UploadedFile[] = [],
 ): Promise<AIGenerationResult> {
 
-    const resolvedTools = toolConfig.type === 'exclude'
-        ? Object.fromEntries(
-            Object.entries(modules).filter(([key]) => !toolConfig.tools.includes(key))
-        )
-        : toolConfig.tools;
+    const resolvedTools = resolveTools(toolConfig);
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -280,17 +276,13 @@ export async function streamText(
     userPrompt: string,
     convoHistory: ModelMessage[],
     model: string,
-    toolConfig: ToolConfiguration = { type: 'include', tools: {} },
+    toolConfig: ToolConfiguration = { type: 'include', tools: [] },
     maxSteps: number = 25,
     requestId: string = nanoid(),
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
 
-    const resolvedTools = toolConfig.type === 'exclude'
-        ? Object.fromEntries(
-            Object.entries(modules).filter(([key]) => !toolConfig.tools.includes(key))
-        )
-        : toolConfig.tools;
+    const resolvedTools = resolveTools(toolConfig);
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 

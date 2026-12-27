@@ -36,7 +36,7 @@ const hooks = registerHooks({
     },
     load(url, context, nextLoad) {
         const loaded = nextLoad(url, context);
-        return url === toolModule ? { ...loaded, source: `import.meta.glob = () => ({});\n${loaded.source.toString()}` } : loaded;
+        return url === toolModule ? { ...loaded, source: `import.meta.glob = () => ({ './tools/unready.ts': { default: { ready: false, enabledByDefault: false } } });\n${loaded.source.toString()}` } : loaded;
     },
 });
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
@@ -285,6 +285,14 @@ test('text and streaming generation share tool selection and execution context',
             inputSchema: z.object({}),
             async execute() { throw new Error('Excluded tool executed'); },
         },
+        optIn: {
+            enabledByDefault: false,
+            inputSchema: z.object({}),
+            async execute(_input, options) {
+                observed.push(options.experimental_context);
+                return 'Opt-in tool result';
+            },
+        },
     };
     const toolCall = { type: 'tool-call', toolCallId: 'call', toolName: 'allowed', input: '{}' };
     const finish = {
@@ -293,7 +301,7 @@ test('text and streaming generation share tool selection and execution context',
     };
     const model = new MockLanguageModelV3({
         async doGenerate(options) {
-            return options.tools?.length ? { content: [toolCall], ...finish } : {
+            return options.tools?.length ? { content: [{ ...toolCall, toolName: options.tools[0].name }], ...finish } : {
                 content: [{ type: 'text', text: 'Tool-free answer' }],
                 usage: finish.usage,
                 finishReason: { unified: 'stop' },
@@ -301,7 +309,7 @@ test('text and streaming generation share tool selection and execution context',
         },
         async doStream(options) {
             return {
-                stream: simulateReadableStream({ chunks: options.tools?.length ? [toolCall, { type: 'finish', ...finish }] : [
+                stream: simulateReadableStream({ chunks: options.tools?.length ? [{ ...toolCall, toolName: options.tools[0].name }, { type: 'finish', ...finish }] : [
                     { type: 'text-start', id: 'text' },
                     { type: 'text-delta', id: 'text', delta: 'Tool-free answer' },
                     { type: 'text-end', id: 'text' },
@@ -313,28 +321,33 @@ test('text and streaming generation share tool selection and execution context',
     Object.assign(modules, include);
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
-        for (const selection of [
-            { type: 'include', tools: { allowed: include.allowed }, context },
-            { type: 'exclude', tools: ['excluded'], context },
+        for (const [selection, expected] of [
+            [{ type: 'include', tools: ['allowed'], context }, 'allowed'],
+            [{ type: 'exclude', tools: ['excluded'], context }, 'allowed'],
+            [{ type: 'include', tools: ['optIn'], context }, 'optIn'],
         ]) {
             const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1, 'text-test');
-            assert.equal(result.toolCallLog[0].toolName, 'allowed');
+            assert.equal(result.toolCallLog[0].toolName, expected);
             const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1, 'stream-test');
             for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
         }
-        assert.equal(model.doGenerateCalls.length, 2);
-        assert.equal(model.doStreamCalls.length, 2);
-        for (const call of [...model.doGenerateCalls, ...model.doStreamCalls]) assert.deepEqual(call.tools.map(tool => tool.name), ['allowed']);
-        assert.deepEqual(observed, [context, context, context, context]);
-        assert.deepEqual(Object.keys(include), ['allowed', 'excluded']);
+        assert.equal(model.doGenerateCalls.length, 3);
+        assert.equal(model.doStreamCalls.length, 3);
+        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.deepEqual(calls.map(call => call.tools.map(tool => tool.name)), [['allowed'], ['allowed'], ['optIn']]);
+        assert.deepEqual(observed, [context, context, context, context, context, context]);
+        assert.deepEqual(Object.keys(include), ['allowed', 'excluded', 'optIn']);
+        const unavailable = { type: 'include', tools: ['unknown', 'unready', '__proto__'] };
+        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
+        assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
         assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text')).text, 'Tool-free answer');
         assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text')).text, 'Tool-free answer');
         assert.equal(await generateReferenceSheet(thread.id), 'Tool-free answer');
-        assert.ok(model.doGenerateCalls.slice(2).every(call => !call.tools?.length));
-        assert.ok(model.doStreamCalls.slice(2).every(call => !call.tools?.length));
+        assert.ok(model.doGenerateCalls.slice(3).every(call => !call.tools?.length));
+        assert.ok(model.doStreamCalls.slice(3).every(call => !call.tools?.length));
     } finally {
         delete modules.allowed;
         delete modules.excluded;
+        delete modules.optIn;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });

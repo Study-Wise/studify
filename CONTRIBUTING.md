@@ -92,7 +92,9 @@ No new pages or API routes are needed. `src/pages/[category]/[mode]/` is a dynam
     - a `description` and an `inputSchema` (Zod schema)
     - an async `execute` function
     - the `ready: true` flag
+    - optional `enabledByDefault: false` for ready tools that must be explicitly selected by name
 3. The tool is imported automatically by `src/lib/tools.ts`.
+   Tools without `ready: true` remain unavailable even when named explicitly. Generation callers select registered tools using `{ type: 'include', tools: ['tool-name'] }` or `{ type: 'exclude', tools: ['tool-name'] }`; exclusion starts from default-enabled tools only. Omitting the configuration passes no tools.
 
 ## Adding a new content type
 
