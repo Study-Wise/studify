@@ -32,7 +32,9 @@ ${JSON.stringify(zodSchema(flashcardSchema).jsonSchema)}${userPrompt ? `\n\nADDI
             [data.text, ...data.questions.flatMap(card => [card.front, card.back])].some(text =>
                 (text.match(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/g) ?? [])
                     .some(math => math.includes('\b') || math.includes('\f'))
-            ) ? 'Generated flashcards contain invalid LaTeX escapes' : undefined,
+            )
+                ? { valid: false, error: 'Generated flashcards contain invalid LaTeX escapes' }
+                : { valid: true },
     );
 
     if (!generated.questions || generated.questions.length === 0) throw new Error('Generated flashcards are empty');
