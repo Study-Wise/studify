@@ -15,7 +15,7 @@ import { threadsTable } from '@/db/schema';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
-import { modules, type ToolSelection } from '@/lib/tools';
+import { defaultToolNames, modules, type ToolSelection } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
 import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
 
@@ -123,6 +123,11 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
+    if (toolSelection.type !== 'include') toolSelection = {
+        ...toolSelection,
+        type: 'include',
+        tools: lodash.difference(defaultToolNames, toolSelection.tools ?? []),
+    };
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -140,9 +145,7 @@ export async function generateText(
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
-            tools: lodash.pickBy(modules, (tool, name) =>
-                (toolSelection.type === 'include' || tool.default !== false) &&
-                (toolSelection.tools?.includes(name) ?? false) === (toolSelection.type === 'include')),
+            tools: lodash.pickBy(modules, (_, name) => toolSelection.tools?.includes(name)),
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolSelection.context,
             temperature: 0.7,
@@ -294,6 +297,11 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
+    if (toolSelection.type !== 'include') toolSelection = {
+        ...toolSelection,
+        type: 'include',
+        tools: lodash.difference(defaultToolNames, toolSelection.tools ?? []),
+    };
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -306,9 +314,7 @@ export async function streamText(
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
-        tools: lodash.pickBy(modules, (tool, name) =>
-            (toolSelection.type === 'include' || tool.default !== false) &&
-            (toolSelection.tools?.includes(name) ?? false) === (toolSelection.type === 'include')),
+        tools: lodash.pickBy(modules, (_, name) => toolSelection.tools?.includes(name)),
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolSelection.context,
         onError: ({ error }) => {

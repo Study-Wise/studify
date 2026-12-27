@@ -47,7 +47,7 @@ const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/thre
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { queries, setThreadRows } = await import('@/db');
-const { getTutorToolHistory, modules } = await import('@/lib/tools');
+const { defaultToolNames, getTutorToolHistory, modules } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -319,6 +319,7 @@ test('text and streaming generation share tool selection and execution context',
         },
     });
     Object.assign(modules, include);
+    defaultToolNames.push('allowed', 'excluded');
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         for (const [selection, expected] of [
@@ -355,6 +356,7 @@ test('text and streaming generation share tool selection and execution context',
         delete modules.allowed;
         delete modules.excluded;
         delete modules.optIn;
+        defaultToolNames.splice(0, defaultToolNames.length);
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });
