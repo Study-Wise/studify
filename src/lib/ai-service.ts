@@ -465,13 +465,12 @@ export async function generateObject<T>(
     console.log(`[${requestId}] AI generateObject request: model=${aiModel}, messages=${convoHistory.length}`);
 
     try {
-        remainingAttempts = Number.isSafeInteger(remainingAttempts) ? remainingAttempts - 1 : 0;
         const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
             output: ai.Output.object({ schema }),
-        });
+        }).finally(() => remainingAttempts = Number.isSafeInteger(remainingAttempts) ? remainingAttempts - 1 : 0);
 
         console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
         return result.output;
