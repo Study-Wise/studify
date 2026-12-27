@@ -1,4 +1,4 @@
-import { NoObjectGeneratedError, zodSchema } from 'ai';
+import { zodSchema } from 'ai';
 
 import { generateObject } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
@@ -20,36 +20,26 @@ Math formatting: use $â€¦$ for displaying math formulas/equations inline and $$â
 What you must return and guidelines for questions:
 ${JSON.stringify(zodSchema(flashcardSchema).jsonSchema)}${userPrompt ? `\n\nADDITIONAL USER INSTRUCTIONS (follow these but do NOT include them in your output):\n${userPrompt}` : ''}`;
 
-    for (let attempt = 0; attempt < 2; attempt++) {
-        const generated = await generateObject(
-            flashcardPrompt,
-            'Now generate the flashcards based on the above conversation. Return ONLY the structured flashcard data with the text summary and questions array. Do not include any explanations or commentary.' + (attempt ? ' The previous output failed validation. Regenerate valid JSON, preserving each LaTeX backslash in every text field.' : ''),
-            getContentHistory(thread, currentTurn),
-            config.tiers[config.tier],
-            flashcardSchema,
-        ).catch(error => {
-            if (!attempt && NoObjectGeneratedError.isInstance(error)) return null;
-            throw error;
-        });
-
-        if (!generated) continue;
-        if (!generated.questions || generated.questions.length === 0) throw new Error('Generated flashcards are empty');
-
+    const generated = await generateObject(
+        flashcardPrompt,
+        'Now generate the flashcards based on the above conversation. Return ONLY the structured flashcard data with the text summary and questions array. Do not include any explanations or commentary.',
+        getContentHistory(thread, currentTurn),
+        config.tiers[config.tier],
         // An unescaped JSON \b or \f can silently corrupt LaTeX commands.
-        if (
-            [generated.text, ...generated.questions.flatMap(card => [card.front, card.back])].some(text =>
+        flashcardSchema.refine(data =>
+            ![data.text, ...data.questions.flatMap(card => [card.front, card.back])].some(text =>
                 (text.match(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/g) ?? [])
                     .some(math => math.includes('\b') || math.includes('\f'))
-            )
-        ) {
-            if (!attempt) continue;
-            throw new Error('Generated flashcards contain invalid LaTeX escapes');
-        }
+            ),
+            'Generated flashcards contain invalid LaTeX escapes',
+        ),
+        undefined,
+        2,
+    );
 
-        await saveContent(thread.id, 'flashcards', generated);
+    if (!generated.questions || generated.questions.length === 0) throw new Error('Generated flashcards are empty');
 
-        return generated;
-    }
+    await saveContent(thread.id, 'flashcards', generated);
 
-    throw new Error('Generated flashcards failed validation');
+    return generated;
 }
