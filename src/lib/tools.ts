@@ -1,4 +1,4 @@
-import type { ModelMessage, Tool, ToolExecutionOptions, ToolSet } from 'ai';
+import type { ModelMessage, Tool, ToolExecutionOptions } from 'ai';
 
 import { getContentHistory, getContentThread, getCurrentTutorTurn, type Message } from '@/lib/threads';
 
@@ -16,12 +16,6 @@ export interface ToolConfiguration {
     type: 'include' | 'exclude';
     tools: readonly string[];
     context?: ToolContext;
-}
-
-export function resolveTools(config: ToolConfiguration): ToolSet {
-    return Object.fromEntries(Object.entries(modules).filter(([name, tool]) => config.type === 'include'
-        ? config.tools.includes(name)
-        : tool.enabledByDefault !== false && !config.tools.includes(name)));
 }
 
 export function getToolContext(options: Pick<ToolExecutionOptions, 'experimental_context'>): ToolContext | null {

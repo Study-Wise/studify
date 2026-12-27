@@ -14,7 +14,7 @@ import { threadsTable } from '@/db/schema';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
-import { resolveTools, type ToolConfiguration } from '@/lib/tools';
+import { modules, type ToolConfiguration } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
 import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
 
@@ -120,7 +120,9 @@ export async function generateText(
     files: UploadedFile[] = [],
 ): Promise<AIGenerationResult> {
 
-    const resolvedTools = resolveTools(toolConfig);
+    const resolvedTools = Object.fromEntries(Object.entries(modules).filter(([name, tool]) => toolConfig.type === 'include'
+        ? toolConfig.tools.includes(name)
+        : tool.enabledByDefault !== false && !toolConfig.tools.includes(name)));
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -282,7 +284,9 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
 
-    const resolvedTools = resolveTools(toolConfig);
+    const resolvedTools = Object.fromEntries(Object.entries(modules).filter(([name, tool]) => toolConfig.type === 'include'
+        ? toolConfig.tools.includes(name)
+        : tool.enabledByDefault !== false && !toolConfig.tools.includes(name)));
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
