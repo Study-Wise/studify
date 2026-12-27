@@ -14,7 +14,7 @@ import { threadsTable } from '@/db/schema';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
-import { modules, type ToolConfiguration } from '@/lib/tools';
+import { modules, type ToolSelection } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
 import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
 
@@ -114,7 +114,7 @@ export async function generateText(
     userPrompt: string,
     history: readonly ModelMessage[],
     model: string,
-    toolConfig: ToolConfiguration = { type: 'include', tools: [] },
+    toolSelection: ToolSelection = {},
     maxSteps: number = 25,
     requestId: string = nanoid(),
     files: UploadedFile[] = [],
@@ -124,8 +124,8 @@ export async function generateText(
 
     const resolvedTools: ToolSet = {};
     for (const [name, tool] of Object.entries(modules)) {
-        if (toolConfig.type === 'include' && toolConfig.tools.includes(name)) resolvedTools[name] = tool;
-        if (toolConfig.type === 'exclude' && tool.enabledByDefault !== false && !toolConfig.tools.includes(name)) resolvedTools[name] = tool;
+        if (toolSelection.type === 'include' && toolSelection.tools?.includes(name)) resolvedTools[name] = tool;
+        if ((toolSelection.type ?? 'exclude') === 'exclude' && tool.default !== false && !toolSelection.tools?.includes(name)) resolvedTools[name] = tool;
     }
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -146,7 +146,7 @@ export async function generateText(
             messages: convoHistory,
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
-            experimental_context: toolConfig.context,
+            experimental_context: toolSelection.context,
             temperature: 0.7,
         });
         remainingAttempts--;
@@ -156,7 +156,7 @@ export async function generateText(
         const validationError = validate?.(result.text);
         if (validationError) {
             if (remainingAttempts > 0 && Number.isSafeInteger(remainingAttempts + 1))
-                return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, toolConfig, maxSteps, requestId, files, remainingAttempts, validate);
+                return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, toolSelection, maxSteps, requestId, files, remainingAttempts, validate);
             return Promise.reject(new Error(validationError));
         }
 
@@ -290,7 +290,7 @@ export async function streamText(
     userPrompt: string,
     convoHistory: ModelMessage[],
     model: string,
-    toolConfig: ToolConfiguration = { type: 'include', tools: [] },
+    toolSelection: ToolSelection = {},
     maxSteps: number = 25,
     requestId: string = nanoid(),
     files: UploadedFile[] = []
@@ -298,8 +298,8 @@ export async function streamText(
 
     const resolvedTools: ToolSet = {};
     for (const [name, tool] of Object.entries(modules)) {
-        if (toolConfig.type === 'include' && toolConfig.tools.includes(name)) resolvedTools[name] = tool;
-        if (toolConfig.type === 'exclude' && tool.enabledByDefault !== false && !toolConfig.tools.includes(name)) resolvedTools[name] = tool;
+        if (toolSelection.type === 'include' && toolSelection.tools?.includes(name)) resolvedTools[name] = tool;
+        if ((toolSelection.type ?? 'exclude') === 'exclude' && tool.default !== false && !toolSelection.tools?.includes(name)) resolvedTools[name] = tool;
     }
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -315,7 +315,7 @@ export async function streamText(
         messages: convoHistory,
         tools: resolvedTools,
         stopWhen: stepCountIs(maxSteps),
-        experimental_context: toolConfig.context,
+        experimental_context: toolSelection.context,
         onError: ({ error }) => {
             if (!reportProviderCreditError(error)) console.error(error);
         },

@@ -3,7 +3,7 @@ import type { ModelMessage, Tool, ToolExecutionOptions } from 'ai';
 import { getContentHistory, getContentThread, getCurrentTutorTurn, type Message } from '@/lib/threads';
 
 export interface ToolModule {
-    default: Tool & { ready?: boolean; enabledByDefault?: boolean; label?: string };
+    default: Tool & { ready?: boolean; default?: boolean; label?: string };
 }
 
 export interface ToolContext {
@@ -12,9 +12,9 @@ export interface ToolContext {
     studentTurn?: Pick<Message, 'id' | 'content'>;
 }
 
-export interface ToolConfiguration {
-    type: 'include' | 'exclude';
-    tools: readonly string[];
+export interface ToolSelection {
+    type?: 'include' | 'exclude';
+    tools?: readonly string[];
     context?: ToolContext;
 }
 

@@ -1,5 +1,5 @@
 import type { AvatarOptions } from '@/lib/avatar';
-import type { ToolConfiguration } from '@/lib/tools';
+import type { ToolSelection } from '@/lib/tools';
 import modeDefinitions from '@/lib/modes/definitions';
 
 export interface Mode {
@@ -21,7 +21,7 @@ export interface Mode {
     icon?: string;
     hook?: string;
     examplePrompts?: string[];
-    tools?: Pick<ToolConfiguration, 'type' | 'tools'>;
+    tools?: Pick<ToolSelection, 'type' | 'tools'>;
     show?: boolean;
     desmos?: boolean;
     sidebarSections?: {

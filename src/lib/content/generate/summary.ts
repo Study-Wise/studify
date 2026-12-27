@@ -37,6 +37,7 @@ REMEMBER: Output ONLY the Chat Summary in markdown format. No other content type
         'Now generate a comprehensive summary based on the above conversation. Include only what was actually said in it; do not solve or add anything that was not. Output ONLY the summary content in markdown format. Do not include any explanations, commentary, or conversation - just the summary.',
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
+        { type: 'include', tools: [] },
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated summary is empty');

@@ -36,9 +36,10 @@ const hooks = registerHooks({
     },
     load(url, context, nextLoad) {
         const loaded = nextLoad(url, context);
-        return url === toolModule ? { ...loaded, source: `import.meta.glob = () => ({ './tools/unready.ts': { default: { ready: false, enabledByDefault: false } } });\n${loaded.source.toString()}` } : loaded;
+        return url === toolModule ? { ...loaded, source: `import.meta.glob = () => ({ './tools/unready.ts': { default: { ready: false, default: false } } });\n${loaded.source.toString()}` } : loaded;
     },
 });
+// These imports must follow registerHooks: static imports link dependencies before the hook runs, bypassing alias resolution, Vite's import.meta.glob replacement and the database/provider mocks.
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
@@ -286,7 +287,7 @@ test('text and streaming generation share tool selection and execution context',
             async execute() { throw new Error('Excluded tool executed'); },
         },
         optIn: {
-            enabledByDefault: false,
+            default: false,
             inputSchema: z.object({}),
             async execute(_input, options) {
                 observed.push(options.experimental_context);
@@ -339,11 +340,18 @@ test('text and streaming generation share tool selection and execution context',
         const unavailable = { type: 'include', tools: ['unknown', 'unready', '__proto__'] };
         assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
         assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
-        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text')).text, 'Tool-free answer');
-        assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text')).text, 'Tool-free answer');
+        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { type: 'include', tools: [] })).text, 'Tool-free answer');
+        assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { type: 'include', tools: [] })).text, 'Tool-free answer');
         assert.equal(await generateReferenceSheet(thread.id), 'Tool-free answer');
         assert.ok(model.doGenerateCalls.slice(3).every(call => !call.tools?.length));
         assert.ok(model.doStreamCalls.slice(3).every(call => !call.tools?.length));
+        for (const selection of [undefined, {}, { context }]) {
+            const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1);
+            assert.equal(result.toolCallLog[0].toolName, 'allowed');
+            const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1);
+            for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
+        }
+        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.ok(calls.slice(-3).every(call => JSON.stringify(call.tools.map(tool => tool.name)) === JSON.stringify(['allowed', 'excluded'])));
     } finally {
         delete modules.allowed;
         delete modules.excluded;
@@ -363,7 +371,7 @@ test('validation retries preserve the named tool configuration and stop at the a
             };
         },
     });
-    modules.optional = { enabledByDefault: false, inputSchema: z.object({}) };
+    modules.optional = { default: false, inputSchema: z.object({}) };
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         await assert.rejects(generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text',

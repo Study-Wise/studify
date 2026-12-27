@@ -47,8 +47,7 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
         {
-            type: 'exclude',
-            tools: config.contentGenerationExcludeTools,
+            ...config.tools.contentGeneration,
             context: thread.email ? { threadId: thread.id, email: thread.email } : undefined,
         },
         5,

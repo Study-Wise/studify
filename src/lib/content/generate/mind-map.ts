@@ -71,8 +71,7 @@ You may remove or modify sections as you see fit based on relevance to the topic
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
         {
-            type: 'exclude',
-            tools: config.contentGenerationExcludeTools,
+            ...config.tools.contentGeneration,
             context: thread.email ? { threadId: thread.id, email: thread.email } : undefined,
         },
         5,

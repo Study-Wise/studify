@@ -18,7 +18,7 @@ const stepCheckerTool = tool({
                 `Problem: ${problem}\n\nStudent's working:\n${studentWork}`,
                 await getTutorToolHistory(options),
                 config.tiers[config.tier],
-                undefined,
+                { type: 'include', tools: [] },
                 1,
             );
 

@@ -25,7 +25,7 @@ const hintLadderTool = tool({
                 `Problem: ${problem}${studentWork ? `\n\nWhat the student has tried: ${studentWork}` : ''}`,
                 await getTutorToolHistory(options),
                 config.tiers[config.tier],
-                undefined,
+                { type: 'include', tools: [] },
                 1,
             );
 

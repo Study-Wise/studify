@@ -192,7 +192,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (convoHistory.length === 2) {
             const firstMessageState = { created: !thread_id, saved: false };
             try {
-                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[tier || config.tier], { ...(modeObj.tools ?? { type: 'exclude', tools: [] }), context: toolContext }, 25, requestId, visualFiles)).text;
+                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[tier || config.tier], { ...modeObj.tools, context: toolContext }, 25, requestId, visualFiles)).text;
 
                 convoHistory.push({ id: nanoid(), role: 'assistant', content: welcomeMessage });
 
@@ -271,7 +271,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
                 userPrompt,
                 convoHistory,
                 config.tiers[tier || config.tier],
-                { ...(modeObj.tools ?? { type: 'exclude', tools: [] }), context: toolContext },
+                { ...modeObj.tools, context: toolContext },
                 25,
                 requestId,
                 visualFiles
