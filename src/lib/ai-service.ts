@@ -451,6 +451,8 @@ export async function generateObject<T>(
     model: string,
     schema: ZodSchema<T>,
     requestId: string = nanoid(),
+    remainingAttempts: number = 1,
+    validate?: (output: T) => { valid: true } | { valid: false; error: string },
 ): Promise<T> {
     const convoHistory = history.filter(msg => msg.role !== 'system' && msg.content !== '');
 
@@ -471,7 +473,18 @@ export async function generateObject<T>(
             output: ai.Output.object({ schema }),
         });
 
+        if (validate && result.finishReason !== 'stop') throw new Error('AI generation did not finish normally');
+        remainingAttempts = Number.isSafeInteger(remainingAttempts) ? remainingAttempts - 1 : 0;
         console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
+
+        if (validate) {
+            const validation = validate(result.output);
+            if (!validation.valid) {
+                if (remainingAttempts > 0) return generateObject(systemPrompt, `${userPrompt}\n\nPrevious output failed validation: ${validation.error}`, history, model, schema, requestId, remainingAttempts, validate);
+                throw new Error(validation.error);
+            }
+        }
+
         return result.output;
     } catch (error) {
         reportProviderCreditError(error);
