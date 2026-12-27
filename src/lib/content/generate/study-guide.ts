@@ -79,10 +79,10 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
                 nodes.push(...node.children);
                 if (!Array.isArray(node.properties.className) || !node.properties.className.includes('desmos-graph')) continue;
                 try {
-                    const expressions: JSONValue = JSON.parse(typeof node.properties.latex === 'string' ? node.properties.latex : 'null');
-                    if (Array.isArray(expressions) && expressions.some(expression => typeof expression === 'string' && expression.trim() && !expression.includes('\b') && !expression.includes('\f'))) continue;
+                    const expressions: JSONValue[] = JSON.parse(typeof node.properties.latex === 'string' ? node.properties.latex : '[]');
+                    if (expressions.some(expression => typeof expression === 'string' && expression.trim() && !expression.includes('\b') && !expression.includes('\f'))) continue;
                 } catch {
-                    // Malformed JSON fails validation below.
+                    // Invalid JSON or non-array data fails validation below.
                 }
                 return 'Generated study guide contains invalid Desmos graph data. Regenerate with a non-empty JSON array of non-empty LaTeX strings in every graph latex attribute. Escape each LaTeX backslash for JSON.';
             }
