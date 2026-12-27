@@ -452,7 +452,7 @@ export async function generateObject<T>(
     schema: ZodSchema<T>,
     requestId: string = nanoid(),
     remainingAttempts: number = 1,
-    validate?: (output: T) => string | undefined,
+    validate?: (output: T) => { valid: true } | { valid: false; error: string },
 ): Promise<T> {
     const convoHistory = history.filter(msg => msg.role !== 'system' && msg.content !== '');
 
@@ -478,10 +478,10 @@ export async function generateObject<T>(
         console.log(`[${requestId}] AI generateObject response received in ${Date.now() - aiStartTime}ms`);
 
         if (validate) {
-            const validationError = validate(result.output);
-            if (validationError) {
-                if (remainingAttempts > 0) return generateObject(systemPrompt, `${userPrompt}\n\nPrevious output failed validation: ${validationError}`, history, model, schema, requestId, remainingAttempts, validate);
-                throw new Error(validationError);
+            const validation = validate(result.output);
+            if (!validation.valid) {
+                if (remainingAttempts > 0) return generateObject(systemPrompt, `${userPrompt}\n\nPrevious output failed validation: ${validation.error}`, history, model, schema, requestId, remainingAttempts, validate);
+                throw new Error(validation.error);
             }
         }
 
