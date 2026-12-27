@@ -142,8 +142,9 @@ export async function generateText(
     const aiStartTime = Date.now();
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
-    let generated: AIGenerationResult;
     try {
+        if (!Number.isSafeInteger(remainingAttempts)) remainingAttempts = 1;
+        remainingAttempts--;
         const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
@@ -155,6 +156,14 @@ export async function generateText(
         });
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);
+
+        const validationError = validate?.(result.text);
+        if (validationError) {
+            if (remainingAttempts > 0)
+                return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, tools, excludeTools, maxSteps, requestId, toolContext, files, temperature, remainingAttempts, validate);
+            // Validation failure is not a provider failure.
+            return Promise.reject(new Error(validationError));
+        }
 
         const clientToolCalls: ClientToolCall[] = [];
         const toolCallLog: ToolCallLogEntry[] = [];
@@ -264,7 +273,7 @@ export async function generateText(
             }
         }
 
-        generated = {
+        return {
             text: result.text,
             clientToolCalls,
             toolCallLog,
@@ -279,14 +288,6 @@ export async function generateText(
         });
         throw new VendorError(model.split('/')[0], 'AI generation failed', { cause: error });
     }
-
-    const validationError = validate?.(generated.text);
-    if (validationError) {
-        if (Number.isSafeInteger(remainingAttempts) && remainingAttempts > 1)
-            return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, tools, excludeTools, maxSteps, requestId, toolContext, files, temperature, remainingAttempts - 1, validate);
-        throw new Error(validationError);
-    }
-    return generated;
 }
 
 export async function streamText(
