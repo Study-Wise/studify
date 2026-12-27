@@ -1,8 +1,11 @@
+import cheerio from 'cheerio';
+
 import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import categories from '@/lib/modes';
-import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
+import renderMarkdown from '@/lib/render-markdown';
+import { getContentHistory, getContentThread, type JSONValue, type Message } from '@/lib/threads';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 import desmosSection from '@/lib/prompt-templates/desmos';
@@ -64,11 +67,26 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
         config.tiers[config.tier],
         {},
         config.contentGenerationExcludeTools,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        2,
+        text => {
+            const $ = cheerio.load(renderMarkdown(text));
+            for (const graph of $('.desmos-graph').toArray()) {
+                try {
+                    const expressions: JSONValue[] = JSON.parse($(graph).attr('latex') ?? '[]');
+                    if (expressions.some(expression => typeof expression === 'string' && expression.trim() && !expression.includes('\b') && !expression.includes('\f'))) continue;
+                } catch {
+                    // Invalid JSON or non-array data fails validation below.
+                }
+                return 'Generated study guide contains invalid Desmos graph data. Regenerate with a non-empty JSON array of non-empty LaTeX strings in every graph latex attribute. Escape each LaTeX backslash for JSON.';
+            }
+        },
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated study guide is empty');
-
     await saveContent(thread.id, 'study-guide', result.text);
-
     return result.text;
 }
