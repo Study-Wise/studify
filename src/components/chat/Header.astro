@@ -30,7 +30,7 @@ const { category, mode } = Astro.params;
         </nav>
         <a href={`/${category}/${mode}/chat/new`} class="chat-header__new-chat">
             <span class="material-symbols-outlined" aria-hidden="true">add</span>
-            New chat
+            New chat with {categories[category || '']?.modes?.[mode || '']?.character?.name.split(' ')[0] ?? 'Studify'}
         </a>
     </div>
 </header>
