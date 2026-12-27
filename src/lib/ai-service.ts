@@ -144,7 +144,6 @@ export async function generateText(
 
     try {
         if (!Number.isSafeInteger(remainingAttempts)) remainingAttempts = 1;
-        remainingAttempts--;
         const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
@@ -154,6 +153,7 @@ export async function generateText(
             experimental_context: toolContext,
             temperature,
         });
+        remainingAttempts--;
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);
 
