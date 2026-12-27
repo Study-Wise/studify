@@ -451,6 +451,7 @@ export async function generateObject<T>(
     model: string,
     schema: ZodSchema<T>,
     requestId: string = nanoid(),
+    maxAttempts: number = 1,
 ): Promise<T> {
     const convoHistory = history.filter(msg => msg.role !== 'system' && msg.content !== '');
 
@@ -476,6 +477,8 @@ export async function generateObject<T>(
     } catch (error) {
         reportProviderCreditError(error);
         console.error(`❌ [${requestId}] AI generateObject failed after ${Date.now() - aiStartTime}ms:`, error);
+        if (Number.isSafeInteger(maxAttempts) && maxAttempts > 1 && ai.NoObjectGeneratedError.isInstance(error))
+            return generateObject(systemPrompt, userPrompt, history, model, schema, requestId, maxAttempts - 1);
         throw error;
     }
 }
