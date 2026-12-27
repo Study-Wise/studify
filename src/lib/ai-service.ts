@@ -143,7 +143,6 @@ export async function generateText(
     console.log(`[${requestId}] AI request: model=${aiModel}, messages=${convoHistory.length}, tools=${Object.keys(resolvedTools).length}`);
 
     try {
-        if (!Number.isSafeInteger(remainingAttempts)) remainingAttempts = 1;
         const result = await ai.generateText({
             model: aiModel,
             system: systemPrompt,
@@ -159,9 +158,8 @@ export async function generateText(
 
         const validationError = validate?.(result.text);
         if (validationError) {
-            if (remainingAttempts > 0)
+            if (remainingAttempts > 0 && Number.isSafeInteger(remainingAttempts + 1))
                 return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, tools, excludeTools, maxSteps, requestId, toolContext, files, temperature, remainingAttempts, validate);
-            // Validation failure is not a provider failure.
             return Promise.reject(new Error(validationError));
         }
 
