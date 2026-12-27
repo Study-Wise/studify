@@ -122,9 +122,11 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
 
-    const resolvedTools = Object.fromEntries(Object.entries(modules).filter(([name, tool]) => toolConfig.type === 'include'
-        ? toolConfig.tools.includes(name)
-        : tool.enabledByDefault !== false && !toolConfig.tools.includes(name)));
+    const resolvedTools: ToolSet = {};
+    for (const [name, tool] of Object.entries(modules)) {
+        if (toolConfig.type === 'include' && toolConfig.tools.includes(name)) resolvedTools[name] = tool;
+        if (toolConfig.type === 'exclude' && tool.enabledByDefault !== false && !toolConfig.tools.includes(name)) resolvedTools[name] = tool;
+    }
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -294,9 +296,11 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
 
-    const resolvedTools = Object.fromEntries(Object.entries(modules).filter(([name, tool]) => toolConfig.type === 'include'
-        ? toolConfig.tools.includes(name)
-        : tool.enabledByDefault !== false && !toolConfig.tools.includes(name)));
+    const resolvedTools: ToolSet = {};
+    for (const [name, tool] of Object.entries(modules)) {
+        if (toolConfig.type === 'include' && toolConfig.tools.includes(name)) resolvedTools[name] = tool;
+        if (toolConfig.type === 'exclude' && tool.enabledByDefault !== false && !toolConfig.tools.includes(name)) resolvedTools[name] = tool;
+    }
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
