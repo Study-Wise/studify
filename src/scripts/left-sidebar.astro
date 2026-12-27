@@ -175,10 +175,10 @@ const { threadId, category, mode } = Astro.props;
     const fileList = document.getElementById('file-list');
 
     if (fileUpload && fileList) {
-        fileUpload.addEventListener('change', async e => {
-            if (!e.target.files || e.target.files.length === 0) return;
+        async function enqueueUploads(files) {
+            if (!files?.length) return;
 
-            for (let i = 0; i < e.target.files.length; i++) uploadQueue.push(e.target.files[i]);
+            uploadQueue.push(...files);
 
             if (uploadQueue.length > 1) window.showInfo?.(`Queued ${uploadQueue.length} files for upload...`);
 
@@ -357,6 +357,26 @@ const { threadId, category, mode } = Astro.props;
             isUploading = false;
 
             if (fileUpload) fileUpload.value = '';
+        }
+
+        fileUpload.addEventListener('change', e => enqueueUploads(e.target.files));
+
+        document.addEventListener('paste', e => {
+            if (!(e.target instanceof window.Element) || !e.target.closest('.chat-toolbar')) return;
+
+            const files = Array.from(e.clipboardData?.files ?? []).filter(file => file.type.startsWith('image/'));
+            if (!files.length) return;
+
+            e.preventDefault();
+            enqueueUploads(files);
+        });
+
+        for (const type of ['dragover', 'drop']) document.addEventListener(type, e => {
+            if (!(e.target instanceof window.Element) || !e.target.closest('.chat-toolbar') || !e.dataTransfer?.types.includes('Files')) return;
+
+            e.preventDefault();
+            if (type === 'dragover') e.dataTransfer.dropEffect = 'copy';
+            else enqueueUploads(e.dataTransfer.files);
         });
     }
 
