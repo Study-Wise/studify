@@ -1424,7 +1424,7 @@ You're laid-back and upbeat. Nothing rattles you, so even when someone is stress
                     pfp: '/assets/people/margo/regular/regular-1.jpeg',
                 },
                 sidebarSections: { studyMaterials: false },
-                excludedTools: config.contentGenerationExcludeTools,
+                tools: { type: 'exclude', tools: config.contentGenerationExcludeTools },
             },
         },
     },

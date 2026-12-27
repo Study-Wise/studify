@@ -45,7 +45,7 @@ test('the chat passes only the in-progress student turn without saving raw gener
             }`],
         ['@/lib/ai.config', 'export default { defaults: { category: "math", mode: "algebra" }, tiers: { sample: "example/model" }, tier: "sample" };'],
         ['@/lib/app.config', 'export default { adminRole: "admin" };'],
-        ['@/lib/modes', 'export default { math: { modes: { algebra: { excludedTools: ["generate-content"] } } } };'],
+        ['@/lib/modes', 'export default { math: { modes: { algebra: { tools: { type: "exclude", tools: ["generate-content"] } } } } };'],
         ['@/lib/prompt-generator', 'export default () => "Tutor system prompt";'],
         ['@/lib/threads', 'export function parseThreadData(data) { return structuredClone(data); }'],
         ['@/lib/auth', 'export const getUserRole = () => "admin";'],

@@ -118,6 +118,8 @@ export async function generateText(
     maxSteps: number = 25,
     requestId: string = nanoid(),
     files: UploadedFile[] = [],
+    remainingAttempts: number = 1,
+    validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
 
     const resolvedTools = Object.fromEntries(Object.entries(modules).filter(([name, tool]) => toolConfig.type === 'include'
@@ -145,8 +147,16 @@ export async function generateText(
             experimental_context: toolConfig.context,
             temperature: 0.7,
         });
+        remainingAttempts--;
 
         console.log(`[${requestId}] AI response received in ${Date.now() - aiStartTime}ms`);
+
+        const validationError = validate?.(result.text);
+        if (validationError) {
+            if (remainingAttempts > 0 && Number.isSafeInteger(remainingAttempts + 1))
+                return generateText(`${systemPrompt}\n\n${validationError}`, userPrompt, history, model, toolConfig, maxSteps, requestId, files, remainingAttempts, validate);
+            return Promise.reject(new Error(validationError));
+        }
 
         const clientToolCalls: ClientToolCall[] = [];
         const toolCallLog: ToolCallLogEntry[] = [];

@@ -45,8 +45,7 @@ export async function checkForOneMessage({
                     convoHistory,
                     config.tiers[config.tier],
                     {
-                        type: 'exclude',
-                        tools: categories[category || '']?.modes?.[mode || '']?.excludedTools ?? [],
+                        ...(categories[category || '']?.modes?.[mode || '']?.tools ?? { type: 'exclude', tools: [] }),
                         context: threads[0].email ? {
                             threadId,
                             email: threads[0].email,

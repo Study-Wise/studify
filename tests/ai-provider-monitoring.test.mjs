@@ -352,6 +352,32 @@ test('text and streaming generation share tool selection and execution context',
     }
 });
 
+test('validation retries preserve the named tool configuration and stop at the attempt limit', async function () {
+    const context = { threadId: thread.id, email: thread.email };
+    const model = new MockLanguageModelV3({
+        async doGenerate() {
+            return {
+                content: [{ type: 'text', text: 'Invalid' }],
+                usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } },
+                finishReason: { unified: 'stop' },
+            };
+        },
+    });
+    modules.optional = { enabledByDefault: false, inputSchema: z.object({}) };
+    globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
+    try {
+        await assert.rejects(generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text',
+            { type: 'include', tools: ['optional'], context }, 1, 'retry-test', [], 2, () => 'Invalid response'), /Invalid response/);
+        assert.equal(model.doGenerateCalls.length, 2);
+        for (const call of model.doGenerateCalls) assert.deepEqual(call.tools.map(tool => tool.name), ['optional']);
+        assert.deepEqual(model.doGenerateCalls[0].prompt.at(-1), model.doGenerateCalls[1].prompt.at(-1));
+        assert.match(model.doGenerateCalls[1].prompt[0].content, /Invalid response/);
+    } finally {
+        delete modules.optional;
+        delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+    }
+});
+
 test('only the current tutor turn is added to stored history', async function () {
     const studentTurn = { id: 'new-turn', content: 'Live student turn' };
     const options = {
