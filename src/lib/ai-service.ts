@@ -15,7 +15,7 @@ import { threadsTable } from '@/db/schema';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
-import { defaultToolNames, modules, type ToolSelection } from '@/lib/tools';
+import { modules, type ToolSelection } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
 import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
 
@@ -123,10 +123,12 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    if (toolSelection.type !== 'include') toolSelection = {
+    toolSelection = {
         ...toolSelection,
         type: 'include',
-        tools: lodash.difference(defaultToolNames, toolSelection.tools ?? []),
+        tools: toolSelection.type === 'include'
+            ? toolSelection.tools?.filter(name => Object.hasOwn(modules, name)) ?? []
+            : lodash.difference(Object.keys(modules).filter(name => modules[name].default !== false), toolSelection.tools ?? []),
     };
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -145,7 +147,7 @@ export async function generateText(
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
-            tools: lodash.pickBy(modules, (_, name) => toolSelection.tools?.includes(name)),
+            tools: toolSelection.tools?.reduce<ToolSet>((tools, name) => ({ ...tools, [name]: modules[name] }), {}),
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolSelection.context,
             temperature: 0.7,
@@ -297,10 +299,12 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    if (toolSelection.type !== 'include') toolSelection = {
+    toolSelection = {
         ...toolSelection,
         type: 'include',
-        tools: lodash.difference(defaultToolNames, toolSelection.tools ?? []),
+        tools: toolSelection.type === 'include'
+            ? toolSelection.tools?.filter(name => Object.hasOwn(modules, name)) ?? []
+            : lodash.difference(Object.keys(modules).filter(name => modules[name].default !== false), toolSelection.tools ?? []),
     };
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -314,7 +318,7 @@ export async function streamText(
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
-        tools: lodash.pickBy(modules, (_, name) => toolSelection.tools?.includes(name)),
+        tools: toolSelection.tools?.reduce<ToolSet>((tools, name) => ({ ...tools, [name]: modules[name] }), {}),
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolSelection.context,
         onError: ({ error }) => {

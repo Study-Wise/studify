@@ -47,7 +47,7 @@ const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/thre
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { queries, setThreadRows } = await import('@/db');
-const { defaultToolNames, getTutorToolHistory, modules } = await import('@/lib/tools');
+const { getTutorToolHistory, modules } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -319,7 +319,6 @@ test('text and streaming generation share tool selection and execution context',
         },
     });
     Object.assign(modules, include);
-    defaultToolNames.push('allowed', 'excluded');
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         for (const [selection, expected] of [
@@ -356,7 +355,33 @@ test('text and streaming generation share tool selection and execution context',
         delete modules.allowed;
         delete modules.excluded;
         delete modules.optIn;
-        defaultToolNames.splice(0, defaultToolNames.length);
+        delete globalThis.AI_SDK_DEFAULT_PROVIDER;
+    }
+});
+
+test('unselected and unready tool calls are not executed even if the provider requests them', async function () {
+    const executed = [];
+    const requests = ['excluded', 'unready', 'optional'].map(toolName => ({ type: 'tool-call', toolCallId: toolName, toolName, input: '{}' }));
+    const finish = { usage: { inputTokens: { total: 1 }, outputTokens: { total: 1 } }, finishReason: { unified: 'tool-calls' } };
+    const model = new MockLanguageModelV3({
+        async doGenerate() { return { content: requests, ...finish }; },
+        async doStream() { return { stream: simulateReadableStream({ chunks: [...requests, { type: 'finish', ...finish }] }) }; },
+    });
+    for (const name of ['allowed', 'excluded', 'optional']) modules[name] = {
+        default: name !== 'optional',
+        inputSchema: z.object({}),
+        async execute() { executed.push(name); return 'Tool result'; },
+    };
+    globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
+    try {
+        const selection = { type: 'exclude', tools: ['excluded'] };
+        await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1);
+        const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1);
+        await stream.consumeStream();
+        assert.deepEqual(executed, []);
+        for (const call of [...model.doGenerateCalls, ...model.doStreamCalls]) assert.deepEqual(call.tools.map(tool => tool.name), ['allowed']);
+    } finally {
+        for (const name of ['allowed', 'excluded', 'optional']) delete modules[name];
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });
