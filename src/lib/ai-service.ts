@@ -122,12 +122,14 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    else toolSelection = { ...toolSelection };
-    toolSelection.tools = Object.keys(modules).filter(name => {
-        if (toolSelection.type === 'include') return toolSelection.tools?.includes(name);
-        return modules[name].default !== false && !toolSelection.tools?.includes(name);
-    });
-    toolSelection.type = 'include';
+    toolSelection = {
+        ...toolSelection,
+        type: 'include',
+        tools: Object.keys(modules).filter(function(this: ToolSelection, name) {
+            return (this.type === 'include' || modules[name].default !== false) &&
+                (this.type === 'include') === !!this.tools?.includes(name);
+        }, toolSelection),
+    };
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -297,12 +299,14 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    else toolSelection = { ...toolSelection };
-    toolSelection.tools = Object.keys(modules).filter(name => {
-        if (toolSelection.type === 'include') return toolSelection.tools?.includes(name);
-        return modules[name].default !== false && !toolSelection.tools?.includes(name);
-    });
-    toolSelection.type = 'include';
+    toolSelection = {
+        ...toolSelection,
+        type: 'include',
+        tools: Object.keys(modules).filter(function(this: ToolSelection, name) {
+            return (this.type === 'include' || modules[name].default !== false) &&
+                (this.type === 'include') === !!this.tools?.includes(name);
+        }, toolSelection),
+    };
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
