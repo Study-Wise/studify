@@ -77,13 +77,13 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
             for (const node of nodes) {
                 if (node.type !== 'element') continue;
                 nodes.push(...node.children);
-                if (node.tagName !== 'div' || !Array.isArray(node.properties.className) || !node.properties.className.includes('desmos-graph')) continue;
+                if (!Array.isArray(node.properties.className) || !node.properties.className.includes('desmos-graph')) continue;
                 try {
-                    const expressions: JSONValue = JSON.parse(typeof node.properties.latex === 'string' ? node.properties.latex : 'null');
+                    const expressions: JSONValue = JSON.parse(String(node.properties.latex ?? ''));
                     if (
-                        Array.isArray(expressions) && expressions.length && expressions.every(expression => (
-                            typeof expression === 'string' && expression.trim() && Array.from(expression).every(character => character.charCodeAt(0) >= 32)
-                        ))
+                        Array.isArray(expressions) && expressions.some(expression =>
+                            typeof expression === 'string' && expression.trim() && !expression.includes('\b') && !expression.includes('\f')
+                        )
                     ) continue;
                 } catch {
                     // Malformed JSON fails validation below.
