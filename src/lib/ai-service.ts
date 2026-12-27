@@ -122,6 +122,7 @@ export async function generateText(
     remainingAttempts: number = 1,
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
+    if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -139,11 +140,11 @@ export async function generateText(
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
-            tools: toolSelection === 'none' ? {} : lodash.pickBy(modules, (tool, name) =>
+            tools: lodash.pickBy(modules, (tool, name) =>
                 (toolSelection.type === 'include' || tool.default !== false) &&
                 (toolSelection.tools?.includes(name) ?? false) === (toolSelection.type === 'include')),
             stopWhen: stepCountIs(maxSteps),
-            experimental_context: toolSelection === 'none' ? undefined : toolSelection.context,
+            experimental_context: toolSelection.context,
             temperature: 0.7,
         });
         remainingAttempts--;
@@ -292,6 +293,7 @@ export async function streamText(
     requestId: string = nanoid(),
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
+    if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -304,11 +306,11 @@ export async function streamText(
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
-        tools: toolSelection === 'none' ? {} : lodash.pickBy(modules, (tool, name) =>
+        tools: lodash.pickBy(modules, (tool, name) =>
             (toolSelection.type === 'include' || tool.default !== false) &&
             (toolSelection.tools?.includes(name) ?? false) === (toolSelection.type === 'include')),
         stopWhen: stepCountIs(maxSteps),
-        experimental_context: toolSelection === 'none' ? undefined : toolSelection.context,
+        experimental_context: toolSelection.context,
         onError: ({ error }) => {
             if (!reportProviderCreditError(error)) console.error(error);
         },
