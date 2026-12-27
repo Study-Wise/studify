@@ -62,7 +62,6 @@ REMEMBER: Output ONLY the Study Guide. No quizzes, no practice questions, no fla
         'Now generate the study guide based on the above conversation. Output ONLY the study guide content in markdown format. Do not include any explanations, commentary, or conversation - just the study guide.',
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
-        { exclude: config.contentGenerationExcludeTools },
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated study guide is empty');

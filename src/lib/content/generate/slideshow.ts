@@ -60,7 +60,6 @@ REMEMBER: Output ONLY the markdown content. No quizzes, no practice questions, n
         'Now generate the markdown slideshow based on the above conversation. Output ONLY the raw markdown. Do not include any explanations, commentary, or conversation - just the slideshow markdown content.',
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
-        { exclude: config.contentGenerationExcludeTools },
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated slideshow is empty');

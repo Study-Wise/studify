@@ -9,7 +9,6 @@ import config from '@/lib/ai.config';
 import categories from '@/lib/modes';
 import generateModePrompt from '@/lib/prompt-generator';
 import type { Message } from '@/lib/threads';
-import { modules } from '@/lib/tools';
 
 export interface CheckForOneMessageParams {
     messages: Message[];
@@ -46,8 +45,8 @@ export async function checkForOneMessage({
                     convoHistory,
                     config.tiers[config.tier],
                     {
-                        include: modules,
-                        exclude: categories[category || '']?.modes?.[mode || '']?.excludedTools,
+                        type: 'exclude',
+                        tools: categories[category || '']?.modes?.[mode || '']?.excludedTools ?? [],
                         context: threads[0].email ? {
                             threadId,
                             email: threads[0].email,

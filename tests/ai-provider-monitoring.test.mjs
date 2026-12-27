@@ -42,11 +42,12 @@ const hooks = registerHooks({
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
+const { generateReferenceSheet } = await import('../src/lib/content/generate/reference-sheet.ts');
 const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/threads.ts');
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { queries, setThreadRows } = await import('@/db');
-const { getTutorToolHistory } = await import('@/lib/tools');
+const { getTutorToolHistory, modules } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -291,24 +292,49 @@ test('text and streaming generation share tool selection and execution context',
         finishReason: { unified: 'tool-calls' },
     };
     const model = new MockLanguageModelV3({
-        async doGenerate() { return { content: [toolCall], ...finish }; },
-        async doStream() {
-            return { stream: simulateReadableStream({ chunks: [toolCall, { type: 'finish', ...finish }] }) };
+        async doGenerate(options) {
+            return options.tools?.length ? { content: [toolCall], ...finish } : {
+                content: [{ type: 'text', text: 'Tool-free answer' }],
+                usage: finish.usage,
+                finishReason: { unified: 'stop' },
+            };
+        },
+        async doStream(options) {
+            return {
+                stream: simulateReadableStream({ chunks: options.tools?.length ? [toolCall, { type: 'finish', ...finish }] : [
+                    { type: 'text-start', id: 'text' },
+                    { type: 'text-delta', id: 'text', delta: 'Tool-free answer' },
+                    { type: 'text-end', id: 'text' },
+                    { type: 'finish', usage: finish.usage, finishReason: { unified: 'stop' } },
+                ] }),
+            };
         },
     });
+    Object.assign(modules, include);
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
-        const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { include, exclude: ['excluded'], context }, 1, 'text-test');
-        assert.equal(result.toolCallLog[0].toolName, 'allowed');
-        const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { include, exclude: ['excluded'], context }, 1, 'stream-test');
-        for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
-        assert.equal(model.doGenerateCalls.length, 1);
-        assert.equal(model.doStreamCalls.length, 1);
-        assert.deepEqual(model.doGenerateCalls[0].tools.map(tool => tool.name), ['allowed']);
-        assert.deepEqual(model.doStreamCalls[0].tools.map(tool => tool.name), ['allowed']);
-        assert.deepEqual(observed, [context, context]);
+        for (const selection of [
+            { type: 'include', tools: { allowed: include.allowed }, context },
+            { type: 'exclude', tools: ['excluded'], context },
+        ]) {
+            const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1, 'text-test');
+            assert.equal(result.toolCallLog[0].toolName, 'allowed');
+            const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1, 'stream-test');
+            for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
+        }
+        assert.equal(model.doGenerateCalls.length, 2);
+        assert.equal(model.doStreamCalls.length, 2);
+        for (const call of [...model.doGenerateCalls, ...model.doStreamCalls]) assert.deepEqual(call.tools.map(tool => tool.name), ['allowed']);
+        assert.deepEqual(observed, [context, context, context, context]);
         assert.deepEqual(Object.keys(include), ['allowed', 'excluded']);
+        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text')).text, 'Tool-free answer');
+        assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text')).text, 'Tool-free answer');
+        assert.equal(await generateReferenceSheet(thread.id), 'Tool-free answer');
+        assert.ok(model.doGenerateCalls.slice(2).every(call => !call.tools?.length));
+        assert.ok(model.doStreamCalls.slice(2).every(call => !call.tools?.length));
     } finally {
+        delete modules.allowed;
+        delete modules.excluded;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });

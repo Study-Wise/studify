@@ -12,11 +12,11 @@ export interface ToolContext {
     studentTurn?: Pick<Message, 'id' | 'content'>;
 }
 
-export interface ToolConfiguration {
-    include?: ToolSet;
-    exclude?: readonly string[];
+export type ToolConfiguration = (
+    { type: 'include'; tools: ToolSet } | { type: 'exclude'; tools: readonly string[] }
+) & {
     context?: ToolContext;
-}
+};
 
 export function getToolContext(options: Pick<ToolExecutionOptions, 'experimental_context'>): ToolContext | null {
     if (

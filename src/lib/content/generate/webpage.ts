@@ -2,7 +2,6 @@ import { generateText } from '@/lib/ai-service';
 import config from '@/lib/ai.config';
 import { buildContentSystemPrompt } from '@/lib/content';
 import { getContentHistory, getContentThread, type Message } from '@/lib/threads';
-import { modules } from '@/lib/tools';
 import { saveContent } from '@/lib/content/latest';
 import { buildUploadedFilesContext } from '@/lib/content/uploaded-files-context';
 
@@ -48,8 +47,8 @@ ONLY INCLUDE THE HTML CONTENT IN YOUR RESPONSE. DO NOT RESPOND WITH ANYTHING ELS
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
         {
-            include: modules,
-            exclude: config.contentGenerationExcludeTools,
+            type: 'exclude',
+            tools: config.contentGenerationExcludeTools,
             context: thread.email ? { threadId: thread.id, email: thread.email } : undefined,
         },
         5,

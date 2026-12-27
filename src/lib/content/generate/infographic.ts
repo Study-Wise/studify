@@ -33,7 +33,6 @@ You may remove or modify elements as you see fit based on relevance to the topic
         'Now generate the infographic description based on the above conversation. Output ONLY the visual description for the infographic. Do not include any explanations, commentary, or conversation - just the infographic description.',
         getContentHistory(thread, currentTurn),
         model,
-        { exclude: config.contentGenerationExcludeTools },
     );
 
     const imagePrompt =

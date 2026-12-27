@@ -14,7 +14,7 @@ import { threadsTable } from '@/db/schema';
 import config from '@/lib/ai.config';
 import { resolveModel } from '@/lib/models';
 import type { ToolCallLogEntry, UploadedFile } from '@/lib/threads';
-import type { ToolConfiguration } from '@/lib/tools';
+import { modules, type ToolConfiguration } from '@/lib/tools';
 import { uploadFile } from '@/lib/uploadthing';
 import { PROVIDER_CREDIT_CODES, PROVIDER_CREDIT_MESSAGE, VendorError } from '@/lib/user-errors';
 
@@ -114,17 +114,17 @@ export async function generateText(
     userPrompt: string,
     history: readonly ModelMessage[],
     model: string,
-    tools: ToolConfiguration = {},
+    toolConfig: ToolConfiguration = { type: 'include', tools: {} },
     maxSteps: number = 25,
     requestId: string = nanoid(),
     files: UploadedFile[] = [],
 ): Promise<AIGenerationResult> {
 
-    const resolvedTools = tools.exclude
+    const resolvedTools = toolConfig.type === 'exclude'
         ? Object.fromEntries(
-            Object.entries(tools.include ?? {}).filter(([key]) => !tools.exclude?.includes(key))
+            Object.entries(modules).filter(([key]) => !toolConfig.tools.includes(key))
         )
-        : tools.include ?? {};
+        : toolConfig.tools;
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -144,7 +144,7 @@ export async function generateText(
             messages: convoHistory,
             tools: resolvedTools,
             stopWhen: stepCountIs(maxSteps),
-            experimental_context: tools.context,
+            experimental_context: toolConfig.context,
             temperature: 0.7,
         });
 
@@ -280,17 +280,17 @@ export async function streamText(
     userPrompt: string,
     convoHistory: ModelMessage[],
     model: string,
-    tools: ToolConfiguration = {},
+    toolConfig: ToolConfiguration = { type: 'include', tools: {} },
     maxSteps: number = 25,
     requestId: string = nanoid(),
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
 
-    const resolvedTools = tools.exclude
+    const resolvedTools = toolConfig.type === 'exclude'
         ? Object.fromEntries(
-            Object.entries(tools.include ?? {}).filter(([key]) => !tools.exclude?.includes(key))
+            Object.entries(modules).filter(([key]) => !toolConfig.tools.includes(key))
         )
-        : tools.include ?? {};
+        : toolConfig.tools;
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -305,7 +305,7 @@ export async function streamText(
         messages: convoHistory,
         tools: resolvedTools,
         stopWhen: stepCountIs(maxSteps),
-        experimental_context: tools.context,
+        experimental_context: toolConfig.context,
         onError: ({ error }) => {
             if (!reportProviderCreditError(error)) console.error(error);
         },
