@@ -326,6 +326,8 @@ test('text and streaming generation share tool selection and execution context',
             [{ type: 'exclude', tools: ['excluded'], context }, 'allowed'],
             [{ type: 'include', tools: ['optIn'], context }, 'optIn'],
         ]) {
+            Object.freeze(selection.tools);
+            Object.freeze(selection);
             const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1, 'text-test');
             assert.equal(result.toolCallLog[0].toolName, expected);
             const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1, 'stream-test');
