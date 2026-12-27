@@ -25,15 +25,14 @@ ${JSON.stringify(zodSchema(flashcardSchema).jsonSchema)}${userPrompt ? `\n\nADDI
         'Now generate the flashcards based on the above conversation. Return ONLY the structured flashcard data with the text summary and questions array. Do not include any explanations or commentary.',
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
-        flashcardSchema.refine(data =>
-            ![data.text, ...data.questions.flatMap(card => [card.front, card.back])].some(text =>
-                (text.match(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/g) ?? [])
-                    .some(math => math.includes('\b') || math.includes('\f'))
-            ),
-            'Generated flashcards contain invalid LaTeX escapes',
-        ),
+        flashcardSchema,
         undefined,
         2,
+        data =>
+            [data.text, ...data.questions.flatMap(card => [card.front, card.back])].some(text =>
+                (text.match(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/g) ?? [])
+                    .some(math => math.includes('\b') || math.includes('\f'))
+            ) ? 'Generated flashcards contain invalid LaTeX escapes' : undefined,
     );
 
     if (!generated.questions || generated.questions.length === 0) throw new Error('Generated flashcards are empty');
