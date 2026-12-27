@@ -125,10 +125,9 @@ export async function generateText(
     toolSelection = {
         ...toolSelection,
         type: 'include',
-        tools: Object.keys(modules).filter(function(this: ToolSelection, name) {
-            return (this.type === 'include' || modules[name].default !== false) &&
-                (this.type === 'include') === !!this.tools?.includes(name);
-        }, toolSelection),
+        tools: Object.keys(modules).filter(name => toolSelection !== 'none' &&
+            (toolSelection.type === 'include' || modules[name].default !== false) &&
+            (toolSelection.type === 'include') === !!toolSelection.tools?.includes(name)),
     };
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -302,10 +301,9 @@ export async function streamText(
     toolSelection = {
         ...toolSelection,
         type: 'include',
-        tools: Object.keys(modules).filter(function(this: ToolSelection, name) {
-            return (this.type === 'include' || modules[name].default !== false) &&
-                (this.type === 'include') === !!this.tools?.includes(name);
-        }, toolSelection),
+        tools: Object.keys(modules).filter(name => toolSelection !== 'none' &&
+            (toolSelection.type === 'include' || modules[name].default !== false) &&
+            (toolSelection.type === 'include') === !!toolSelection.tools?.includes(name)),
     };
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
