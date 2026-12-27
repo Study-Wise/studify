@@ -61,7 +61,7 @@ Your answer should be:
             paraphrasedQuestion,
             [],
             config.tiers[config.tier],
-            { type: 'include', tools: [] },
+            'none',
             5,
             requestId,
         );

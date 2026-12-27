@@ -32,7 +32,7 @@ Math formatting: use \`$…$\` for displaying math formulas/equations inline and
         'Now generate the reference sheet based on the above conversation. Output ONLY the reference sheet content in markdown format. Do not include any explanations, commentary, or conversation - just the reference sheet.',
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
-        { type: 'include', tools: [] },
+        'none',
     );
 
     if (!result.text || result.text.length === 0) throw new Error('Generated reference sheet is empty');

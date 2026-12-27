@@ -42,12 +42,14 @@ export async function getTutorToolHistory(options: Pick<ToolExecutionOptions, 'e
 }
 
 export const modules: Record<string, ToolModule['default']> = {};
+export const defaultModules: Record<string, ToolModule['default']> = {};
 export const labels: Record<string, string> = {};
 
 for (const [path, module] of Object.entries(import.meta.glob<ToolModule>('./tools/*.ts', { eager: true }))) {
     if (module.default.ready) {
         const toolName = path.replace('./tools/', '').replace('.ts', '');
         modules[toolName] = module.default;
+        if (module.default.default !== false) defaultModules[toolName] = module.default;
         if (module.default.label) labels[toolName] = module.default.label;
     }
 }

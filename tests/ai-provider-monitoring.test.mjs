@@ -39,7 +39,6 @@ const hooks = registerHooks({
         return url === toolModule ? { ...loaded, source: `import.meta.glob = () => ({ './tools/unready.ts': { default: { ready: false, default: false } } });\n${loaded.source.toString()}` } : loaded;
     },
 });
-// These imports must follow registerHooks: static imports link dependencies before the hook runs, bypassing alias resolution, Vite's import.meta.glob replacement and the database/provider mocks.
 const { generateImage, generateObject, generateText, generateTitle, isProviderCreditError, paraphraseQuestion, streamText } = await import('../src/lib/ai-service.ts');
 const { generateMindMap } = await import('../src/lib/content/generate/mind-map.ts');
 const { generateWebpage } = await import('../src/lib/content/generate/webpage.ts');
@@ -48,7 +47,7 @@ const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/thre
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { queries, setThreadRows } = await import('@/db');
-const { getTutorToolHistory, modules } = await import('@/lib/tools');
+const { defaultModules, getTutorToolHistory, modules } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -320,6 +319,7 @@ test('text and streaming generation share tool selection and execution context',
         },
     });
     Object.assign(modules, include);
+    Object.assign(defaultModules, { allowed: include.allowed, excluded: include.excluded });
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         for (const [selection, expected] of [
@@ -340,8 +340,8 @@ test('text and streaming generation share tool selection and execution context',
         const unavailable = { type: 'include', tools: ['unknown', 'unready', '__proto__'] };
         assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
         assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
-        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { type: 'include', tools: [] })).text, 'Tool-free answer');
-        assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { type: 'include', tools: [] })).text, 'Tool-free answer');
+        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', 'none')).text, 'Tool-free answer');
+        assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', 'none')).text, 'Tool-free answer');
         assert.equal(await generateReferenceSheet(thread.id), 'Tool-free answer');
         assert.ok(model.doGenerateCalls.slice(3).every(call => !call.tools?.length));
         assert.ok(model.doStreamCalls.slice(3).every(call => !call.tools?.length));
@@ -356,6 +356,8 @@ test('text and streaming generation share tool selection and execution context',
         delete modules.allowed;
         delete modules.excluded;
         delete modules.optIn;
+        delete defaultModules.allowed;
+        delete defaultModules.excluded;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });

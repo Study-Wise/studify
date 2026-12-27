@@ -18,7 +18,7 @@ const gradeExplanationTool = tool({
                 `Concept: ${concept}\n\nStudent's explanation: ${explanation}`,
                 await getTutorToolHistory(options),
                 config.tiers[config.tier],
-                { type: 'include', tools: [] },
+                'none',
                 1,
             );
 
