@@ -25,7 +25,6 @@ ${JSON.stringify(zodSchema(flashcardSchema).jsonSchema)}${userPrompt ? `\n\nADDI
         'Now generate the flashcards based on the above conversation. Return ONLY the structured flashcard data with the text summary and questions array. Do not include any explanations or commentary.',
         getContentHistory(thread, currentTurn),
         config.tiers[config.tier],
-        // An unescaped JSON \b or \f can silently corrupt LaTeX commands.
         flashcardSchema.refine(data =>
             ![data.text, ...data.questions.flatMap(card => [card.front, card.back])].some(text =>
                 (text.match(/\$\$[\s\S]+?\$\$|\$[^$\n]+?\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/g) ?? [])
