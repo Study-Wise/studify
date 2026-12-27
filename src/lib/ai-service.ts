@@ -122,11 +122,14 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
+    if (toolSelection.type !== 'include') toolSelection = {
+        ...toolSelection,
+        tools: [...toolSelection.tools ?? [], ...Object.keys(modules).filter(name => modules[name].default === false)],
+    };
     toolSelection = {
         ...toolSelection,
         type: 'include',
         tools: Object.keys(modules).filter(name => toolSelection !== 'none' &&
-            (toolSelection.type === 'include' || modules[name].default !== false) &&
             (toolSelection.type === 'include') === !!toolSelection.tools?.includes(name)),
     };
 
@@ -298,11 +301,14 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
+    if (toolSelection.type !== 'include') toolSelection = {
+        ...toolSelection,
+        tools: [...toolSelection.tools ?? [], ...Object.keys(modules).filter(name => modules[name].default === false)],
+    };
     toolSelection = {
         ...toolSelection,
         type: 'include',
         tools: Object.keys(modules).filter(name => toolSelection !== 'none' &&
-            (toolSelection.type === 'include' || modules[name].default !== false) &&
             (toolSelection.type === 'include') === !!toolSelection.tools?.includes(name)),
     };
 
