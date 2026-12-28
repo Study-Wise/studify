@@ -358,6 +358,13 @@ test('text and streaming generation share tool selection and execution context',
             for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
         }
         for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.ok(calls.slice(-4).every(call => JSON.stringify(call.tools.map(tool => tool.name)) === JSON.stringify(['allowed', 'excluded'])));
+        const additional = Object.freeze({ tools: Object.freeze(['allowed', 'optIn']), context });
+        const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', additional, 1);
+        assert.equal(result.toolCallLog[0].toolName, 'optIn');
+        const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', additional, 1);
+        for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
+        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.deepEqual(calls.at(-1).tools.map(tool => tool.name), ['allowed', 'excluded', 'optIn']);
+        assert.deepEqual(observed.slice(-2), [context, context]);
     } finally {
         delete tools.allowed;
         delete tools.excluded;
@@ -423,6 +430,10 @@ test('validation retries preserve the named tool configuration and stop at the a
             { type: 'exclude', tools: ['other'], context }, 1, 'retry-exclude-test', [], 2, () => 'Invalid response'), /Invalid response/);
         assert.equal(model.doGenerateCalls.length, 4);
         for (const call of model.doGenerateCalls.slice(2)) assert.deepEqual(call.tools.map(tool => tool.name), ['standard']);
+        await assert.rejects(generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text',
+            { tools: ['optional'], context }, 1, 'retry-default-test', [], 2, () => 'Invalid response'), /Invalid response/);
+        assert.equal(model.doGenerateCalls.length, 6);
+        for (const call of model.doGenerateCalls.slice(4)) assert.deepEqual(call.tools.map(tool => tool.name), ['standard', 'other', 'optional']);
     } finally {
         delete tools.optional;
         delete tools.standard;
