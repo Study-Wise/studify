@@ -363,7 +363,7 @@ test('text and streaming generation share tool selection and execution context',
         assert.equal(result.toolCallLog[0].toolName, 'optIn');
         const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', additional, 1);
         for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
-        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.deepEqual(calls.at(-1).tools.map(tool => tool.name), ['allowed', 'excluded', 'optIn']);
+        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.deepEqual(calls.at(-1).tools.map(tool => tool.name), ['allowed', 'optIn', 'excluded']);
         assert.deepEqual(observed.slice(-2), [context, context]);
     } finally {
         delete tools.allowed;
@@ -433,7 +433,7 @@ test('validation retries preserve the named tool configuration and stop at the a
         await assert.rejects(generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text',
             { tools: ['optional'], context }, 1, 'retry-default-test', [], 2, () => 'Invalid response'), /Invalid response/);
         assert.equal(model.doGenerateCalls.length, 6);
-        for (const call of model.doGenerateCalls.slice(4)) assert.deepEqual(call.tools.map(tool => tool.name), ['standard', 'other', 'optional']);
+        for (const call of model.doGenerateCalls.slice(4)) assert.deepEqual(call.tools.map(tool => tool.name), ['optional', 'standard', 'other']);
     } finally {
         delete tools.optional;
         delete tools.standard;

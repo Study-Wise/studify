@@ -14,7 +14,7 @@ export interface ToolContext {
 
 export interface ToolSelection {
     type?: 'include' | 'exclude';
-    tools?: readonly string[];
+    tools?: string[];
     context?: ToolContext;
 }
 
