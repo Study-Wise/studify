@@ -47,7 +47,7 @@ const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/thre
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { queries, setThreadRows } = await import('@/db');
-const { getTutorToolHistory, modules } = await import('@/lib/tools');
+const { defaultTools, getTutorToolHistory, modules } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -319,6 +319,7 @@ test('text and streaming generation share tool selection and execution context',
         },
     });
     Object.assign(modules, include);
+    defaultTools.push('allowed', 'excluded');
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         for (const [selection, expected] of [
@@ -359,6 +360,7 @@ test('text and streaming generation share tool selection and execution context',
         delete modules.allowed;
         delete modules.excluded;
         delete modules.optIn;
+        defaultTools.length = 0;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });
@@ -376,6 +378,7 @@ test('unselected and unready tool calls are not executed even if the provider re
         inputSchema: z.object({}),
         async execute() { executed.push(name); return 'Tool result'; },
     };
+    defaultTools.push('allowed', 'excluded');
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         const selection = { type: 'exclude', tools: ['excluded'] };
@@ -386,6 +389,7 @@ test('unselected and unready tool calls are not executed even if the provider re
         for (const call of [...model.doGenerateCalls, ...model.doStreamCalls]) assert.deepEqual(call.tools.map(tool => tool.name), ['allowed']);
     } finally {
         for (const name of ['allowed', 'excluded', 'optional']) delete modules[name];
+        defaultTools.length = 0;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });
@@ -404,6 +408,7 @@ test('validation retries preserve the named tool configuration and stop at the a
     modules.optional = { default: false, inputSchema: z.object({}) };
     modules.standard = { inputSchema: z.object({}) };
     modules.other = { inputSchema: z.object({}) };
+    defaultTools.push('standard', 'other');
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         await assert.rejects(generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text',
@@ -420,6 +425,7 @@ test('validation retries preserve the named tool configuration and stop at the a
         delete modules.optional;
         delete modules.standard;
         delete modules.other;
+        defaultTools.length = 0;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });

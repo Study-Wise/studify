@@ -51,3 +51,5 @@ for (const [path, module] of Object.entries(import.meta.glob<ToolModule>('./tool
         if (module.default.label) labels[toolName] = module.default.label;
     }
 }
+
+export const defaultTools = Object.keys(modules).filter(name => modules[name].default !== false);
