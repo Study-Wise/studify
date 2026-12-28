@@ -121,17 +121,11 @@ export async function generateText(
     remainingAttempts: number = 1,
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
-    if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    if (toolSelection.type !== 'include') toolSelection = {
-        ...toolSelection,
-        tools: [...toolSelection.tools ?? [], ...Object.keys(modules).filter(name => modules[name].default === false)],
-    };
-    toolSelection = {
-        ...toolSelection,
-        type: 'include',
-        tools: Object.keys(modules).filter(name => toolSelection !== 'none' &&
-            (toolSelection.type === 'include') === !!toolSelection.tools?.includes(name)),
-    };
+    if (toolSelection === 'none') toolSelection = { type: 'exclude', tools: Object.keys(modules) };
+    const selectedTools = Object.keys(modules).filter(name =>
+        (modules[name].default !== false && (toolSelection.type === 'include' || !toolSelection.tools?.includes(name))) ||
+        (toolSelection.type === 'include' && toolSelection.tools?.includes(name))
+    );
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -149,7 +143,7 @@ export async function generateText(
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
-            tools: toolSelection.tools?.reduce<ToolSet>((tools, name) => ({ ...tools, [name]: modules[name] }), {}),
+            tools: selectedTools.reduce<ToolSet>((tools, name) => ({ ...tools, [name]: modules[name] }), {}),
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolSelection.context,
             temperature: 0.7,
@@ -300,17 +294,11 @@ export async function streamText(
     requestId: string = nanoid(),
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
-    if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    if (toolSelection.type !== 'include') toolSelection = {
-        ...toolSelection,
-        tools: [...toolSelection.tools ?? [], ...Object.keys(modules).filter(name => modules[name].default === false)],
-    };
-    toolSelection = {
-        ...toolSelection,
-        type: 'include',
-        tools: Object.keys(modules).filter(name => toolSelection !== 'none' &&
-            (toolSelection.type === 'include') === !!toolSelection.tools?.includes(name)),
-    };
+    if (toolSelection === 'none') toolSelection = { type: 'exclude', tools: Object.keys(modules) };
+    const selectedTools = Object.keys(modules).filter(name =>
+        (modules[name].default !== false && (toolSelection.type === 'include' || !toolSelection.tools?.includes(name))) ||
+        (toolSelection.type === 'include' && toolSelection.tools?.includes(name))
+    );
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
 
@@ -323,7 +311,7 @@ export async function streamText(
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
-        tools: toolSelection.tools?.reduce<ToolSet>((tools, name) => ({ ...tools, [name]: modules[name] }), {}),
+        tools: selectedTools.reduce<ToolSet>((tools, name) => ({ ...tools, [name]: modules[name] }), {}),
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolSelection.context,
         onError: ({ error }) => {

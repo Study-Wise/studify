@@ -301,7 +301,7 @@ test('text and streaming generation share tool selection and execution context',
     };
     const model = new MockLanguageModelV3({
         async doGenerate(options) {
-            return options.tools?.length ? { content: [{ ...toolCall, toolName: options.tools[0].name }], ...finish } : {
+            return options.tools?.length ? { content: [{ ...toolCall, toolName: options.tools.find(tool => tool.name === 'optIn')?.name ?? options.tools[0].name }], ...finish } : {
                 content: [{ type: 'text', text: 'Tool-free answer' }],
                 usage: finish.usage,
                 finishReason: { unified: 'stop' },
@@ -309,7 +309,7 @@ test('text and streaming generation share tool selection and execution context',
         },
         async doStream(options) {
             return {
-                stream: simulateReadableStream({ chunks: options.tools?.length ? [{ ...toolCall, toolName: options.tools[0].name }, { type: 'finish', ...finish }] : [
+                stream: simulateReadableStream({ chunks: options.tools?.length ? [{ ...toolCall, toolName: options.tools.find(tool => tool.name === 'optIn')?.name ?? options.tools[0].name }, { type: 'finish', ...finish }] : [
                     { type: 'text-start', id: 'text' },
                     { type: 'text-delta', id: 'text', delta: 'Tool-free answer' },
                     { type: 'text-end', id: 'text' },
@@ -335,24 +335,25 @@ test('text and streaming generation share tool selection and execution context',
         }
         assert.equal(model.doGenerateCalls.length, 3);
         assert.equal(model.doStreamCalls.length, 3);
-        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.deepEqual(calls.map(call => call.tools.map(tool => tool.name)), [['allowed'], ['allowed'], ['optIn']]);
+        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.deepEqual(calls.map(call => call.tools.map(tool => tool.name)), [['allowed', 'excluded'], ['allowed'], ['allowed', 'excluded', 'optIn']]);
         assert.deepEqual(observed, [context, context, context, context, context, context]);
         assert.deepEqual(Object.keys(include), ['allowed', 'excluded', 'optIn']);
         const unavailable = { type: 'include', tools: ['unknown', 'unready', '__proto__', 'constructor', 'allowed.execute'] };
-        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
-        assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
+        await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable, 1);
+        await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable, 1)).consumeStream();
+        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.deepEqual(calls[3].tools.map(tool => tool.name), ['allowed', 'excluded']);
         assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', 'none')).text, 'Tool-free answer');
         assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', 'none')).text, 'Tool-free answer');
         assert.equal(await generateReferenceSheet(thread.id), 'Tool-free answer');
-        assert.ok(model.doGenerateCalls.slice(3).every(call => !call.tools?.length));
-        assert.ok(model.doStreamCalls.slice(3).every(call => !call.tools?.length));
-        for (const selection of [undefined, {}, { context }]) {
+        assert.ok(model.doGenerateCalls.slice(4).every(call => !call.tools?.length));
+        assert.ok(model.doStreamCalls.slice(4).every(call => !call.tools?.length));
+        for (const selection of [undefined, {}, { context }, { type: 'include', tools: [] }, { type: 'exclude', tools: ['optIn'] }]) {
             const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1);
             assert.equal(result.toolCallLog[0].toolName, 'allowed');
             const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1);
             for await (const part of stream.fullStream) assert.notEqual(part.type, 'error');
         }
-        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.ok(calls.slice(-3).every(call => JSON.stringify(call.tools.map(tool => tool.name)) === JSON.stringify(['allowed', 'excluded'])));
+        for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.ok(calls.slice(-5).every(call => JSON.stringify(call.tools.map(tool => tool.name)) === JSON.stringify(['allowed', 'excluded'])));
     } finally {
         delete modules.allowed;
         delete modules.excluded;
@@ -400,16 +401,24 @@ test('validation retries preserve the named tool configuration and stop at the a
         },
     });
     modules.optional = { default: false, inputSchema: z.object({}) };
+    modules.standard = { inputSchema: z.object({}) };
+    modules.other = { inputSchema: z.object({}) };
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
         await assert.rejects(generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text',
             { type: 'include', tools: ['optional'], context }, 1, 'retry-test', [], 2, () => 'Invalid response'), /Invalid response/);
         assert.equal(model.doGenerateCalls.length, 2);
-        for (const call of model.doGenerateCalls) assert.deepEqual(call.tools.map(tool => tool.name), ['optional']);
+        for (const call of model.doGenerateCalls) assert.deepEqual(call.tools.map(tool => tool.name), ['optional', 'standard', 'other']);
         assert.deepEqual(model.doGenerateCalls[0].prompt.at(-1), model.doGenerateCalls[1].prompt.at(-1));
         assert.match(model.doGenerateCalls[1].prompt[0].content, /Invalid response/);
+        await assert.rejects(generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text',
+            { type: 'exclude', tools: ['other'], context }, 1, 'retry-exclude-test', [], 2, () => 'Invalid response'), /Invalid response/);
+        assert.equal(model.doGenerateCalls.length, 4);
+        for (const call of model.doGenerateCalls.slice(2)) assert.deepEqual(call.tools.map(tool => tool.name), ['standard']);
     } finally {
         delete modules.optional;
+        delete modules.standard;
+        delete modules.other;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
 });
