@@ -25,7 +25,8 @@ test('the chat passes only the in-progress student turn without saving raw gener
             export function generateText() { throw new Error('Unexpected first message'); }
             export function generateTitle() { throw new Error('Unexpected title'); }
             export async function streamText(...args) {
-                state.toolContext = args[8];
+                state.toolContext = args[4].context;
+                state.toolSelection = { type: args[4].type, tools: args[4].tools };
                 return {
                     fullStream: (async function* () { yield { type: 'text-delta', text: 'The working is correct.' }; })(),
                     text: Promise.resolve('The working is correct.'),
@@ -44,10 +45,9 @@ test('the chat passes only the in-progress student turn without saving raw gener
             }`],
         ['@/lib/ai.config', 'export default { defaults: { category: "math", mode: "algebra" }, tiers: { sample: "example/model" }, tier: "sample" };'],
         ['@/lib/app.config', 'export default { adminRole: "admin" };'],
-        ['@/lib/modes', 'export default { math: { modes: { algebra: {} } } };'],
+        ['@/lib/modes', 'export default { math: { modes: { algebra: { tools: { type: "exclude", tools: ["generate-content"] } } } } };'],
         ['@/lib/prompt-generator', 'export default () => "Tutor system prompt";'],
         ['@/lib/threads', 'export function parseThreadData(data) { return structuredClone(data); }'],
-        ['@/lib/tools', 'export const modules = {};'],
         ['@/lib/auth', 'export const getUserRole = () => "admin";'],
         ['@/lib/validation', 'export default () => true;'],
     ]);
@@ -79,6 +79,7 @@ test('the chat passes only the in-progress student turn without saving raw gener
         assert.match(events, /"type":"done"/);
         assert.doesNotMatch(events, /standalone working|standalone artifact/);
         assert.equal(state.toolContext.studentTurn.content, 'Check my next line.');
+        assert.deepEqual(state.toolSelection, { type: 'exclude', tools: ['generate-content'] });
         assert.equal(state.toolContext.conversationHistory, undefined);
         const saved = state.saved[0].thread.messages;
         assert.equal(state.toolContext.studentTurn.id, saved[2].id);

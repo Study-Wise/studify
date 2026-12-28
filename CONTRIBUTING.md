@@ -92,7 +92,9 @@ No new pages or API routes are needed. `src/pages/[category]/[mode]/` is a dynam
     - a `description` and an `inputSchema` (Zod schema)
     - an async `execute` function
     - the `ready: true` flag
+    - optional `default: false` for ready tools that must be explicitly selected by name
 3. The tool is imported automatically by `src/lib/tools.ts`.
+   Tools without `ready: true` remain unavailable even when named explicitly. Generation callers use only the named registered tools with `{ type: 'include', tools: ['tool-name'] }`, or remove named tools from the default-enabled set with `{ type: 'exclude', tools: ['tool-name'] }`. Omitting `type` uses the default-enabled set plus any named tools. Use `'none'` to disable tools explicitly.
 
 ## Adding a new content type
 
@@ -121,3 +123,4 @@ After deploying, configure an Issue Alert in the Studify Sentry project:
 4. Verify the rule's notification action using Sentry's alert test if available. Verify real tagged events in Sentry without deliberately exhausting production credits.
 
 Run the local SDK and redaction checks with `node --experimental-transform-types --test tests/ai-provider-monitoring.test.mjs` (Node 22.18 or newer). These tests use mock providers and an in-memory Sentry transport; they do not send events to Sentry.
+The test uses dynamic imports for app modules after installing Node's resolver/load hooks, so aliases, Vite's `import.meta.glob` and service boundaries are mocked before the modules load. A static import in the same test file would link dependencies before those hooks run.

@@ -1,5 +1,6 @@
 import type { ImageSize } from '@/lib/models';
 import type { CategoryName, ModeName } from '@/lib/modes';
+import type { ToolSelection } from '@/lib/tools';
 
 export interface Config {
     tier: string;
@@ -34,7 +35,9 @@ export interface Config {
         category: CategoryName;
         mode: ModeName;
     };
-    contentGenerationExcludeTools: string[];
+    tools: {
+        contentGeneration: Pick<ToolSelection, 'type' | 'tools'>;
+    };
 }
 
 export default Object.freeze<Config>({
@@ -74,5 +77,10 @@ export default Object.freeze<Config>({
         category: 'general',
         mode: 'general',
     },
-    contentGenerationExcludeTools: ['generate-content', 'get-content-types', 'open-content', 'step-checker', 'hint-ladder', 'grade-explanation'],
+    tools: {
+        contentGeneration: {
+            type: 'exclude',
+            tools: ['generate-content', 'get-content-types', 'open-content', 'step-checker', 'hint-ladder', 'grade-explanation'],
+        },
+    },
 });

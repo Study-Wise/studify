@@ -9,7 +9,6 @@ import config from '@/lib/ai.config';
 import categories from '@/lib/modes';
 import generateModePrompt from '@/lib/prompt-generator';
 import type { Message } from '@/lib/threads';
-import { modules } from '@/lib/tools';
 
 export interface CheckForOneMessageParams {
     messages: Message[];
@@ -45,15 +44,16 @@ export async function checkForOneMessage({
                     config.prompts.welcomeMessage,
                     convoHistory,
                     config.tiers[config.tier],
-                    modules,
-                    categories[category || '']?.modes?.[mode || '']?.excludedTools,
+                    {
+                        ...categories[category || '']?.modes?.[mode || '']?.tools,
+                        context: threads[0].email ? {
+                            threadId,
+                            email: threads[0].email,
+                            studentTurn: nonSystemMessages[0]?.role === 'user' ? nonSystemMessages[0] : undefined,
+                        } : undefined,
+                    },
                     25,
                     `page-load-${threadId}`,
-                    threads[0].email ? {
-                        threadId,
-                        email: threads[0].email,
-                        studentTurn: nonSystemMessages[0]?.role === 'user' ? nonSystemMessages[0] : undefined,
-                    } : undefined,
                 )).text;
 
                 const updatedMessages: Message[] = [

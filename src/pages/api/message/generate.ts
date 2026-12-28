@@ -14,7 +14,6 @@ import categories from '@/lib/modes';
 import generateModePrompt from '@/lib/prompt-generator';
 import renderMarkdown from '@/lib/render-markdown';
 import { parseThreadData, type Message } from '@/lib/threads';
-import { modules } from '@/lib/tools';
 import type { ToolContext } from '@/lib/tools';
 import { VendorError, getUserErrorMessage, THREAD_NOT_FOUND_MESSAGE } from '@/lib/user-errors';
 import isValidEmail from '@/lib/validation';
@@ -193,8 +192,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
         if (convoHistory.length === 2) {
             const firstMessageState = { created: !thread_id, saved: false };
             try {
-                const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
-                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[tier || config.tier], tools, undefined, 25, requestId, toolContext, visualFiles)).text;
+                const welcomeMessage = (await generateText(systemPrompt, config.prompts.welcomeMessage, convoHistory, config.tiers[tier || config.tier], { ...modeObj.tools, context: toolContext }, 25, requestId, visualFiles)).text;
 
                 convoHistory.push({ id: nanoid(), role: 'assistant', content: welcomeMessage });
 
@@ -266,7 +264,6 @@ export const POST: APIRoute = async ({ request, locals }) => {
             }
         }
 
-        const tools = Object.fromEntries(Object.entries(modules).filter(([key]) => !modeObj.excludedTools?.includes(key)));
         let streamResult: Awaited<ReturnType<typeof streamText>>;
         try {
             streamResult = await streamText(
@@ -274,11 +271,9 @@ export const POST: APIRoute = async ({ request, locals }) => {
                 userPrompt,
                 convoHistory,
                 config.tiers[tier || config.tier],
-                tools,
-                undefined,
+                { ...modeObj.tools, context: toolContext },
                 25,
                 requestId,
-                toolContext,
                 visualFiles
             );
         } catch (error) {
