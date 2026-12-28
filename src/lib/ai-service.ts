@@ -122,11 +122,13 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    toolSelection = { ...toolSelection };
-    toolSelection.type ??= 'exclude';
-    if (toolSelection.type === 'exclude') {
-        toolSelection.type = 'include';
-        toolSelection.tools = defaultTools.filter(name => !toolSelection.tools?.includes(name));
+    if ((toolSelection.type ?? 'exclude') === 'exclude') {
+        const excludedTools = toolSelection.tools;
+        toolSelection = {
+            type: 'include',
+            tools: defaultTools.filter(name => !excludedTools?.includes(name)),
+            context: toolSelection.context,
+        };
     }
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -297,11 +299,13 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    toolSelection = { ...toolSelection };
-    toolSelection.type ??= 'exclude';
-    if (toolSelection.type === 'exclude') {
-        toolSelection.type = 'include';
-        toolSelection.tools = defaultTools.filter(name => !toolSelection.tools?.includes(name));
+    if ((toolSelection.type ?? 'exclude') === 'exclude') {
+        const excludedTools = toolSelection.tools;
+        toolSelection = {
+            type: 'include',
+            tools: defaultTools.filter(name => !excludedTools?.includes(name)),
+            context: toolSelection.context,
+        };
     }
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
