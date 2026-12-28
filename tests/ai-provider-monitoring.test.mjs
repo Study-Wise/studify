@@ -351,7 +351,7 @@ test('text and streaming generation share tool selection and execution context',
         assert.equal(await generateReferenceSheet(thread.id), 'Tool-free answer');
         assert.ok(model.doGenerateCalls.slice(3).every(call => !call.tools?.length));
         assert.ok(model.doStreamCalls.slice(3).every(call => !call.tools?.length));
-        for (const selection of [undefined, {}, { context }, { type: 'exclude', tools: ['optIn'] }]) {
+        for (const selection of [undefined, Object.freeze({}), Object.freeze({ context }), { type: 'exclude', tools: ['optIn'] }]) {
             const result = await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1);
             assert.equal(result.toolCallLog[0].toolName, 'allowed');
             const stream = await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', selection, 1);
