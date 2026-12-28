@@ -47,7 +47,7 @@ const { getContentHistory, getCurrentTutorTurn } = await import('../src/lib/thre
 const { savedContent } = await import('@/lib/content/latest');
 const { resolvedModels } = await import('@/lib/models');
 const { queries, setThreadRows } = await import('@/db');
-const { defaultTools, getTutorToolHistory, modules } = await import('@/lib/tools');
+const { defaultTools, getTutorToolHistory, tools } = await import('@/lib/tools');
 const { default: generateContentTool } = await import('../src/lib/tools/generate-content.ts');
 const { default: gradeExplanation } = await import('../src/lib/tools/grade-explanation.ts');
 const { default: hintLadder } = await import('../src/lib/tools/hint-ladder.ts');
@@ -318,7 +318,7 @@ test('text and streaming generation share tool selection and execution context',
             };
         },
     });
-    Object.assign(modules, include);
+    Object.assign(tools, include);
     defaultTools.push('allowed', 'excluded');
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
@@ -340,8 +340,10 @@ test('text and streaming generation share tool selection and execution context',
         assert.deepEqual(observed, [context, context, context, context, context, context]);
         assert.deepEqual(Object.keys(include), ['allowed', 'excluded', 'optIn']);
         const unavailable = { type: 'include', tools: ['unknown', 'unready', '__proto__', 'constructor', 'allowed.execute'] };
-        assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
-        assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text, 'Tool-free answer');
+        await assert.rejects(generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable), /AI generation failed/);
+        await assert.rejects(async () => await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', unavailable)).text);
+        assert.equal(model.doGenerateCalls.length, 3);
+        assert.equal(model.doStreamCalls.length, 3);
         assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { type: 'include', tools: [] })).text, 'Tool-free answer');
         assert.equal(await (await streamText('Example system prompt', 'Example', [], 'mock-provider/mock-text', { type: 'include', tools: [] })).text, 'Tool-free answer');
         assert.equal((await generateText('Example system prompt', 'Example', [], 'mock-provider/mock-text', 'none')).text, 'Tool-free answer');
@@ -357,9 +359,9 @@ test('text and streaming generation share tool selection and execution context',
         }
         for (const calls of [model.doGenerateCalls, model.doStreamCalls]) assert.ok(calls.slice(-4).every(call => JSON.stringify(call.tools.map(tool => tool.name)) === JSON.stringify(['allowed', 'excluded'])));
     } finally {
-        delete modules.allowed;
-        delete modules.excluded;
-        delete modules.optIn;
+        delete tools.allowed;
+        delete tools.excluded;
+        delete tools.optIn;
         defaultTools.length = 0;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
@@ -373,7 +375,7 @@ test('unselected and unready tool calls are not executed even if the provider re
         async doGenerate() { return { content: requests, ...finish }; },
         async doStream() { return { stream: simulateReadableStream({ chunks: [...requests, { type: 'finish', ...finish }] }) }; },
     });
-    for (const name of ['allowed', 'excluded', 'optional']) modules[name] = {
+    for (const name of ['allowed', 'excluded', 'optional']) tools[name] = {
         default: name !== 'optional',
         inputSchema: z.object({}),
         async execute() { executed.push(name); return 'Tool result'; },
@@ -388,7 +390,7 @@ test('unselected and unready tool calls are not executed even if the provider re
         assert.deepEqual(executed, []);
         for (const call of [...model.doGenerateCalls, ...model.doStreamCalls]) assert.deepEqual(call.tools.map(tool => tool.name), ['allowed']);
     } finally {
-        for (const name of ['allowed', 'excluded', 'optional']) delete modules[name];
+        for (const name of ['allowed', 'excluded', 'optional']) delete tools[name];
         defaultTools.length = 0;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
@@ -405,9 +407,9 @@ test('validation retries preserve the named tool configuration and stop at the a
             };
         },
     });
-    modules.optional = { default: false, inputSchema: z.object({}) };
-    modules.standard = { inputSchema: z.object({}) };
-    modules.other = { inputSchema: z.object({}) };
+    tools.optional = { default: false, inputSchema: z.object({}) };
+    tools.standard = { inputSchema: z.object({}) };
+    tools.other = { inputSchema: z.object({}) };
     defaultTools.push('standard', 'other');
     globalThis.AI_SDK_DEFAULT_PROVIDER = { languageModel: () => model };
     try {
@@ -422,9 +424,9 @@ test('validation retries preserve the named tool configuration and stop at the a
         assert.equal(model.doGenerateCalls.length, 4);
         for (const call of model.doGenerateCalls.slice(2)) assert.deepEqual(call.tools.map(tool => tool.name), ['standard']);
     } finally {
-        delete modules.optional;
-        delete modules.standard;
-        delete modules.other;
+        delete tools.optional;
+        delete tools.standard;
+        delete tools.other;
         defaultTools.length = 0;
         delete globalThis.AI_SDK_DEFAULT_PROVIDER;
     }
