@@ -2,6 +2,7 @@ import * as Sentry from '@sentry/astro';
 import * as ai from 'ai';
 import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
 import 'dotenv/config';
+import lodash from 'lodash';
 import { nanoid } from 'nanoid';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
@@ -122,13 +123,14 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    toolSelection = {
+    if (toolSelection.type === 'include') toolSelection = {
+        ...toolSelection,
+        tools: lodash.intersection(Object.keys(modules), toolSelection.tools ?? []),
+    };
+    else toolSelection = {
         ...toolSelection,
         type: 'include',
-        tools: Object.keys(modules).filter(name => toolSelection !== 'none' && (
-            (toolSelection.type === 'include' && toolSelection.tools?.includes(name)) ||
-            (toolSelection.type !== 'include' && modules[name].default !== false && !toolSelection.tools?.includes(name))
-        )),
+        tools: lodash.difference(Object.keys(modules).filter(name => modules[name].default !== false), toolSelection.tools ?? []),
     };
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -299,13 +301,14 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    toolSelection = {
+    if (toolSelection.type === 'include') toolSelection = {
+        ...toolSelection,
+        tools: lodash.intersection(Object.keys(modules), toolSelection.tools ?? []),
+    };
+    else toolSelection = {
         ...toolSelection,
         type: 'include',
-        tools: Object.keys(modules).filter(name => toolSelection !== 'none' && (
-            (toolSelection.type === 'include' && toolSelection.tools?.includes(name)) ||
-            (toolSelection.type !== 'include' && modules[name].default !== false && !toolSelection.tools?.includes(name))
-        )),
+        tools: lodash.difference(Object.keys(modules).filter(name => modules[name].default !== false), toolSelection.tools ?? []),
     };
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
