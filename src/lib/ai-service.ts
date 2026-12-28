@@ -2,7 +2,6 @@ import * as Sentry from '@sentry/astro';
 import * as ai from 'ai';
 import { stepCountIs, type GenerateTextResult, type FilePart, type ImagePart, type ModelMessage, type StepResult, type ToolCallPart, type ToolSet } from 'ai';
 import 'dotenv/config';
-import lodash from 'lodash';
 import { nanoid } from 'nanoid';
 import { randomUUID } from 'node:crypto';
 import sharp from 'sharp';
@@ -123,14 +122,10 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    if (toolSelection.type === 'include') toolSelection = {
-        ...toolSelection,
-        tools: lodash.intersection(Object.keys(modules), toolSelection.tools ?? []),
-    };
-    else toolSelection = {
+    if (toolSelection.type !== 'include') toolSelection = {
         ...toolSelection,
         type: 'include',
-        tools: lodash.difference(Object.keys(modules).filter(name => modules[name].default !== false), toolSelection.tools ?? []),
+        tools: Object.keys(modules).filter(name => modules[name].default !== false).filter(name => toolSelection !== 'none' && !toolSelection.tools?.includes(name)),
     };
 
     const convoHistory = await withFiles(history.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -149,7 +144,7 @@ export async function generateText(
             model: aiModel,
             system: systemPrompt,
             messages: convoHistory,
-            tools: toolSelection.tools?.reduce<ToolSet>((tools, name) => ({ ...tools, [name]: modules[name] }), {}),
+            tools: toolSelection.tools?.reduce<ToolSet>((tools, name) => ({ ...tools, ...(name in modules && { [name]: modules[name] }) }), {}),
             stopWhen: stepCountIs(maxSteps),
             experimental_context: toolSelection.context,
             temperature: 0.7,
@@ -301,14 +296,10 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    if (toolSelection.type === 'include') toolSelection = {
-        ...toolSelection,
-        tools: lodash.intersection(Object.keys(modules), toolSelection.tools ?? []),
-    };
-    else toolSelection = {
+    if (toolSelection.type !== 'include') toolSelection = {
         ...toolSelection,
         type: 'include',
-        tools: lodash.difference(Object.keys(modules).filter(name => modules[name].default !== false), toolSelection.tools ?? []),
+        tools: Object.keys(modules).filter(name => modules[name].default !== false).filter(name => toolSelection !== 'none' && !toolSelection.tools?.includes(name)),
     };
 
     convoHistory = await withFiles(convoHistory.filter(msg => msg.role !== 'system' && msg.content !== ''), files);
@@ -322,7 +313,7 @@ export async function streamText(
         model: aiModel,
         system: systemPrompt,
         messages: convoHistory,
-        tools: toolSelection.tools?.reduce<ToolSet>((tools, name) => ({ ...tools, [name]: modules[name] }), {}),
+        tools: toolSelection.tools?.reduce<ToolSet>((tools, name) => ({ ...tools, ...(name in modules && { [name]: modules[name] }) }), {}),
         stopWhen: stepCountIs(maxSteps),
         experimental_context: toolSelection.context,
         onError: ({ error }) => {
