@@ -122,11 +122,13 @@ export async function generateText(
     validate?: (text: string) => string | undefined,
 ): Promise<AIGenerationResult> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    if (toolSelection.type === undefined) toolSelection = {
-        type: 'include',
-        tools: [...defaultTools, ...(toolSelection.tools ?? [])],
-        context: toolSelection.context,
-    };
+    if (!toolSelection.type) {
+        toolSelection = { ...toolSelection };
+        toolSelection.type = 'include';
+        const selectedTools = [...defaultTools];
+        selectedTools.push(...(toolSelection.tools ?? []));
+        toolSelection.tools = selectedTools;
+    }
     if (toolSelection.type === 'exclude') {
         const excludedTools = toolSelection.tools;
         toolSelection = {
@@ -304,11 +306,13 @@ export async function streamText(
     files: UploadedFile[] = []
 ): Promise<ReturnType<typeof ai.streamText>> {
     if (toolSelection === 'none') toolSelection = { type: 'include', tools: [] };
-    if (toolSelection.type === undefined) toolSelection = {
-        type: 'include',
-        tools: [...defaultTools, ...(toolSelection.tools ?? [])],
-        context: toolSelection.context,
-    };
+    if (!toolSelection.type) {
+        toolSelection = { ...toolSelection };
+        toolSelection.type = 'include';
+        const selectedTools = [...defaultTools];
+        selectedTools.push(...(toolSelection.tools ?? []));
+        toolSelection.tools = selectedTools;
+    }
     if (toolSelection.type === 'exclude') {
         const excludedTools = toolSelection.tools;
         toolSelection = {
