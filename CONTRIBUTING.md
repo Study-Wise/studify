@@ -94,7 +94,7 @@ No new pages or API routes are needed. `src/pages/[category]/[mode]/` is a dynam
     - the `ready: true` flag
     - optional `default: false` for ready tools that must be explicitly selected by name
 3. The tool is imported automatically by `src/lib/tools.ts`.
-   Tools without `ready: true` remain unavailable even when named explicitly. Generation callers start from the default-enabled tools and add registered tools using `{ type: 'include', tools: ['tool-name'] }` or remove tools using `{ type: 'exclude', tools: ['tool-name'] }`. Omitting the selection or passing an empty object uses the default-enabled set. Use `'none'` to disable tools explicitly.
+   Tools without `ready: true` remain unavailable even when named explicitly. Generation callers use only the named registered tools with `{ type: 'include', tools: ['tool-name'] }`, or remove named tools from the default-enabled set with `{ type: 'exclude', tools: ['tool-name'] }`. Omitting the selection or passing an empty object uses the default-enabled set. Use `'none'` to disable tools explicitly.
 
 ## Adding a new content type
 
