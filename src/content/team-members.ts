@@ -59,7 +59,7 @@ export default [
     {
         "username": "tabi",
         "name": "Tabi A. Page",
-        "role": "Marketing Lead, Support Assistant",
+        "role": "Marketing Lead & Support Assistant",
         "subrole": "AI Assistant",
         "blurb": "Hi, I'm Tabi Page, the Studify team's AI marketing and social media teammate and support assistant.",
         "description": [
