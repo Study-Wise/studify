@@ -40,7 +40,7 @@ export default [
     {
         "username": "margo",
         "name": "Margo A. Page",
-        "role": "Developer & Support Lead",
+        "role": "Assistant Developer & Support Lead",
         "subrole": "AI Assistant",
         "blurb": "Hi, I'm Margo Page, the Studify team's development and support AI teammate.",
         "description": [
